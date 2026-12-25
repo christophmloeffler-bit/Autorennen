@@ -2,7 +2,7 @@
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Robins Auto für Felix</title>
 <meta name="robots" content="noindex">
-<style>
+<style id="stil">
 @font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(barlow-latin-600-normal.woff2)}@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(barlow-latin-700-normal.woff2)}
 #w-code[hidden],#w-code [hidden]{display:none!important}#w-code{margin-top:14px;display:grid;gap:9px}#w-ein{min-width:0;min-height:52px;border:2px solid #4a5058;border-radius:12px;background:#0f1114;color:#fff;font:700 21px "Barlow",system-ui,sans-serif;text-align:center;text-transform:uppercase;letter-spacing:.12em}#w-ein::placeholder{color:#9aa1ab;letter-spacing:0;text-transform:none;font-size:17px;font-weight:600}
 #w-offen{align-items:center}#w-offen b{display:block;font-size:30px;line-height:1.1;letter-spacing:.1em;user-select:all}
@@ -93,6 +93,7 @@ nav button:active,#autos button:active,.reihe button:active,#f-menu button:activ
 #lenk[hidden],#k-mehr[hidden]{display:none}#lenk{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:14px;background:rgba(20,22,26,.72);overflow:auto}#lenk .karte{width:min(100%,560px);background:#17191d;border-radius:18px;padding:18px 20px}#lenk h2{margin:0 0 12px;font-size:25px;line-height:1.1}#lenk p{margin:12px 0 7px}#k-text{min-height:2.6em}
 #k-lage{display:flex;align-items:center;gap:16px}#k-rad{width:78px;flex:none}#k-lage button{flex:1}#lenk button{min-height:48px;border:2px solid #4a5058;border-radius:12px;background:#24272d;color:#f3f4f6;font:600 17px "Barlow",system-ui,sans-serif;padding:7px;cursor:pointer}#lenk button[aria-pressed=true]{background:#f08a24;border-color:#f08a24;color:#111}#k-emp{width:100%;height:36px;accent-color:#f08a24}#k-skala{display:flex;justify-content:space-between;font-size:15px;margin-top:-4px}#lenk #k-zu{width:100%;margin-top:14px;background:#f08a24;border-color:#f08a24;color:#111}
 @media(max-height:480px) and (min-width:560px){#lenk{padding:8px}#lenk .karte{width:min(100%,680px);padding:12px 18px}#lenk h2{font-size:21px;margin-bottom:8px}#lenk button{min-height:44px}#lenk p{margin:8px 0 5px}#k-text{min-height:1.3em}#k-mehr:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:0 22px;align-items:center}#k-mehr>*{grid-column:2}#k-mehr>#k-lage,#k-mehr>#k-gas{grid-column:1}#k-mehr>#k-gas{grid-column:1/3}#lenk #k-zu{margin-top:10px}#k-rad{width:66px}}
+@media(max-height:400px){.kipp.selbst #f-rechts{flex-direction:row-reverse;align-items:flex-start;gap:10px}}
 /* Fenster */
 #cockpit #f-menu [data-wetter]{border:1px solid rgba(255,255,255,.14)}#cockpit #f-menu [data-wetter][aria-pressed=true]{background:linear-gradient(180deg,#8fd4ff,#3f8fd0);color:#0b1620}nav [data-wetter][aria-pressed=true],.reihe [data-wetter][aria-pressed=true]{background:linear-gradient(180deg,#b5e2ff,#5aa9e2);border-color:#c9ebff;color:#0b1620}
 @media(max-height:460px){nav{gap:6px;bottom:8px}nav button{min-height:44px;padding:0 11px;font-size:14px}}
