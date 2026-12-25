@@ -60,6 +60,37 @@ html{overscroll-behavior:none}body.fahrt{touch-action:none;user-select:none;-web
 @media(pointer:coarse){#tasten:not([hidden]){display:flex}}
 @media(max-width:600px){.selbst #tacho{bottom:104px!important}#f-knopf button{padding:0 11px;font-size:15px}#tacho{width:200px}.selbst #tacho{bottom:166px}#tasten button{width:70px;height:70px;font-size:14px}#tasten span{gap:8px}#zuzweit{order:-2;flex:1 0 100%}.probe{order:-1;flex:1 0 45%;padding:0 6px;font-size:15px}#pedal{bottom:186px}}
 #lade{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:600;text-align:center}
+/* Oberfläche: nur Aussehen, Größen und Funktionen bleiben */
+:root{--glas:linear-gradient(180deg,rgba(30,34,41,.80),rgba(11,13,17,.86));--rand:rgba(255,255,255,.13);--licht:inset 0 1px 0 rgba(255,255,255,.14),0 6px 18px rgba(0,0,0,.34)}
+h1{letter-spacing:-.01em;text-shadow:0 2px 14px rgba(0,0,0,.45)}
+nav button,#autos button,.feld,#cockpit #f-menue,#f-knopf button,#uhr,.dmsg,#f-msg{background:var(--glas);border:1px solid var(--rand);box-shadow:var(--licht)}
+nav button,#autos button,#cockpit button,.reihe button{transition:transform .12s,filter .15s,background-color .15s,border-color .15s}
+nav button:hover,#autos button:hover,#f-knopf button:hover,#cockpit #f-menue:hover{background:linear-gradient(180deg,#2c313a,#13161b);border-color:rgba(255,255,255,.3)}
+nav button:active,#autos button:active,.reihe button:active,#f-menu button:active{transform:scale(.97)}
+#autos button{border-width:1px}#autos button[aria-pressed=true],nav button[aria-pressed=true]{background:linear-gradient(180deg,#fff,#d9dde3);border-color:#fff;color:#111}
+.probe,.probe:hover{background:linear-gradient(180deg,#fff,#d5d9df);border-color:#fff;color:#111}.probe:hover,#zuzweit:hover{filter:brightness(1.08)}
+#zuzweit,#zuzweit:hover{background:linear-gradient(180deg,#ffab4d,#ea7a12);border-color:#ffc27a;color:#111}
+#motor,#f-knopf #f-auto,#cockpit #f-rev,#cockpit #f-frage #f-ja,#w-los{background:linear-gradient(180deg,#ee3136,#b30e13);border-color:rgba(255,150,150,.45)}
+#motor:hover,#f-knopf #f-auto:hover{background:linear-gradient(180deg,#f8474c,#c21419)}#motor[aria-pressed=true]{background:linear-gradient(180deg,#fff,#d9dde3);color:#b00f14}
+#gas{background:radial-gradient(circle at 50% 32%,#f4494d,#a80c11 72%);box-shadow:0 8px 22px rgba(0,0,0,.45),inset 0 2px 3px rgba(255,255,255,.35)}
+/* Anzeigen */
+.feld{border-radius:14px}#f-oben .feld b,#tacho b,.halb .feld b{font-weight:700;letter-spacing:-.01em}
+#f-oben>.feld{border-left:3px solid var(--red)}
+#tacho{padding:7px 13px 8px}#tacho>i,#uhr>i,.boost>i{background:rgba(255,255,255,.10);box-shadow:inset 0 1px 2px rgba(0,0,0,.6);border-radius:3px;-webkit-mask:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 9px);mask:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 9px)}
+#f-bal,#balken{background:linear-gradient(90deg,#8fe3ff,#f3f4f6 45%,#ffd257 74%,#ff3030 90%)}
+.boost>i>i{background:linear-gradient(90deg,#d9c51e,#fff27a)}.boost>i>i.an{background:linear-gradient(90deg,#2aa8e8,#b9f1ff)}.boost>i>i.sperre{background:linear-gradient(90deg,#8e2422,#e05350)}
+#f-name{letter-spacing:.01em;text-shadow:0 1px 3px rgba(0,0,0,.7),0 2px 14px rgba(0,0,0,.6)}#karte{filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+/* Touch-Tasten */
+#tasten button,#cockpit .dt button{background:radial-gradient(circle at 50% 30%,rgba(74,82,94,.72),rgba(12,14,18,.70) 74%);border:2px solid rgba(255,255,255,.72);box-shadow:0 5px 14px rgba(0,0,0,.4),inset 0 2px 2px rgba(255,255,255,.22)}
+#tasten .an,#cockpit .dt .an{background:radial-gradient(circle at 50% 40%,#ff5a5e,#b30e13 78%);transform:scale(.95)}
+#cockpit .bk{background:radial-gradient(circle at 50% 30%,#fff48a,#d9c51e 74%)!important}#cockpit .bk.an{background:radial-gradient(circle at 50% 35%,#e2fbff,#38b9f0 76%)!important}
+/* Fenster */
+#wahl,#f-menu{background:radial-gradient(circle at 50% 40%,rgba(18,21,27,.55),rgba(6,7,10,.82))}
+#wahl .karte,#f-menu>div,#f-frage{background:linear-gradient(180deg,#22262e,#121419);border:1px solid var(--rand);box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12)}
+.reihe button{border-width:1px;background:linear-gradient(180deg,#2e333c,#1d2026);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}.reihe button[aria-pressed=true],#cockpit #f-menu #f-weiter{background:linear-gradient(180deg,#ffab4d,#ea7a12);border-color:#ffc27a;color:#111}
+#w-los[aria-pressed=true]{background:linear-gradient(180deg,#43c06f,#1f8443);border-color:#7be3a0}#cockpit #f-menu button{background:linear-gradient(180deg,#343a44,#23272e);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}#cockpit #f-menu #f-weiter{background:linear-gradient(180deg,#ffab4d,#ea7a12)}
+@media(pointer:fine){.feld,.dmsg,#f-msg{backdrop-filter:blur(7px)}}
+@media(prefers-reduced-motion:reduce){nav button,#autos button,#cockpit button,.reihe button{transition:none}}
 </style></head><body>
 <h1 id="titel">Robins Auto<br>für Felix</h1>
 <div id="autos" role="group" aria-label="Auto wählen"><button data-auto="0" aria-pressed="true">Felix</button><button data-auto="1" aria-pressed="false" disabled>Robin</button><button data-auto="2" aria-pressed="false" disabled>Claus</button></div>
@@ -105,7 +136,7 @@ $('dreh').setAttribute('aria-pressed',O.autoRotate);
  p(0,6,0,7,2.6,9);p(-1,3.2,7,9,1.1,7,0xfff4e8);p(0,3.2,-7,9,1.1,7,0xe4eeff);p(-8,2.8,1,3.4,1.5,7);p(8,2.8,-1,3.4,1.5,7);p(9,1.5,1.5,8,2.2,7);p(-9,1.0,3,5,1.4,1.3);p(5,1.2,7,1.2,2.4,2.5);p(-6,1.2,-6,1.2,2.4,2.5);
  const b=new T.Mesh(new T.CircleGeometry(12,40),new T.MeshBasicMaterial({color:0x4a4d52}));b.rotation.x=-Math.PI/2;b.position.y=-.6;E.add(b);
  S.environment=new T.PMREMGenerator(R).fromScene(E,.012).texture;S.environmentIntensity=.85}
-const key=new T.DirectionalLight(0xffffff,1.6);key.position.set(-4,7,6);S.add(key);const k2=new T.DirectionalLight(0xdfe9ff,1.1);k2.position.set(5,6,-6);S.add(k2);
+const key=new T.DirectionalLight(0xffffff,1.6);key.position.set(-4,7,6);S.add(key);const kante=new T.DirectionalLight(0xffd9b0,1.3);kante.position.set(7,3.2,1.5);S.add(kante);const k2=new T.DirectionalLight(0xdfe9ff,1.1);k2.position.set(5,6,-6);S.add(k2);
 // Boden: leicht spiegelnd, mit gerechnetem Schatten
 const bod=new T.Mesh(new T.CircleGeometry(40,64),new T.MeshBasicMaterial({transparent:true,opacity:.9,fog:true,map:verlauf(512,512,g=>{const v=g.createRadialGradient(256,256,0,256,256,256);v.addColorStop(0,'#868b93');v.addColorStop(.09,'#747981');v.addColorStop(.24,'#4a4f57');v.addColorStop(.4,'#3a3f47');v.addColorStop(1,'#3a3f47');g.fillStyle=v;g.fillRect(0,0,512,512)}),toneMapped:false}));
 bod.rotation.x=-Math.PI/2;bod.renderOrder=1;S.add(bod);S.background.set(0x3a3f47);
@@ -166,7 +197,7 @@ function bild(dt){zeit+=dt;motor(dt);if(fahrt?.aktiv){fahrt.bild(dt);return}cons
  R.render(S,cam)}
 let mz=0,mn=0;R.setAnimationLoop(()=>{const d=uhr.getDelta();bild(Math.min(d,fahrt?.netz?.25:.05));
  // Läuft die Fahrt auf langsamen Geräten ruckelig, wird die Auflösung verringert
- if(fahrt?.aktiv&&d<.5){mz+=d;if(++mn==70){if(mz/mn>.026&&guete>.75){guete=Math.max(.75,guete*.8);gr()}mz=mn=0}}});
+ if(fahrt?.aktiv&&d<.5){mz+=d;if(++mn==70){if(mz/mn>.026&&guete>.75){guete=Math.max(.75,guete*.8);gr();if(guete<1.1)fahrt.sparsam()}mz=mn=0}}});
 window.pruef={bild,hin,R,stand:()=>({rpm,phase,V,A})};
 // Das Auto
 (async()=>{try{
