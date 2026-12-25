@@ -85,6 +85,9 @@ nav button:active,#autos button:active,.reihe button:active,#f-menu button:activ
 #tasten .an,#cockpit .dt .an{background:radial-gradient(circle at 50% 40%,#ff5a5e,#b30e13 78%);transform:scale(.95)}
 #cockpit .bk{background:radial-gradient(circle at 50% 30%,#fff48a,#d9c51e 74%)!important}#cockpit .bk.an{background:radial-gradient(circle at 50% 35%,#e2fbff,#38b9f0 76%)!important}
 /* Fenster */
+#cockpit #f-menu [data-wetter]{border:1px solid rgba(255,255,255,.14)}#cockpit #f-menu [data-wetter][aria-pressed=true]{background:linear-gradient(180deg,#8fd4ff,#3f8fd0);color:#0b1620}nav [data-wetter][aria-pressed=true],.reihe [data-wetter][aria-pressed=true]{background:linear-gradient(180deg,#b5e2ff,#5aa9e2);border-color:#c9ebff;color:#0b1620}
+@media(max-height:460px){nav{gap:6px;bottom:8px}nav button{min-height:44px;padding:0 11px;font-size:14px}}
+@media(max-height:760px){#wahl .karte{padding:14px 18px}#wahl p{margin:9px 0 5px}#wahl h2{margin-bottom:9px;font-size:23px}.reihe button{min-height:46px}}
 #wahl,#f-menu{background:radial-gradient(circle at 50% 40%,rgba(18,21,27,.55),rgba(6,7,10,.82))}
 #wahl .karte,#f-menu>div,#f-frage{background:linear-gradient(180deg,#22262e,#121419);border:1px solid var(--rand);box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12)}
 .reihe button{border-width:1px;background:linear-gradient(180deg,#2e333c,#1d2026);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}.reihe button[aria-pressed=true],#cockpit #f-menu #f-weiter{background:linear-gradient(180deg,#ffab4d,#ea7a12);border-color:#ffc27a;color:#111}
@@ -102,7 +105,8 @@ nav button:active,#autos button:active,.reihe button:active,#f-menu button:activ
 <div class="reihe"><button id="w-1" aria-pressed="true">Ein Gerät</button><button id="w-2" aria-pressed="false">Mehrere Geräte</button></div>
 <div id="w-code" hidden><div id="w-rein"><div class="reihe"><input id="w-ein" aria-label="Renncode" placeholder="Renncode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="w-bei">Beitreten</button></div><p style="margin:9px 0;text-align:center">oder</p><button id="w-auf" style="width:100%">Neues Rennen eröffnen</button></div><div class="reihe" id="w-offen"><div>Renncode<b id="w-zeig"></b></div><button id="w-teil">Link teilen</button></div></div>
 <p id="w-frage">Wer fährt mit?</p><div class="reihe drei"><button data-car="0" aria-pressed="true">Felix<small>Pickup, V12</small></button><button data-car="1" aria-pressed="true">Robin<small>Rennwagen, V12</small></button><button data-car="2" aria-pressed="false">Claus<small>Elektro, Boost</small></button></div>
-<p>Strecke</p><div class="reihe"><button data-w="nuerburgring" aria-pressed="true">Nürburgring<small>2 Runden</small></button><button data-w="monaco" aria-pressed="false">Monaco<small>3 Runden</small></button></div>
+<p>Strecke</p><div class="reihe drei"><button data-w="nuerburgring" aria-pressed="true">Nürburgring<small>2 Runden</small></button><button data-w="monaco" aria-pressed="false">Monaco<small>3 Runden</small></button><button data-w="land" aria-pressed="false">Landstraße<small>bis Merkenfritz</small></button></div>
+<p>Wetter und Tageszeit</p><div class="reihe"><button data-wetter="regen" aria-pressed="false">Regen</button><button data-wetter="nacht" aria-pressed="false">Nacht</button></div>
 <p id="w-status" role="status"></p>
 <div class="reihe"><button id="w-zu">Zurück</button><button id="w-los">Rennen starten</button></div></div></section>
 <section id="cockpit" aria-label="Probefahrt">
@@ -114,8 +118,8 @@ nav button:active,#autos button:active,.reihe button:active,#f-menu button:activ
 <div id="f-knopf"><button id="f-auto">Selbst fahren</button></div>
 <button id="f-rev" hidden>Revanche</button>
 <div id="f-frage" role="alertdialog" aria-labelledby="f-fragetext" hidden><b id="f-fragetext"></b><span><button id="f-nein">Weiterfahren</button><button id="f-ja">Neu starten</button></span></div>
-<div id="f-menu" role="dialog" aria-modal="true" aria-labelledby="m-t" hidden><div><h2 id="m-t">Pause</h2><button id="f-weiter">Weiterfahren</button><button id="f-kam">Kamera wechseln</button><button id="f-auto2">Autopilot</button><button id="f-neu">Neustart</button><button id="f-ende">Zur Garage</button></div></div></section>
-<nav><button id="zuzweit" disabled>Gegeneinander</button><button class="probe" data-ort="nuerburgring" disabled>Nürburgring fahren</button><button class="probe" data-ort="monaco" disabled>Monaco fahren</button><button id="motor" aria-pressed="false">Motor starten</button><button data-v="schraeg">Schräg</button><button data-v="seite">Seite</button><button data-v="vorne">Vorne</button><button data-v="hinten">Hinten</button><button id="licht" aria-pressed="true">Licht</button><button id="dreh" aria-pressed="true">Drehen</button></nav>
+<div id="f-menu" role="dialog" aria-modal="true" aria-labelledby="m-t" hidden><div><h2 id="m-t">Pause</h2><button id="f-weiter">Weiterfahren</button><button id="f-kam">Kamera wechseln</button><button id="f-auto2">Autopilot</button><button data-wetter="regen" aria-pressed="false">Regen</button><button data-wetter="nacht" aria-pressed="false">Nacht</button><button id="f-neu">Neustart</button><button id="f-ende">Zur Garage</button></div></div></section>
+<nav><button id="zuzweit" disabled>Gegeneinander</button><button class="probe" data-ort="nuerburgring" disabled>Nürburgring fahren</button><button class="probe" data-ort="monaco" disabled>Monaco fahren</button><button class="probe" data-ort="land" disabled>Ranstadt–Merkenfritz</button><button id="motor" aria-pressed="false">Motor starten</button><button data-wetter="regen" aria-pressed="false">Regen</button><button data-wetter="nacht" aria-pressed="false">Nacht</button><button data-v="schraeg">Schräg</button><button data-v="seite">Seite</button><button data-v="vorne">Vorne</button><button data-v="hinten">Hinten</button><button id="licht" aria-pressed="true">Licht</button><button id="dreh" aria-pressed="true">Drehen</button></nav>
 <script type="importmap">{"imports":{"three":"./three.js","three/addons/controls/OrbitControls.js":"./OrbitControls.js","three/addons/loaders/GLTFLoader.js":"./GLTFLoader.js"}}</script>
 <script type="module">
 import * as T from 'three';
@@ -187,6 +191,10 @@ $('motor').onclick=async()=>{an=!an;$('motor').textContent=an?'Motor aus':'Motor
  g.onkeydown=e=>{if(e.key==' '||e.key=='Enter'){e.preventDefault();geben(true)}};g.onkeyup=g.onblur=()=>geben(false)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)geben(false);if(A)document.hidden?A.suspend():an&&A.resume()});
 let fahrt=null;
+// Regen und Nacht: gilt für alle Strecken auf diesem Gerät, auch mitten im Rennen umschaltbar
+const wett={regen:false,nacht:false};try{Object.assign(wett,JSON.parse(localStorage.getItem('robin-wetter')||'{}'))}catch(e){}
+const wetterK=[...document.querySelectorAll('[data-wetter]')],wetterM=()=>wetterK.forEach(b=>b.setAttribute('aria-pressed',!!wett[b.dataset.wetter]));wetterM();
+wetterK.forEach(b=>b.onclick=()=>{const w=b.dataset.wetter;wett[w]=!wett[w];try{localStorage.setItem('robin-wetter',JSON.stringify(wett))}catch(e){}wetterM();fahrt?.wetter(wett.regen,wett.nacht)});
 const uhr=new T.Clock();let zeit=0;
 function bild(dt){zeit+=dt;motor(dt);if(fahrt?.aktiv){fahrt.bild(dt);return}const dz=Math.min(1,rpm/7500);if(an){$('drehzahl').textContent=(Math.round(rpm/50)*50).toLocaleString('de-DE')+' U/min';$('balken').style.transform=`scaleX(${dz})`}
  if(ziel){cam.position.lerp(ziel,1-Math.exp(-dt*4.5));if(cam.position.distanceTo(ziel)<.02)ziel=null}
@@ -228,7 +236,7 @@ window.pruef={bild,hin,R,stand:()=>({rpm,phase,V,A})};
  // Strecke laden, falls nötig. art: null = nur laden, sonst {manuell,zwei,netz}
  const hole=async o=>{while(baut)await baut;if(ort==o)return;let fertig;baut=new Promise(r=>fertig=r);try{await new Promise(r=>setTimeout(r,60));const {ladeFahrt}=await import('./fahrt.js');R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
     if(fahrt)fahrt.netz=null;fahrt?.weg();fahrt=null;ort='';window.pruef.fahrt=null;
-    const F=await ladeFahrt({ort:o,R,rauchTex:pt,schattenTex:sch.material.map,motor:{ton:()=>({A,V}),rpm:()=>rpm,rums:g=>knallen(g),setze:(r,l,s)=>{fremd={rpm:r,last:l,stumm:s}},
+    const F=await ladeFahrt({ort:o,wetter:wett,R,rauchTex:pt,schattenTex:sch.material.map,motor:{ton:()=>({A,V}),rpm:()=>rpm,rums:g=>knallen(g),setze:(r,l,s)=>{fremd={rpm:r,last:l,stumm:s}},
      an:s=>{fremd={rpm:900,last:0,stumm:s};if(!an)$('motor').onclick()},aus:()=>{fremd=null;if(an)$('motor').onclick();gr()}}});fahrt=F;ort=o;window.pruef.fahrt=F}finally{baut=null;fertig()}};
  const klage=e=>{console.error(e);$('lade').hidden=false;$('lade').textContent='Die Strecke konnte nicht geladen werden. Bitte die Seite neu laden.'};
  alleK.forEach(b=>b.disabled=false);

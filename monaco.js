@@ -1,11 +1,11 @@
 // Monaco: Stadtkurs mit Hafen, Tunnel, Casino und Fürstenfelsen. Streckenindex alle ~4 m, links ist die Hafenseite nach dem Tunnel.
 import * as T from 'three';
-import {basis,zu,kl,sst,hash,fbm,bildtex,scharf,korn} from './welt.js';
+import {dunkel,basis,zu,kl,sst,hash,fbm,bildtex,scharf,korn} from './welt.js';
 import {makro,fassade,palmen,buendel} from './grafik.js';
 // Küstenlinie (x Ost, y Nord) von Larvotto bis hinter den Felsen
 const KUESTE=[[1300,1300],[900,900],[620,690],[480,540],[434,452],[432,380],[422,290],[392,212],[345,130],[268,68],[190,32],[125,10],[70,-10],[36,-40],[-20,-64],[-100,-68],[-192,-80],[-224,-98],[-236,-122],[-234,-178],[-166,-186],[-164,-352],[-196,-368],[-196,-398],[-172,-432],[-116,-470],[-84,-500],[-76,-545],[-20,-566],[120,-566],[330,-590],[520,-655],[620,-755],[560,-865],[300,-935],[0,-965],[-200,-1010],[-500,-1150],[-900,-1500]];
 export function baueMonaco(S,modern,R){
- const{PB,W,n,band,L,PO,wl,wr,rl,rr,kurve,ecke,setze,tribuene,box,dun,hell,rot,kuppel,asph,im}=basis(S,modern,R),[t0,t1]=S.tunnel;
+ const fe=m=>{m.userData.fenster=1;return m},{leu,PB,W,n,band,L,PO,wl,wr,rl,rr,kurve,ecke,setze,tribuene,box,dun,hell,rot,kuppel,asph,im}=basis(S,modern,R),[t0,t1]=S.tunnel;
  W.userData.spiegelboden=0x5a5750;
  const geo=(pos,uv,ix,col)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));if(uv)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));if(col)g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();return g};
  const nah=(x,y,st=1)=>{let d=1e18,b=0;for(let i=0;i<n;i+=st){const q=(S.x[i]-x)**2+(S.y[i]-y)**2;if(q<d){d=q;b=i}}return[Math.sqrt(d),b]};
@@ -32,14 +32,14 @@ export function baueMonaco(S,modern,R){
   const bo=bildtex(256,256,(g,w,h)=>{korn(g,w,h,182,178,150,54);for(let i=0;i<900;i++){g.fillStyle=`rgba(${70+zu()*60|0},${90+zu()*50|0},50,.4)`;g.beginPath();g.arc(zu()*w,zu()*h,1+zu()*4,0,7);g.fill()}});const m=new T.Mesh(geo(pos,uv,ix,col),makro(new T.MeshLambertMaterial({map:bo,vertexColors:true}),{s:1/60,st:.5,bruch:.37}));m.receiveShadow=true;W.add(m)}
  const hoehe=(x,y)=>{const a=kl((x-gx)/st,0,nx-.001),b=kl((y-gy)/st,0,ny-.001),i=a|0,j=b|0,u=a-i,v=b-j,o=j*(nx+1)+i;return(hh[o]*(1-u)+hh[o+1]*u)*(1-v)+(hh[o+nx+1]*(1-u)+hh[o+nx+2]*u)*v};
  // Seealpen im Hintergrund, nur landseitig
- for(const[r,hb,c]of[[1560,470,0x8d9a83],[2350,760,0x9db0ba]]){const pos=[],ix=[],m=170;for(let i=0;i<=m;i++){const a=i/m*Math.PI*2,q=sst(-.35,.45,Math.cos(a-2.35)),h=q*hb*(.55+.9*fbm(Math.cos(a)*4+r,Math.sin(a)*4+3,5))-30*(1-q);pos.push(Math.cos(a)*r,-30,-Math.sin(a)*r,Math.cos(a)*r,h,-Math.sin(a)*r);if(i<m){const o=i*2;ix.push(o,o+2,o+1,o+1,o+2,o+3)}}const x=new T.Mesh(geo(pos,null,ix),new T.MeshBasicMaterial({color:c,side:T.DoubleSide,fog:false,toneMapped:false,depthWrite:false}));x.renderOrder=r>2000?-9:-8;W.add(x)}
+ for(const[r,hb,c]of[[1560,470,0x8d9a83],[2350,760,0x9db0ba]]){const pos=[],ix=[],m=170;for(let i=0;i<=m;i++){const a=i/m*Math.PI*2,q=sst(-.35,.45,Math.cos(a-2.35)),h=q*hb*(.55+.9*fbm(Math.cos(a)*4+r,Math.sin(a)*4+3,5))-30*(1-q);pos.push(Math.cos(a)*r,-30,-Math.sin(a)*r,Math.cos(a)*r,h,-Math.sin(a)*r);if(i<m){const o=i*2;ix.push(o,o+2,o+1,o+1,o+2,o+3)}}const x=new T.Mesh(geo(pos,null,ix),dunkel(new T.MeshBasicMaterial({color:c,side:T.DoubleSide,fog:false,toneMapped:false,depthWrite:false})));x.renderOrder=r>2000?-9:-8;W.add(x)}
  // ---- Straßenrand
  const al=i=>im(i)?rl(i)+.7:Math.min(S.rl[i]+5.2,Math.max(S.rl[i]+.15,S.fl[i])),ar=i=>im(i)?rr(i)-.7:-Math.min(S.rr[i]+5.2,Math.max(S.rr[i]+.15,S.fr[i])),frei=i=>!im(i),PF=makro(L({map:pfl}),{s:1/22,st:.35}),MA=makro(L({map:mauer}),{s:1/18,st:.45});
  const as2=makro(L({map:asph,color:0xd8d4cc,...PO(1)}),{s:1/30,st:.4});band(i=>rl(i)+.2,i=>wl(i)-.3,.02,.02,13,as2);band(i=>wr(i)+.3,i=>rr(i)-.2,.02,.02,13,as2);
  band(al,i=>rl(i)+.1,.14,.14,5,PF,{maske:frei});band(i=>rr(i)-.1,ar,.14,.14,5,PF,{maske:frei});
  band(al,al,.14,-15,5,MA,{maske:frei,um:3,norm:false});band(ar,ar,.14,-15,5,MA,{maske:frei,um:3,norm:false});
  // Fangzaun
- const zaun=bildtex(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='rgba(70,76,82,.75)';g.lineWidth=2;for(let i=0;i<=8;i++){g.beginPath();g.moveTo(i*16,0);g.lineTo(i*16,h);g.moveTo(0,i*16);g.lineTo(w,i*16);g.stroke()}g.fillStyle='#4a5055';g.fillRect(0,0,w,7)}),ZM=new T.MeshBasicMaterial({map:zaun,transparent:true,depthWrite:false,side:T.DoubleSide,opacity:.6});
+ const zaun=bildtex(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='rgba(70,76,82,.75)';g.lineWidth=2;for(let i=0;i<=8;i++){g.beginPath();g.moveTo(i*16,0);g.lineTo(i*16,h);g.moveTo(0,i*16);g.lineTo(w,i*16);g.stroke()}g.fillStyle='#4a5055';g.fillRect(0,0,w,7)}),ZM=dunkel(new T.MeshBasicMaterial({map:zaun,transparent:true,depthWrite:false,side:T.DoubleSide,opacity:.6}));
  for(const r of[i=>rl(i)+.14,i=>rr(i)-.14]){const z=band(r,r,.98,3.2,2.6,ZM,{maske:frei,norm:false});z.renderOrder=3}
  // ---- Tunnel
  {const im2=im,offen=i=>im(i)&&i>=t1-34,zu_=i=>im(i)&&i<t1-34;
@@ -90,7 +90,7 @@ export function baueMonaco(S,modern,R){
   // Blick auf den Hafen frei halten
   if(!fe&&X>-300&&Y<60&&Y>-545&&X<130)h.y1=Math.min(h.y1,S.h[b]+9);if(h.y1-e<5)continue;h.ziegel=h.typ!=1&&zu()<.8;if(passt(h,2.5)){haus(h);stehen.push(h)}}
  const wirft=o=>{o.castShadow=o.receiveShadow=true;W.add(o);return o};
- bau.forEach((b,i)=>wirft(new T.Mesh(geo(b.p,b.u,b.i,b.c),PB({...(modern?fassade(FAS[i],2.2):{map:FAS[i]}),vertexColors:true}))));wirft(new T.Mesh(geo(sch.p,sch.u,sch.i),PB({...(modern?fassade(laden,1.4):{map:laden})})));
+ bau.forEach((b,i)=>wirft(new T.Mesh(geo(b.p,b.u,b.i,b.c),fe(PB({...(modern?fassade(FAS[i],2.2):{map:FAS[i]}),vertexColors:true})))));wirft(new T.Mesh(geo(sch.p,sch.u,sch.i),leu(PB({...(modern?fassade(laden,1.4):{map:laden})}),.7)));
  {const M=new T.Matrix4(),Q=new T.Quaternion(),U=new T.Vector3(0,1,0),kg=new T.BoxGeometry(1,1,1),reihe=(l,m,g=kg)=>{const o=new T.InstancedMesh(g,m,l.length);l.forEach((q,i)=>o.setMatrixAt(i,M.compose(new T.Vector3(q[0],q[1],q[2]),Q.setFromAxisAngle(U,q[3]),new T.Vector3(q[4],q[5],q[6]))));o.frustumCulled=false;return wirft(o)};
   const putz=L({color:0xe9e2d3});reihe(GS,putz);reihe(BK.map(b=>[b[0],b[1],b[2],b[3],b[4],.16,1.1]),putz);
   // Geländer: vorn und an den Seiten, Stäbe als Bild

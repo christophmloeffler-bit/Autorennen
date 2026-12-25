@@ -7,7 +7,7 @@ export function netzwerk({status,starte,imRennen}){
  let abk=0,abg=-1,raum=null,zustand='aus',laden=false,mein='',mit=[];
  const melde=()=>status(bild()),senden=p=>{Object.assign(ich,p);raum?.presence(p).catch(()=>{});melde()};
  const da=()=>part.filter(Boolean),pr=c=>part[c]?.presence;
- const ort=()=>{let o=ich.ort,w=ich.w;for(const p of da()){const q=p.presence;if(zahl(q.w)&&q.w>w&&(q.ort=='monaco'||q.ort=='nuerburgring')){w=q.w;o=q.ort}}return o};
+ const ort=()=>{let o=ich.ort,w=ich.w;for(const p of da()){const q=p.presence;if(zahl(q.w)&&q.w>w&&(q.ort=='monaco'||q.ort=='nuerburgring'||q.ort=='land')){w=q.w;o=q.ort}}return o};
  const fremde=()=>raum?raum.peers().filter(p=>!p.sameTab&&p.kind!='agent'&&p.peer!=mein):[],belegt=()=>alleCars.map(c=>fremde().some(p=>p.presence.car===c));
  const bild=()=>({zustand,car:ich.car,ort:ort(),bereit:!!ich.bereit,laden,belegt:belegt(),da:part.map(Boolean),bereitA:part.map(p=>!!p?.presence.bereit)});
  function pruefe(){const P=fremde();
