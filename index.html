@@ -192,15 +192,17 @@ $('z').onclick=()=>{const g=$('z').classList.toggle('gross');$('z').setAttribute
 const RP=[840,1260,1860,2700,3900,5520,7500],LAB=[.1,2.3,4.5,6.7,8.9,11.1,13.3],KNALL=[16.5,16.88,17.26,17.64];
 let alt=false,A=null,V=null,rpm=0,fremd=null,gas=false,phase='aus',seit=0,sperre=0,knall=0;
 const wav=fetch('motor.wav').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+const {ladeKlang,eigenerTon}=await import('./ton.js');let robin=null,mitRobin=()=>false;
 async function tonAuf(){if(A){A.resume();return}
  try{A=new (window.AudioContext||window.webkitAudioContext)();A.resume();const roh=await wav;if(!roh)return;const buf=await A.decodeAudioData(roh);
   const aus=A.createGain(),druck=A.createDynamicsCompressor(),tp=A.createBiquadFilter();aus.gain.value=0;druck.threshold.value=-12;druck.ratio.value=8;druck.attack.value=.003;druck.release.value=.12;
   tp.type='lowpass';tp.frequency.value=3000;tp.Q.value=.4;const laut=A.createGain();laut.gain.value=1.9;
   tp.connect(aus);aus.connect(laut);laut.connect(druck);druck.connect(A.destination);
-  V={buf,aus,tp,laut,druck,zug:RP.map(()=>null)}}catch(e){console.error(e)}}
+  const kw=await ladeKlang,eigen=kw&&await A.decodeAudioData(kw).catch(()=>null);
+  V={buf,eigen,aus,tp,laut,druck,zug:RP.map(()=>null)}}catch(e){console.error(e)}}
 function spiel(von,dauer,g){if(!V)return;const s=A.createBufferSource(),v=A.createGain();s.buffer=V.buf;v.gain.value=g;s.connect(v);v.connect(V.laut);s.start(0,von,dauer);return s}
 function schleifen(){if(!V)return;stumm();const t=A.currentTime+.02;V.zug=RP.map((r,i)=>{const s=A.createBufferSource(),v=A.createGain();s.buffer=V.buf;s.loop=true;s.loopStart=LAB[i];s.loopEnd=LAB[i]+2;s.playbackRate.value=rpm/r;v.gain.value=0;s.connect(v);v.connect(V.tp);s.start(t,LAB[i]);return{s,v}})}
-function stumm(){V&&V.zug.forEach(z=>{if(z){z.s.stop();z.v.disconnect()}});if(V)V.zug=RP.map(()=>null)}
+function stumm(){if(robin)robin.g.gain.setTargetAtTime(0,A.currentTime,.03);V&&V.zug.forEach(z=>{if(z){z.s.stop();z.v.disconnect()}});if(V)V.zug=RP.map(()=>null)}
 function motor(dt){seit+=dt;if(phase=='aus')return;
  let zug=gas;
  if(phase=='anlassen'){rpm=240;if(seit>.85){phase='an';seit=0;rpm=700;schleifen()}else return}
@@ -210,7 +212,8 @@ function motor(dt){seit+=dt;if(phase=='aus')return;
  if(phase=='abstellen'){rpm=Math.max(0,rpm-(rpm*1.6+420)*dt);if(rpm<130){phase='aus';rpm=0;stumm()}}
  if(V&&V.zug[0]){const t=A.currentTime,r=Math.max(rpm,100),l=Math.log(r);let i=0;while(i<5&&r>RP[i+1])i++;const m=Math.max(0,Math.min(1,(l-Math.log(RP[i]))/(Math.log(RP[i+1])-Math.log(RP[i]))));
   V.zug.forEach((z,k)=>{z.s.playbackRate.setTargetAtTime(r/RP[k],t,.018);z.v.gain.setTargetAtTime(k==i?1-m:k==i+1?m:0,t,.018)});
-  const last=zug?1:0,h=Math.min(1,r/7500);V.tp.frequency.setTargetAtTime(last?5000+9000*h:2600+3200*h,t,.05);V.aus.gain.setTargetAtTime(fremd?.stumm?0:phase=='abstellen'?Math.min(1,rpm/600)*.8:last?1.12:.8,t,.05)}}
+  const last=zug?1:0,h=Math.min(1,r/7500);V.tp.frequency.setTargetAtTime(last?5000+9000*h:2600+3200*h,t,.05);const rb=!fremd&&V.eigen&&mitRobin();if(rb)robin??=eigenerTon('robin',A,V.eigen,V.laut);robin?.setze(rb?(phase=='abstellen'?Math.min(1,rpm/600):1):0,rpm,zug,t);
+  V.aus.gain.setTargetAtTime(fremd?.stumm||rb?0:phase=='abstellen'?Math.min(1,rpm/600)*.8:last?1.12:.8,t,.05)}}
 function knallen(g){spiel(KNALL[Math.random()*4|0],.28,g)}
 function geben(a){if(phase!='an')a=false;if(gas&&!a&&rpm>3000)knall=1.1;gas=a;$('gas').setAttribute('aria-pressed',a)}
 $('motor').onclick=async()=>{an=!an;$('motor').textContent=an?'Motor aus':'Motor starten';$('motor').setAttribute('aria-pressed',an);$('pedal').hidden=!an;
@@ -255,7 +258,7 @@ window.pruef={bild,hin,R,lenk,stand:()=>({rpm,phase,V,A})};
  const sp=new T.Group(),k=g.scene.clone();k.traverse(o=>{if(o.isMesh)o.renderOrder=o.material.transparent?-1:-2});sp.scale.y=-1;sp.add(k);S.add(sp);
  $('lade').hidden=true;window.fertig=1;
   // ---- Garage: drei Autos zur Wahl. Das gewählte fährt man auch allein auf der Strecke.
- const {holeAuto,setzeAuto,verdeck}=await import('./wagen.js');setzeAuto(0,g.scene);{const b=g.scene.getObjectByName('Schleife')?.clone();if(b){b.traverse(o=>o.renderOrder=-2);sp.add(b)}}let wahlAuto=0,gezeigt=g.scene;dach=()=>{verdeck(gezeigt,wett.regen);verdeck(sp,wett.regen)};const autoK=[...document.querySelectorAll('[data-auto]')],TITEL=[['Robins Auto','für Felix'],['Robins','Rennwagen'],['Claus’','Elektro-Flitzer'],['Yvis','Turbo-Cabrio'],['O.C.s','Retro-Roadster']],gesehen=new Set([0]);
+ const {holeAuto,setzeAuto,verdeck}=await import('./wagen.js');setzeAuto(0,g.scene);{const b=g.scene.getObjectByName('Schleife')?.clone();if(b){b.traverse(o=>o.renderOrder=-2);sp.add(b)}}let wahlAuto=0,gezeigt=g.scene;mitRobin=()=>wahlAuto==1;dach=()=>{verdeck(gezeigt,wett.regen);verdeck(sp,wett.regen)};const autoK=[...document.querySelectorAll('[data-auto]')],TITEL=[['Robins Auto','für Felix'],['Robins','Rennwagen'],['Claus’','Elektro-Flitzer'],['Yvis','Turbo-Cabrio'],['O.C.s','Retro-Roadster']],gesehen=new Set([0]);
  const zeige=async id=>{const m=await holeAuto(id);if(an)$('motor').onclick();wahlAuto=id;autoK.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.auto==id));
   if(!gesehen.has(id)){gesehen.add(id);const M=new Set();m.traverse(o=>o.isMesh&&M.add(o.material));for(const q of M)if(/LED|Ruecklicht/.test(q.name)){leucht.push([q,q.emissiveIntensity]);if(!hell)q.emissiveIntensity=.03}}
   auto.remove(gezeigt);gezeigt=m;dach();auto.add(m);sp.clear();const k=m.clone();k.traverse(o=>{if(o.isMesh)o.renderOrder=o.material.transparent?-1:-2});sp.add(k);

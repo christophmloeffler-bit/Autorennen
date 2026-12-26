@@ -5,6 +5,7 @@ import {strecke,neuesAuto,autopilot,schritt,finde,zweikampf,naechster,beruehrung
 import {montiere,holeAuto,verdeck} from './wagen.js';
 import {baueWelt} from './welt.js';
 import {wetter} from './wetter.js';
+import {eigenerTon} from './ton.js';
 import {umgebung,teilchen,spuren,lichter,zeit as blattzeit} from './grafik.js';
 const $=i=>document.getElementById(i),zeit=t=>`${t/60|0}:${(t%60).toFixed(1).padStart(4,'0').replace('.',',')}`,NAME=AUTOS.map(a=>a.name),FARBE=['#15171a','#ff8a1c','#c9d0d8','#ff1f2b','#2f6bff'];
 const NAMEN=[[60,100,'Haug-Haken'],[105,212,'Mercedes-Arena'],[312,345,'Ford-Kurve'],[425,470,'Dunlop-Kehre'],[512,572,'Michael-Schumacher-S'],[675,708,'Warsteiner-Kurve'],[760,795,'Advan-Bogen'],[866,894,'NGK-Schikane'],[915,955,'Coca-Cola-Kurve']];
@@ -60,6 +61,8 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   if(S.tunnel){const len=A.sampleRate*1.5|0,ir=A.createBuffer(2,len,A.sampleRate);for(let h=0;h<2;h++){const o=ir.getChannelData(h);let t=0;for(let i=0;i<len;i++){t+=(Math.random()*2-1-t)*.45;o[i]=t*Math.exp(-i/A.sampleRate*3.6)}}const c=A.createConvolver();c.buffer=ir;hall=A.createGain();hall.gain.value=0;V.laut.connect(c);c.connect(hall);hall.connect(V.druck)}
   K={n:mk(['highpass',2600,.3,.55],['bandpass',900,.4,.5]),q:mk(['bandpass',870,14,2.4],['bandpass',1310,18,1.6],['bandpass',1840,12,.6]),w:mk(['lowpass',620,.5,1]),r:mk(['lowpass',170,.8,2.2])};
   K.st=PP.map(P=>{const p=A.createStereoPanner?.(),g=A.createGain();g.gain.value=0;if(p){g.connect(p);p.connect(V.laut)}else g.connect(V.laut);const pan=(x,t)=>p?.pan.setTargetAtTime(x,t,.05);
+   // Robin und Claus fahren mit eigenen Aufnahmen
+   if(P.D.ton&&V.eigen){const e=eigenerTon(P.D.ton,A,V.eigen,g);quellen.push(...e.quellen);return{g,setze(v,x,t){g.gain.setTargetAtTime(v,t,.05);const c=P.c,vor=F.t0>-2.4;if(P.D.elektro)e.setze(1,Math.abs(c.v),c.last,t,c.boAn);else e.setze(1,laeuft?c.rpm:vor?2600+Math.sin(F.t0*9)*500:900,laeuft?c.last:vor,t);pan(x,t)}}}
    if(!P.D.elektro){const s=A.createBufferSource();s.buffer=V.buf;s.loop=true;s.loopStart=8.9;s.loopEnd=10.9;s.connect(g);s.start(0,8.9);quellen.push(s);const f=P.D.klang||(P.id?1.12:1);return{g,setze(v,x,t){g.gain.setTargetAtTime(v*.75,t,.05);s.playbackRate.setTargetAtTime(Math.max(.1,Math.min(8000,P.c.rpm*f)/3900),t,.03);pan(x,t)}}}
    // Elektromotor: singender Ton, der mit dem Tempo steigt, dazu das Surren des Wechselrichters
    const tp=A.createBiquadFilter();tp.type='lowpass';tp.frequency.value=2400;tp.Q.value=2;tp.connect(g);const O=[['sawtooth',1,.16],['sine',2.01,.34],['triangle',4.98,.16],['sine',11.1,.05]].map(([y,f,a])=>{const o=A.createOscillator(),v=A.createGain();o.type=y;v.gain.value=a;o.connect(v);v.connect(tp);o.start();quellen.push(o);return[o,f]});
@@ -76,8 +79,8 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   $('f-zeit').textContent='0:00,0';$('f-best').textContent=best?'Bestzeit '+zeit(best):'';F.t0=-4.2;motor.an(!hauptauto());W.userData.ampel(0);$('f-name').textContent='';
   if(!F.zwei)sage(o.manuell?'Mach dich bereit':'Der Autopilot fährt',2.4);else{const n=saetze();sicht.forEach((P,i)=>{const t=SATZTEXT[F.netz?'pfeil':n[i]],b=F.netz?'Leertaste':t[1];dsage(P,grobzeiger?P.D.name+', mach dich bereit':`${P.D.name}: ${t[0]}${P.D.boost?', Boost: '+b:''}`,4)})}};
  F.ende=()=>{F.aktiv=false;lenkbild();setz(hall,0);still();R.setScissorTest(false);R.setViewport(0,0,innerWidth,innerHeight);document.body.classList.remove('fahrt','selbst','duell','netz','drei','hatboost','schub');const nz=F.netz;F.netz=null;nz?.ende();motor.aus()};
- // Der große V12-Klang gehört dem ersten Auto mit Verbrenner im Bild
- const hauptauto=()=>sicht.find(P=>!P.D.elektro)||null;
+ // Der große V12-Klang gehört dem ersten Auto mit Verbrenner im Bild, das keine eigene Aufnahme hat
+ const hauptauto=()=>sicht.find(P=>!P.D.elektro&&!(P.D.ton&&motor.ton().V?.eigen))||null;
  const A=new T.Vector3(),B=new T.Vector3(),Z=new T.Vector3();
  const tv=[];for(let i=S.eng?6:20;i<S.n;i+=S.eng?21:58){const drin=S.tunnel&&i>=S.tunnel[0]-1&&i<=S.tunnel[1];let m=0;for(let q=-8;q<30;q++){const k=S.k[(i+q+S.n)%S.n];m+=k}const s=m>0?-1:1,e=s*((s>0?S.rl:S.rr)[i]+(drin?-1:S.eng?.7:3.2)),p=S.punkt(i,0,e);tv.push([p[0],S.h[i]+(S.eng&&!drin?5.4:4.6),-p[1],i])}
  // Kamera eines Autos, cw = Seitenverhältnis
@@ -181,7 +184,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   if(F.pause){motor.setze(900,0,!V8);still()}
   // Anzeigen
   const rang=feld.slice().sort((a,b)=>a.ziel&&b.ziel?a.ziel-b.ziel:a.ziel?-1:b.ziel?1:fort(b)-fort(a)),gang=P=>P.c.v<-.3?'R':!laeuft?'N':P.D.elektro?'D':P.c.gang+1,boost=(e,P)=>{e.style.transform=`scaleX(${P.c.bo})`;e.classList.toggle('sperre',P.c.boSperre);e.classList.toggle('an',P.c.boAn)};
-  if(!F.zwei){const p=rang.indexOf(ego),q=rang[p?p-1:1],d=Math.abs(fort(ego)-fort(q))*S.ds;if(d>1.5||platz>feld.length)platz=p+1;$('f-kmh').textContent=Math.round(vv*3.6);$('f-gang').textContent=gang(ego);$('f-bal').style.transform=`scaleX(${Math.min(1,ego.D.elektro?vv/ego.D.vmax:motor.rpm()/7500)})`;$('f-zeit').textContent=zeit(S.offen&&ego.ziel||rt);$('f-platz').textContent=`Platz ${platz} von ${feld.length}`+(d>8?`, ${Math.round(d)} m ${p?'hinter':'vor'} ${q.D.name}`:'')+(S.offen?', '+rest(ego):'');if(ego.D.boost)boost($('f-bo'),ego);
+  if(!F.zwei){const p=rang.indexOf(ego),q=rang[p?p-1:1],d=Math.abs(fort(ego)-fort(q))*S.ds;if(d>1.5||platz>feld.length)platz=p+1;$('f-kmh').textContent=Math.round(vv*3.6);$('f-gang').textContent=gang(ego);$('f-bal').style.transform=`scaleX(${Math.min(1,ego.D.elektro?vv/ego.D.vmax:(ego===V8?motor.rpm():laeuft?c.rpm:900)/7500)})`;$('f-zeit').textContent=zeit(S.offen&&ego.ziel||rt);$('f-platz').textContent=`Platz ${platz} von ${feld.length}`+(d>8?`, ${Math.round(d)} m ${p?'hinter':'vor'} ${q.D.name}`:'')+(S.offen?', '+rest(ego):'');if(ego.D.boost)boost($('f-bo'),ego);
    const nm=namen.find(q=>c.i>=q[0]&&c.i<=q[1]);$('f-name').textContent=nm?nm[2]:!S.offen&&(c.i>S.n-60||c.i<50)?'Start und Ziel':''}
   else for(const P of sicht){if((P.dmsg-=dt)<=0)$('d-msg'+P.id).classList.remove('da');$('d-kmh'+P.id).textContent=Math.round(Math.abs(P.c.v)*3.6);$('d-gang'+P.id).textContent=gang(P);$('d-info'+P.id).textContent=`Platz ${rang.indexOf(P)+1}, `+(S.offen?rest(P):`Runde ${Math.max(1,Math.min(RUNDEN,1+Math.floor(P.ges/S.n)))} von ${RUNDEN}`);if(P.D.boost){boost($('d-bo'+P.id),P);$('d-'+P.id).classList.toggle('schub',P.c.boAn)}}
   document.body.classList.toggle('schub',!F.zwei&&c.boAn);if(msg>0&&(msg-=dt)<=0)$('f-msg').classList.remove('da');

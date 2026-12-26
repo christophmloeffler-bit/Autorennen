@@ -6,10 +6,10 @@ const PI2=Math.PI*2,kl=(x,a,b)=>x<a?a:x>b?b:x,wi=a=>{a%=PI2;return a>Math.PI?a-P
 // kw/t: Leistung je Tonne, amax: Zugkraft in m/s², vmax in m/s, grip: Haftung, rad/radstand/laenge/breite in m
 export const AUTOS=[
  {name:'Felix',info:'schwarzer Pickup',kwt:197,amax:7.4,vmax:63.5,grip:1,ki:1,rad:.5,radstand:3.25,laenge:4.9,breite:2.06},
- {name:'Robin',info:'oranger Rennwagen',kwt:197,amax:7.4,vmax:63.5,grip:1,ki:1,rad:.355,radstand:2.72,laenge:4.6,breite:1.98},
+ {name:'Robin',info:'oranger Rennwagen',kwt:197,amax:7.4,vmax:63.5,grip:1,ki:1,rad:.355,radstand:2.72,laenge:4.6,breite:1.98,ton:'robin'},
  // Claus: elektrischer Fronttriebler nach Datenblatt: 170 kW, 1.730 kg, 0-100 km/h in 5,9 s, 200 km/h, ein Gang.
  // Weniger Leistung als die V12-Autos, dafür mehr Haftung in Kurven (Spielbalance).
- {name:'Claus',info:'Elektro-Flitzer mit Boost',kwt:170/1.73,amax:5.35,vmax:200/3.6,grip:1.22,ki:1.22,rad:.325,radstand:2.56,laenge:3.9,breite:1.8,elektro:true,front:true,
+ {name:'Claus',info:'Elektro-Flitzer mit Boost',kwt:170/1.73,amax:5.35,vmax:200/3.6,grip:1.22,ki:1.22,rad:.325,radstand:2.56,laenge:3.9,breite:1.8,elektro:true,front:true,ton:'claus',
   boost:{dauer:6,laden:18,kw:190/170,extra:1.45,zug:1.3}},
  // Yvi: leichtes Cabrio mit Turbomotor, zieht aus dem Stand am kräftigsten; der Boost ist hier zusätzlicher Ladedruck
  {name:'Yvi',info:'rotes Turbo-Cabrio',kwt:190,amax:7.9,vmax:62,grip:1.05,ki:1.04,rad:.33,radstand:2.49,laenge:3.85,breite:1.82,klang:1.22,
