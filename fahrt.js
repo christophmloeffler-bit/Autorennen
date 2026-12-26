@@ -1,22 +1,22 @@
 // Probefahrt und Rennen: bis zu drei Autos, Kameras, Anzeigen und Bedienung.
-// Jeder Teilnehmer P hat ein Auto (id 0 Felix, 1 Robin, 2 Claus) und eine Art: ich, mensch, ki oder fern.
+// Jeder Teilnehmer P hat ein Auto (id 0 Felix, 1 Robin, 2 Claus, 3 Yvi, 4 O.C.) und eine Art: ich, mensch, ki oder fern.
 import * as T from 'three';
 import {strecke,neuesAuto,autopilot,schritt,finde,zweikampf,naechster,beruehrung,regie,GANG,AUTOS} from './physik.js';
-import {montiere,holeAuto} from './wagen.js';
+import {montiere,holeAuto,verdeck} from './wagen.js';
 import {baueWelt} from './welt.js';
 import {wetter} from './wetter.js';
 import {umgebung,teilchen,spuren,lichter,zeit as blattzeit} from './grafik.js';
-const $=i=>document.getElementById(i),zeit=t=>`${t/60|0}:${(t%60).toFixed(1).padStart(4,'0').replace('.',',')}`,NAME=AUTOS.map(a=>a.name),FARBE=['#15171a','#ff8a1c','#e01b22'];
+const $=i=>document.getElementById(i),zeit=t=>`${t/60|0}:${(t%60).toFixed(1).padStart(4,'0').replace('.',',')}`,NAME=AUTOS.map(a=>a.name),FARBE=['#15171a','#ff8a1c','#c9d0d8','#ff1f2b','#2f6bff'];
 const NAMEN=[[60,100,'Haug-Haken'],[105,212,'Mercedes-Arena'],[312,345,'Ford-Kurve'],[425,470,'Dunlop-Kehre'],[512,572,'Michael-Schumacher-S'],[675,708,'Warsteiner-Kurve'],[760,795,'Advan-Bogen'],[866,894,'NGK-Schikane'],[915,955,'Coca-Cola-Kurve']];
 // Kamera je Auto: Abstand, Höhe, Cockpit und Motorhaube als [x, y, z, Blickhöhe in 13 m]
-const BLICK=[{ab:7.6,h:2.75,cockpit:[-.12,1.60,.38,.75],haube:[-1.80,1.86,0,.9]},{ab:7.6,h:2.35,cockpit:[.12,.98,.24,.55],haube:[-.95,1.02,0,.55]},{ab:6.7,h:2.3,cockpit:[.14,1.14,.34,.62],haube:[-1.02,1.10,0,.6]}];
+const BLICK=[{ab:7.6,h:2.75,cockpit:[-.12,1.60,.38,.75],haube:[-1.80,1.86,0,.9]},{ab:7.6,h:2.35,cockpit:[.12,.98,.24,.55],haube:[-.95,1.02,0,.55]},{ab:6.7,h:2.3,cockpit:[.14,1.14,.34,.62],haube:[-1.02,1.10,0,.6]},{ab:6.7,h:2.3,cockpit:[.06,1.17,.33,.66],haube:[-1.02,1.17,0,.62]},{ab:7.0,h:2.2,cockpit:[.34,1.13,.32,.66],haube:[-.80,1.12,0,.60]}];
 export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schattenTex,motor,wetter:wz}){
  const S=strecke(await(await fetch({monaco:'monaco.json',land:'land.json'}[ort]||'strecke.json')).json()),grobzeiger=matchMedia('(pointer:coarse)').matches,ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
  S.titel={monaco:'MONACO',land:'RANSTADT – MERKENFRITZ'}[ort]||'NÜRBURGRING';const I0=S.offen?S.start:S.n;const namen=S.namen||NAMEN,ab=new AbortController(),sig={signal:ab.signal};
- const [W,...modelle]=await Promise.all([ort=='land'?import('./land.js').then(m=>m.baueLand(S,!grobzeiger,R)):ort=='monaco'?import('./monaco.js').then(m=>m.baueMonaco(S,!grobzeiger,R)):baueWelt(S,!grobzeiger,R),holeAuto(0),holeAuto(1),holeAuto(2)]);W.environment=umgebung(R,W);W.environmentIntensity=.95;
+ const [W,...modelle]=await Promise.all([ort=='land'?import('./land.js').then(m=>m.baueLand(S,!grobzeiger,R)):ort=='monaco'?import('./monaco.js').then(m=>m.baueMonaco(S,!grobzeiger,R)):baueWelt(S,!grobzeiger,R),holeAuto(0),holeAuto(1),holeAuto(2),holeAuto(3),holeAuto(4)]);W.environment=umgebung(R,W);W.environmentIntensity=.95;
  // Enge Ortsdurchfahrt: Hier reicht der Platz nur für ein Auto. Die Bordsteine wirken dort wie eine Leitplanke.
  const zonen=S.zonen||[];for(const z of zonen)if(z.schmal)for(let i=z.a-14;i<=z.b+4;i++){const f=Math.max(0,Math.min(1,(i-z.a+14)/12,(z.b+4-i)/4));S.rl[i]+=(2.15-S.rl[i])*f;S.rr[i]+=(2.15-S.rr[i])*f}
- const PP=[0,1,2].map(id=>{const w=montiere(modelle[id],schattenTex,...[[9,5],[8.2,4.7],[7.3,4.4]][id]);W.add(w.wagen);w.licht=lichter(w,id,rauchTex);return{id,D:AUTOS[id],w,Q:{cam:new T.PerspectiveCamera(55,1,.25,4200),cy:0,fov:55,neu:true,ruck:0},T:{},art:'ki',c:neuesAuto(S,0,0,id),ges:0,ziel:0,z:{seite:0,quer:0},hang:0,dmsg:0,roll:0,nick:0,gier:0,emit:0,emit2:0,fest:0,weg:0}});
+ const PP=[0,1,2,3,4].map(id=>{const w=montiere(modelle[id],schattenTex,...[[9,5],[8.2,4.7],[7.3,4.4],[7.2,4.4],[7.6,4.4]][id]);W.add(w.wagen);w.licht=lichter(w,id,rauchTex);return{id,D:AUTOS[id],w,Q:{cam:new T.PerspectiveCamera(55,1,.25,4200),cy:0,fov:55,neu:true,ruck:0},T:{},art:'ki',c:neuesAuto(S,0,0,id),ges:0,ziel:0,z:{seite:0,quer:0},hang:0,dmsg:0,roll:0,nick:0,gier:0,emit:0,emit2:0,fest:0,weg:0}});
  // Rauch, Staub
  const wolke=teilchen(W,!grobzeiger),spur=spuren(W,!grobzeiger),puff=wolke.puff,wet=wetter(W,R,S,!grobzeiger,PP);
  const KAM=['Verfolger','Cockpit','Motorhaube','Strecke','Helikopter'];let km=0;const kbild=()=>document.querySelectorAll('[data-kam]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.kam==km);b.hidden=F.zwei&&b.dataset.kam=='3'}),kamera=i=>{if(F.zwei&&i==3)return;km=i;PP.forEach(P=>P.Q.neu=true);kbild();sage('Kamera: '+KAM[km],1.4)};
@@ -60,16 +60,16 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   if(S.tunnel){const len=A.sampleRate*1.5|0,ir=A.createBuffer(2,len,A.sampleRate);for(let h=0;h<2;h++){const o=ir.getChannelData(h);let t=0;for(let i=0;i<len;i++){t+=(Math.random()*2-1-t)*.45;o[i]=t*Math.exp(-i/A.sampleRate*3.6)}}const c=A.createConvolver();c.buffer=ir;hall=A.createGain();hall.gain.value=0;V.laut.connect(c);c.connect(hall);hall.connect(V.druck)}
   K={n:mk(['highpass',2600,.3,.55],['bandpass',900,.4,.5]),q:mk(['bandpass',870,14,2.4],['bandpass',1310,18,1.6],['bandpass',1840,12,.6]),w:mk(['lowpass',620,.5,1]),r:mk(['lowpass',170,.8,2.2])};
   K.st=PP.map(P=>{const p=A.createStereoPanner?.(),g=A.createGain();g.gain.value=0;if(p){g.connect(p);p.connect(V.laut)}else g.connect(V.laut);const pan=(x,t)=>p?.pan.setTargetAtTime(x,t,.05);
-   if(!P.D.elektro){const s=A.createBufferSource();s.buffer=V.buf;s.loop=true;s.loopStart=8.9;s.loopEnd=10.9;s.connect(g);s.start(0,8.9);quellen.push(s);const f=P.id?1.12:1;return{g,setze(v,x,t){g.gain.setTargetAtTime(v*.75,t,.05);s.playbackRate.setTargetAtTime(Math.max(.1,Math.min(8000,P.c.rpm*f)/3900),t,.03);pan(x,t)}}}
+   if(!P.D.elektro){const s=A.createBufferSource();s.buffer=V.buf;s.loop=true;s.loopStart=8.9;s.loopEnd=10.9;s.connect(g);s.start(0,8.9);quellen.push(s);const f=P.D.klang||(P.id?1.12:1);return{g,setze(v,x,t){g.gain.setTargetAtTime(v*.75,t,.05);s.playbackRate.setTargetAtTime(Math.max(.1,Math.min(8000,P.c.rpm*f)/3900),t,.03);pan(x,t)}}}
    // Elektromotor: singender Ton, der mit dem Tempo steigt, dazu das Surren des Wechselrichters
    const tp=A.createBiquadFilter();tp.type='lowpass';tp.frequency.value=2400;tp.Q.value=2;tp.connect(g);const O=[['sawtooth',1,.16],['sine',2.01,.34],['triangle',4.98,.16],['sine',11.1,.05]].map(([y,f,a])=>{const o=A.createOscillator(),v=A.createGain();o.type=y;v.gain.value=a;o.connect(v);v.connect(tp);o.start();quellen.push(o);return[o,f]});
    return{g,setze(v,x,t){const c=P.c,u=Math.abs(c.v),f=(70+u*15)*(c.boAn?1.14:1);for(const[o,k]of O)o.frequency.setTargetAtTime(f*k,t,.04);tp.frequency.setTargetAtTime(900+u*55+(c.last?1500:0)+(c.boAn?2500:0),t,.06);g.gain.setTargetAtTime(v*(.10+Math.min(1,u/40)*.28+(c.last?.25:0)+(c.boAn?.25:0)),t,.05);pan(x,t)}}})};
  const setz=(g,v)=>K&&g&&g.gain.setTargetAtTime(v,motor.ton().A.currentTime,.05),still=()=>{if(K){for(const g of[K.q,K.w,K.r,K.n])setz(g,0);K.st.forEach(s=>setz(s.g,0))}};
  // ---- Start und Ende. opt: {modus:'solo'|'duell'|'netz', ego, ids, manuell, netz}
- F.start=o=>{opt=o;F.netz=o.netz||null;F.zwei=o.modus!='solo';ego=PP[o.ego??o.ids[0]];const ids=F.zwei?[...o.ids].sort():[ego.id,...[1,0,2].filter(i=>i!=ego.id)];feld=ids.map(i=>PP[i]);sicht=o.modus=='duell'?feld.slice():[ego];if(o.modus=='duell')ego=feld[0];if(F.zwei&&km==3)km=0;kbild();$('f-kwahl').hidden=true;$('f-lim').hidden=true;
+ F.start=o=>{opt=o;F.netz=o.netz||null;F.zwei=o.modus!='solo';ego=PP[o.ego??o.ids[0]];const ids=F.zwei?[...o.ids].sort():[ego.id,...(o.gegner??=PP.map(P=>P.id).filter(i=>i!=ego.id).sort(()=>Math.random()-.5).slice(0,3))];feld=ids.map(i=>PP[i]);sicht=o.modus=='duell'?feld.slice():[ego];if(o.modus=='duell')ego=feld[0];if(F.zwei&&km==3)km=0;kbild();$('f-kwahl').hidden=true;$('f-lim').hidden=true;
   PP.forEach(P=>{P.w.wagen.visible=feld.includes(P);P.art=F.netz?(P===ego?'mensch':'fern'):F.zwei?'mensch':'ki'});
-  feld.forEach((P,k)=>{const i=I0-(F.zwei?5:[7,5,3][k]),e=F.zwei?(feld.length==3?[3.7,0,-3.7]:[2.6,-2.6])[k]:[2.6,-2.6,2.6][k];P.c=neuesAuto(S,i,e,P.id);P.c.psi=S.psi[i];Object.assign(P,{ges:i-I0,ziel:0,z:{seite:0,quer:e-S.e[i]},hang:0,fest:0,weg:0,emit:0,emit2:0,blitz:null,zwarn:-1});P.Q.neu=true;$('d-msg'+P.id).classList.remove('da')});
-  const k=document.body.classList;k.toggle('duell',F.zwei);k.toggle('netz',!!F.netz);k.toggle('drei',sicht.length==3);k.toggle('hatboost',!!ego.D.boost);[0,1,2].forEach(i=>{$('d-'+i).hidden=!sicht.includes(PP[i])});
+  feld.forEach((P,k)=>{const i=I0-(F.zwei?(k<3?5:7):[7,5,3,1][k]),e=F.zwei?(feld.length>2?[3.7,0,-3.7,1.85,-1.85]:[2.6,-2.6])[k]:[2.6,-2.6,2.6,-2.6][k];P.c=neuesAuto(S,i,e,P.id);P.c.psi=S.psi[i];Object.assign(P,{ges:i-I0,ziel:0,z:{seite:0,quer:e-S.e[i]},hang:0,fest:0,weg:0,emit:0,emit2:0,blitz:null,zwarn:-1});P.Q.neu=true;$('d-msg'+P.id).classList.remove('da')});
+  const k=document.body.classList;k.toggle('duell',F.zwei);k.toggle('netz',!!F.netz);k.toggle('drei',sicht.length==3);k.toggle('hatboost',!!ego.D.boost);[0,1,2,3,4].forEach(i=>{$('d-'+i).hidden=!sicht.includes(PP[i])});
   menu(false);$('f-rev').hidden=$('f-frage').hidden=true;R.setScissorTest(false);R.setViewport(0,0,innerWidth,innerHeight);
   schluessel=(ort=='nuerburgring'?'robin-bestzeit':'robin-bestzeit-'+ort)+(ego.id?'-'+ego.id:'');best=null;try{best=+localStorage.getItem(schluessel)||null}catch(e){}
   rz=0;rt=0;laeuft=false;start=0;vorher=ego.c.i;weit=0;sauber=!!o.manuell;akk=0;platz=feld.length;F.aktiv=true;wolke.leer();spur.leer();selbst(F.zwei||!!o.manuell);k.add('fahrt');lenkbild();
@@ -174,7 +174,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   wet.schritt(dt);wolke.schritt(dt);blattzeit(F.t0);
   for(const P of feld){if(sicht.includes(P)&&P.c.stoss>1.5){P.Q.ruck=Math.min(1,P.c.stoss/14);motor.rums(Math.min(1.2,.3+P.c.stoss/18))}P.c.stoss=0;P.Q.ruck*=Math.exp(-dt*6)}
   // Klang
-  const c=ego.c,vv=Math.abs(c.v),V8=hauptauto(),vor=F.t0>-2.4;if(V8)motor.setze(laeuft?Math.min(7450,V8.c.rpm):vor?2600+Math.sin(F.t0*9)*500:900,laeuft?V8.c.last:vor?1:0,false);else motor.setze(900,0,true);klang();
+  const c=ego.c,vv=Math.abs(c.v),V8=hauptauto(),vor=F.t0>-2.4;if(V8)motor.setze(laeuft?Math.min(7450*(V8.D.klang||1),V8.c.rpm*(V8.D.klang||1)):vor?2600+Math.sin(F.t0*9)*500:900,laeuft?V8.c.last:vor?1:0,false);else motor.setze(900,0,true);klang();
   if(K){const t=motor.ton().A.currentTime,tu=imTunnel(c);setz(K.q,Math.min(.5,Math.max(...sicht.map(P=>P.c.gras?0:P.c.schlupf))*.42));setz(K.w,.22*(vv/65)**2);W.environmentIntensity+=((tu?.28:.95)-W.environmentIntensity)*Math.min(1,dt*5);setz(hall,tu?1.1:.1);setz(K.n,wet.Z.regen?(tu?.015:.10):0);setz(K.r,.25*Math.min(1,vv/40)+(c.gras?.8*Math.min(1,vv/15):0));
    PP.forEach(P=>{const s=K.st[P.id];if(!feld.includes(P)||P===V8){s.g.gain.setTargetAtTime(0,t,.05);return}const k=sicht.indexOf(P);if(k>=0){s.setze(sicht.length>1?.62:1,sicht.length>1?(k/(sicht.length-1)*2-1)*.6:0,t);return}
     const ab=ego.Q.cam.position.distanceTo(P.w.wagen.position);A.copy(P.w.wagen.position).applyMatrix4(ego.Q.cam.matrixWorldInverse);s.setze(laeuft?1/(1+(ab/11)**1.7):.06,Math.max(-.8,Math.min(.8,A.x/9)),t)})}
@@ -189,10 +189,10 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   // Bilder: allein oder am eigenen Gerät ganzer Schirm, sonst geteilt
   const n=sicht.length,w=innerWidth,h=innerHeight,hoch=cw<1,b=n>1&&!hoch?w/n:w,k=n>1&&hoch?h/n:h,en=W.environmentIntensity;
   sicht.forEach((P,i)=>{blickt(P,b/k,dt);if(!render)return;licht(P);verdeckt(P);const sl=P.w.sl??=P.w.wagen.getObjectByName('Band_laengs')||0;if(sl)sl.visible=km!=1&&km!=2;if(n>1){const x=hoch?0:i*b,y=hoch?h-(i+1)*k:0;W.environmentIntensity=imTunnel(P.c)?.28:.95;R.setScissorTest(true);R.setViewport(x,y,b,k);R.setScissor(x,y,b,k)}R.render(W,P.Q.cam)});W.environmentIntensity=en;verdeckt(ego,true)};
- F.wetter=(r,n)=>{wet.setze(r,n);wolke.hell(wet.helligkeit)};F.wetter(wz?.regen,wz?.nacht);
+ F.wetter=(r,n)=>{wet.setze(r,n);PP.forEach(P=>verdeck(P.w.wagen,r));wolke.hell(wet.helligkeit)};F.wetter(wz?.regen,wz?.nacht);
  F.sparsam=()=>W.userData.sparsam?.();
  F.pruef={S,W,PP,cam:PP[0].Q.cam,ich:()=>ego,feld:()=>feld,ges:o=>feld.forEach(P=>P.ges=o(P)),stand:()=>({rt,t0:F.t0,laeuft,auto,ges:feld.map(P=>[P.D.name,+P.ges.toFixed(1),+P.ziel.toFixed(2),+P.c.bo.toFixed(2)])}),kamera:i=>{km=i;PP.forEach(P=>P.Q.neu=true)},modus:(id,m)=>modus(PP[id],m),
-  setz:i=>{feld.forEach((P,k)=>{const j=(i+[0,4,-3][k]+S.n)%S.n;P.c=neuesAuto(S,j,undefined,P.id);P.c.v=Math.min(P.D.vmax,S.v[j]);P.ges=j;P.z.quer=0;P.blitz=null;P.Q.neu=true;if(!P.D.elektro)while(P.c.gang<7&&P.c.v>GANG[P.c.gang])P.c.gang++});laeuft=true;start=2;F.t0=1;vorher=i;weit=100}};
+  setz:i=>{feld.forEach((P,k)=>{const j=(i+[0,4,-3,-7][k]+S.n)%S.n;P.c=neuesAuto(S,j,undefined,P.id);P.c.v=Math.min(P.D.vmax,S.v[j]);P.ges=j;P.z.quer=0;P.blitz=null;P.Q.neu=true;if(!P.D.elektro)while(P.c.gang<7&&P.c.v>GANG[P.c.gang])P.c.gang++});laeuft=true;start=2;F.t0=1;vorher=i;weit=100}};
  // Beim Streckenwechsel Speicher freigeben (die Autos selbst bleiben)
  F.weg=()=>{if(F.aktiv)F.ende();if(lenk)lenk.fahrt=null;ab.abort();wet.weg();quellen.forEach(q=>q.stop());hall?.disconnect();PP.forEach(P=>W.remove(P.w.wagen));W.environment?.dispose();W.userData.frei.forEach(f=>f());W.traverse(o=>{o.geometry?.dispose();for(const m of[o.material].flat())if(m&&m.map!=rauchTex){m.map?.dispose();m.normalMap?.dispose();m.roughnessMap?.dispose();m.dispose()}o.isInstancedMesh&&o.dispose()})};
  // Grafikprogramme vorab übersetzen, damit das Rennen ohne Ruckeln beginnt

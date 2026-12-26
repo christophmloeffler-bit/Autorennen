@@ -10,7 +10,12 @@ export const AUTOS=[
  // Claus: elektrischer Fronttriebler nach Datenblatt: 170 kW, 1.730 kg, 0-100 km/h in 5,9 s, 200 km/h, ein Gang.
  // Weniger Leistung als die V12-Autos, dafür mehr Haftung in Kurven (Spielbalance).
  {name:'Claus',info:'Elektro-Flitzer mit Boost',kwt:170/1.73,amax:5.35,vmax:200/3.6,grip:1.22,ki:1.22,rad:.325,radstand:2.56,laenge:3.9,breite:1.8,elektro:true,front:true,
-  boost:{dauer:6,laden:18,kw:190/170,extra:1.45,zug:1.3}}]; // kw: 190 statt 170 kW, extra/zug: Spielzuschlag, damit man ihn deutlich spürt
+  boost:{dauer:6,laden:18,kw:190/170,extra:1.45,zug:1.3}},
+ // Yvi: leichtes Cabrio mit Turbomotor, zieht aus dem Stand am kräftigsten; der Boost ist hier zusätzlicher Ladedruck
+ {name:'Yvi',info:'rotes Turbo-Cabrio',kwt:190,amax:7.9,vmax:62,grip:1.05,ki:1.04,rad:.33,radstand:2.49,laenge:3.85,breite:1.82,klang:1.22,
+  boost:{dauer:4,laden:18,kw:1.15,extra:1.25,zug:1.12}},
+ // O.C.: klassischer Roadster mit großem V8, ohne Boost, dafür etwas mehr Endtempo
+ {name:'O.C.',info:'dunkelblauer Retro-Roadster',kwt:199,amax:7.5,vmax:64,grip:1.02,ki:1.01,rad:.335,radstand:2.53,laenge:4.1,breite:1.86,klang:.9}]; // kw: 190 statt 170 kW, extra/zug: Spielzuschlag, damit man ihn deutlich spürt
 export const GANG=[1,2,3,4,5,6,7,8].map(g=>g*28/3.6);
 export function strecke(S){
  S.n=S.x.length;S.ds=S.L/S.n;const n=S.n;

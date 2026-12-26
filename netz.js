@@ -1,6 +1,7 @@
 // Rennen an mehreren Geräten: jedes Gerät rechnet sein eigenes Auto und schickt dessen Zustand über den Live-Raum der Seite.
 // Alles Empfangene wird als Zahl geprüft und nie als Text eingesetzt.
-const N=3,LAENGE=18,zahl=x=>typeof x=='number'&&isFinite(x),jetzt=()=>performance.now(),alleCars=[...Array(N).keys()];
+// N Autos zur Auswahl, höchstens VOLL davon fahren gleichzeitig
+const N=5,VOLL=4,LAENGE=18,zahl=x=>typeof x=='number'&&isFinite(x),jetzt=()=>performance.now(),alleCars=[...Array(N).keys()];
 import {raum as dienst} from './raum.js';
 export function netzwerk({status,starte,imRennen}){
  const ich={car:-1,ort:'',w:0,bereit:0,da:0,alt:0,nein:0},part=alleCars.map(()=>null),letzt=alleCars.map(()=>null),rtt=alleCars.map(()=>120),neinG=alleCars.map(()=>null);
@@ -9,10 +10,12 @@ export function netzwerk({status,starte,imRennen}){
  const da=()=>part.filter(Boolean),pr=c=>part[c]?.presence;
  const ort=()=>{let o=ich.ort,w=ich.w;for(const p of da()){const q=p.presence;if(zahl(q.w)&&q.w>w&&(q.ort=='monaco'||q.ort=='nuerburgring'||q.ort=='land')){w=q.w;o=q.ort}}return o};
  const fremde=()=>raum?raum.peers().filter(p=>!p.sameTab&&p.kind!='agent'&&p.peer!=mein):[],belegt=()=>alleCars.map(c=>fremde().some(p=>p.presence.car===c));
- const bild=()=>({zustand,car:ich.car,ort:ort(),bereit:!!ich.bereit,laden,belegt:belegt(),da:part.map(Boolean),bereitA:part.map(p=>!!p?.presence.bereit)});
+ const bild=()=>({zustand,car:ich.car,ort:ort(),bereit:!!ich.bereit,laden,belegt:belegt(),voll:belegt().filter(Boolean).length>=VOLL,da:part.map(Boolean),bereitA:part.map(p=>!!p?.presence.bereit)});
  function pruefe(){const P=fremde();
   // Haben zwei Geräte dasselbe Auto gewählt, behält es das mit der kleineren Kennung
   if(ich.car>=0&&P.some(p=>p.presence.car===ich.car&&p.peer<mein)){senden({car:-1,bereit:0});return}
+  // Gleichzeitig zu viele Autos gewählt: das Gerät mit der größten Kennung gibt seines zurück
+  if(ich.car>=0&&!imRennen()&&belegt().filter(Boolean).length>=VOLL&&P.every(p=>!(p.presence.car>=0)||p.peer<mein)){senden({car:-1,bereit:0});return}
   for(const c of alleCars){if(ich.car<0||c==ich.car){part[c]=letzt[c]=neinG[c]=null;continue}
    const k=P.filter(p=>p.presence.car===c).sort((a,b)=>b.updatedAt-a.updatedAt),vor=part[c],neu=k.find(p=>p.peer==vor?.peer)||k[0]||null;if(neu?.peer!=vor?.peer){letzt[c]=neinG[c]=null}
    if(neu&&neu.presence!==vor?.presence){const p=neu.presence,s=p.s,l=letzt[c];if(Array.isArray(s)&&s.length==LAENGE&&s.every(zahl)&&(!l||s[0]!=l.s[0]||s[LAENGE-1]!=l.s[LAENGE-1]))letzt[c]={s,rx:jetzt()};
@@ -36,4 +39,4 @@ export function netzwerk({status,starte,imRennen}){
  async function verbinde(){if(raum||zustand=='sucht')return;zustand='sucht';melde();let r=null;r=dienst;
   if(!r){zustand='fehlt';melde();return}raum=r;const kaputt=()=>{zustand='fehlt';part.fill(null);melde()};
   r.onPeers(c=>{const s=c.peers.find(p=>p.sameTab);if(s)mein=s.peer;pruefe()},kaputt);r.onConnection(v=>{zustand=v?'da':'sucht';melde()},kaputt);r.presence(ich).catch(()=>{})}
- return{verbinde,bild,auto:c=>{if(!belegt()[c]){senden({car:ich.car==c?-1:c,bereit:0});pruefe()}},strecke:o=>senden({ort:o,w:Math.max(ich.w,...da().map(p=>zahl(p.presence.w)?p.presence.w:0))+1}),bereit:()=>{senden({bereit:ich.bereit?0:1});ablauf()},verlasse:()=>senden({car:-1,bereit:0})}}
+ return{verbinde,bild,auto:c=>{const b=belegt();if(!b[c]&&(ich.car==c||b.filter(Boolean).length<VOLL)){senden({car:ich.car==c?-1:c,bereit:0});pruefe()}},strecke:o=>senden({ort:o,w:Math.max(ich.w,...da().map(p=>zahl(p.presence.w)?p.presence.w:0))+1}),bereit:()=>{senden({bereit:ich.bereit?0:1});ablauf()},verlasse:()=>senden({car:-1,bereit:0})}}

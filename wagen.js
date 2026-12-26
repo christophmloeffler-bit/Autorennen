@@ -1,10 +1,10 @@
 // Die Modelle der Gegner laden und fahrbereit machen (Aufbau federt, Räder drehen und lenken)
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-const DATEI=[null,'rivale.json','claus.json'],fertig=[];
+const DATEI=[null,'rivale.json','claus.json','yvi.json','oc.json'],fertig=[];
 // Geburtstage [Tag, Monat]: Felix, Robin, Claus. Nur an diesem Tag trägt das Auto eine rote Schleife.
 const GEBURTSTAG=[[10,2],[7,5],[26,12]];
-function schmuecke(id,scene){const h=new Date(),[t,m]=GEBURTSTAG[id];if(h.getDate()!=t||h.getMonth()+1!=m||scene.getObjectByName('Schleife'))return scene;
+function schmuecke(id,scene){const h=new Date(),[t,m]=GEBURTSTAG[id]||[];if(h.getDate()!=t||h.getMonth()+1!=m||scene.getObjectByName('Schleife'))return scene;
  try{const g=new T.Group();g.name='Schleife';const rot=new T.MeshStandardMaterial({name:'Schleifenband',color:0xd0061c,roughness:.32,metalness:.08,side:T.DoubleSide,fog:false,envMapIntensity:1.1});
  scene.updateMatrixWorld(true);const inv=scene.matrixWorld.clone().invert(),ziele=[];scene.traverse(o=>{if(!o.isMesh||/Deko/.test(o.material.name))return;for(let p=o;p;p=p.parent)if(/^Rad_/.test(p.name))return;ziele.push(o)});
  const ray=new T.Raycaster(),trifft=(o,d)=>{ray.set(o.clone().applyMatrix4(scene.matrixWorld),d.clone().transformDirection(scene.matrixWorld));const alt=ziele.map(z=>z.material.side);ziele.forEach(z=>z.material.side=T.DoubleSide);const q=ray.intersectObjects(ziele,false)[0];ziele.forEach((z,i)=>z.material.side=alt[i]);return q&&q.point.clone().applyMatrix4(inv)};
@@ -23,6 +23,8 @@ function schmuecke(id,scene){const h=new Date(),[t,m]=GEBURTSTAG[id];if(h.getDat
  for(const v of[-1,1]){for(const[gr,hb,xo]of[[1,1,0],[.72,1.25,.10]])streifen(t=>{const r=Math.sin(t*Math.PI),e=Math.sin(t*2*Math.PI);return[xo*r,.10+(.25*r+.20*e)*hb*gr,v*.66*gr*Math.pow(r,.8),.6+.6*r]},44,.15);
   streifen(t=>[.10+.34*t,.08+.12*Math.sin(t*Math.PI)-.05*t,v*(.03+.50*t),.8+.3*t,.03*Math.sin(t*9)],18,.12)}
  const k=new T.Mesh(new T.SphereGeometry(.12,20,14),rot);k.scale.set(1.45,.95,.95);k.position.y=.12;s.add(k);scene.add(g)}catch(e){console.warn('Schleife',e)}return scene}
+// Verdeck des Roadsters: bei Regen geschlossen, sonst zurückgeklappt
+export const verdeck=(o,zu)=>o?.traverse(q=>{if(q.name=='Verdeck_zu')q.visible=!!zu;else if(q.name=='Verdeck_auf')q.visible=!zu});
 export const setzeAuto=(id,scene)=>{schmuecke(id,scene);fertig[id]=Promise.resolve(scene)};
 export function holeAuto(id){return fertig[id]??=(async()=>{const r=await fetch(DATEI[id]);if(!r.ok)throw Error(DATEI[id]);const s=atob((await r.json())[0]),g=await new GLTFLoader().parseAsync(Uint8Array.from(s,c=>c.charCodeAt(0)).buffer,'');
  g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material,N=m.name;m.fog=false;if(/Deko/.test(N)){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.depthWrite=false;m.side=T.FrontSide;o.renderOrder=4}if(/Glas/.test(N)){m.depthWrite=false;m.side=T.FrontSide;o.renderOrder=5}if(/LED|Rueck/.test(N))m.emissiveIntensity=N=='LED'?4:1.4;if(m.map)m.map.anisotropy=8});return schmuecke(id,g.scene)})().catch(e=>{fertig[id]=undefined;throw e})}
