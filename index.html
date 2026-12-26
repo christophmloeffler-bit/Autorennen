@@ -295,4 +295,5 @@ window.pruef={bild,hin,R,lenk,stand:()=>({rpm,phase,V,A})};
  strecken.forEach(b=>b.onclick=()=>{wOrt=b.dataset.w;if(mehr)netz?.strecke(wOrt);male()});wagenK.forEach(b=>b.onclick=()=>{const c=+b.dataset.car;if(mehr)netz?.auto(c);else{dabei[c]=!dabei[c];male()}});
  los.onclick=async()=>{tonAuf();if(mehr){netz.bereit();return}ladend=true;male();try{await hole(wOrt);$('wahl').hidden=true;$('lade').hidden=true;fahrt.start({modus:'duell',ids:[0,1,2,3,4].filter(i=>dabei[i]),manuell:true})}catch(e){zu();klage(e)}ladend=false};
 }catch(e){console.error(e);$('lade').textContent='Das 3D-Modell konnte nicht geladen werden. Bitte die Seite neu laden.'}})();
-</script></body></html>
+</script><script>if('serviceWorker'in navigator&&location.protocol!=='file:'){const w=setInterval(()=>{if(window.fertig){clearInterval(w);navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{})}},1500)}</script>
+</body></html>
