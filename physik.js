@@ -23,6 +23,13 @@ export function strecke(S){
  S.punkt=(i,f,e)=>{const k=((i%n)+n)%n,j=(k+1)%n,p=S.psi[k]+wi(S.psi[j]-S.psi[k])*f;return[S.at(S.x,i,f)-Math.sin(p)*e,S.at(S.y,i,f)+Math.cos(p)*e,p]};
  S.lx=[];S.ly=[];for(let i=0;i<n;i++){const p=S.punkt(i,0,S.e[i]);S.lx.push(p[0]);S.ly.push(p[1])}
  return S}
+// Dieselbe Strecke andersherum: Links und rechts tauschen, die Ideallinie bleibt, das Tempo wird neu berechnet
+export function gegenrichtung(S){
+ const n=S.x.length,um=a=>a.slice().reverse(),q=i=>n-1-i,U={...S,x:um(S.x),y:um(S.y),h:um(S.h),psi:um(S.psi).map(p=>wi(p+Math.PI)),k:um(S.k).map(k=>-k),e:um(S.e).map(e=>-e),wl:um(S.wr),wr:um(S.wl),rl:um(S.rr),rr:um(S.rl),
+  start:q(S.zielI+2),zielI:q(S.start+2),namen:S.namen.map(o=>[q(o[1]),q(o[0]),o[2]]).reverse(),zonen:(S.zonen||[]).map(z=>({...z,a:q(z.b),b:q(z.a),cam:q(z.cam2),cam2:q(z.cam)}))};
+ strecke(U);const kl_=U.lx.map((_,i)=>{const a=Math.max(0,i-1),b=Math.min(n-1,i+1);if(b-a<2)return 0;const x1=U.lx[i]-U.lx[a],y1=U.ly[i]-U.ly[a],x2=U.lx[b]-U.lx[i],y2=U.ly[b]-U.ly[i];return Math.abs(wi(Math.atan2(y2,x2)-Math.atan2(y1,x1)))/((Math.hypot(x1,y1)+Math.hypot(x2,y2))/2)}),
+  g=kl_.map((k,i)=>(kl_[Math.max(0,i-1)]+2*k+kl_[Math.min(n-1,i+1)])/4),grenze=U.wl.map(w=>62-20*kl((4.7-w)/.3,0,1)),v=g.map((k,i)=>i>n-4?0:Math.min(grenze[i],Math.sqrt(10.6/Math.max(k,1e-5))));
+ for(let i=n-2;i>=0;i--)v[i]=Math.min(v[i],Math.sqrt(v[i+1]**2+2*7.4*U.ds));for(let i=1;i<n;i++)if(v[i-1]>0)v[i]=Math.min(v[i],Math.sqrt(v[i-1]**2+2*U.ds*Math.min(6.5,175/Math.max(v[i-1],8))));U.v=v;return U}
 export function neuesAuto(S,i=0,e,typ=0){const p=S.punkt(i,0,e??S.e[i]);return{x:p[0],y:p[1],psi:p[2],v:0,st:0,i,f:0,e:0,gang:0,schalt:0,alat:0,along:0,schlupf:0,gras:false,stoss:0,last:0,rpm:900,typ,bo:1,boAn:false,boSperre:false}}
 export function finde(S,c,weit=8){let b=1e18,bi=c.i;const n=S.n;for(let q=-weit;q<=weit;q++){const i=((c.i+q)%n+n)%n,d=(S.x[i]-c.x)**2+(S.y[i]-c.y)**2;if(d<b){b=d;bi=i}}
  for(const i of[bi,(bi-1+n)%n]){const j=(i+1)%n,ax=S.x[j]-S.x[i],ay=S.y[j]-S.y[i],f=((c.x-S.x[i])*ax+(c.y-S.y[i])*ay)/(ax*ax+ay*ay);if(f>=0||i!=bi){c.i=i;c.f=kl(f,0,1);break}}

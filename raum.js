@@ -1,5 +1,5 @@
 // Verbindet bis zu fünf Geräte direkt miteinander (WebRTC über PeerJS). Wer das Rennen eröffnet, reicht die Daten weiter.
-const VOR='robins-auto-fuer-felix-',ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',MAX=4,STILL=8000;
+const VOR='robins-auto-fuer-felix-',ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',MAX=4,STILL=25000;
 const neuerCode=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(b=>ABC[b%ABC.length]).join('');
 export const saeubere=t=>String(t).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
 let P={},alle=new Map(),H=[],V=[],peer=null,chef=null,gaeste=new Map(),ich='',offen=false,schmutzig=false,uhr=0,versuch=0,zuletzt=0;

@@ -1,7 +1,7 @@
 // Probefahrt und Rennen: bis zu drei Autos, Kameras, Anzeigen und Bedienung.
 // Jeder Teilnehmer P hat ein Auto (id 0 Felix, 1 Robin, 2 Claus, 3 Yvi, 4 O.C.) und eine Art: ich, mensch, ki oder fern.
 import * as T from 'three';
-import {strecke,neuesAuto,autopilot,schritt,finde,zweikampf,naechster,beruehrung,regie,GANG,AUTOS} from './physik.js';
+import {strecke,gegenrichtung,neuesAuto,autopilot,schritt,finde,zweikampf,naechster,beruehrung,regie,GANG,AUTOS} from './physik.js';
 import {montiere,holeAuto,verdeck} from './wagen.js';
 import {baueWelt} from './welt.js';
 import {wetter} from './wetter.js';
@@ -12,11 +12,14 @@ const NAMEN=[[60,100,'Haug-Haken'],[105,212,'Mercedes-Arena'],[312,345,'Ford-Kur
 // Kamera je Auto: Abstand, Höhe, Cockpit und Motorhaube als [x, y, z, Blickhöhe in 13 m]
 const BLICK=[{ab:7.6,h:2.75,cockpit:[-.12,1.60,.38,.75],haube:[-1.80,1.86,0,.9]},{ab:7.6,h:2.35,cockpit:[.12,.98,.24,.55],haube:[-.95,1.02,0,.55]},{ab:6.7,h:2.3,cockpit:[.14,1.14,.34,.62],haube:[-1.02,1.10,0,.6]},{ab:6.7,h:2.3,cockpit:[.06,1.17,.33,.66],haube:[-1.02,1.17,0,.62]},{ab:7.0,h:2.2,cockpit:[.34,1.13,.32,.66],haube:[-.80,1.12,0,.60]}];
 export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schattenTex,motor,wetter:wz}){
- const S=strecke(await(await fetch({monaco:'monaco.json',land:'land.json'}[ort]||'strecke.json')).json()),grobzeiger=matchMedia('(pointer:coarse)').matches,ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
- S.titel={monaco:'MONACO',land:'RANSTADT – MERKENFRITZ'}[ort]||'NÜRBURGRING';const I0=S.offen?S.start:S.n;const namen=S.namen||NAMEN,ab=new AbortController(),sig={signal:ab.signal};
+ const S0=strecke(await(await fetch({monaco:'monaco.json',land:'land.json'}[ort]||'strecke.json')).json()),grobzeiger=matchMedia('(pointer:coarse)').matches,ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ let S=S0;S.titel={monaco:'MONACO',land:'RANSTADT – MERKENFRITZ'}[ort]||'NÜRBURGRING';let I0,namen,zonen,WEG,tv;const ab=new AbortController(),sig={signal:ab.signal};
  const [W,...modelle]=await Promise.all([ort=='land'?import('./land.js').then(m=>m.baueLand(S,!grobzeiger,R)):ort=='monaco'?import('./monaco.js').then(m=>m.baueMonaco(S,!grobzeiger,R)):baueWelt(S,!grobzeiger,R),holeAuto(0),holeAuto(1),holeAuto(2),holeAuto(3),holeAuto(4)]);W.environment=umgebung(R,W);W.environmentIntensity=.95;
  // Enge Ortsdurchfahrt: Hier reicht der Platz nur für ein Auto. Die Bordsteine wirken dort wie eine Leitplanke.
- const zonen=S.zonen||[];for(const z of zonen)if(z.schmal)for(let i=z.a-14;i<=z.b+4;i++){const f=Math.max(0,Math.min(1,(i-z.a+14)/12,(z.b+4-i)/4));S.rl[i]+=(2.15-S.rl[i])*f;S.rr[i]+=(2.15-S.rr[i])*f}
+ const S1=S.offen?gegenrichtung(S0):null;for(const S of[S0,S1])for(const z of S?.zonen||[])if(z.schmal)for(let i=z.a-14;i<=z.b+4;i++){const f=Math.max(0,Math.min(1,(i-z.a+14)/12,(z.b+4-i)/4));S.rl[i]+=(2.15-S.rl[i])*f;S.rr[i]+=(2.15-S.rr[i])*f}
+ // Fahrtrichtung: hin (Ranstadt – Merkenfritz) oder zurück. Die Welt bleibt stehen, nur die Streckendaten wechseln.
+ const richtung=zurueck=>{S=zurueck&&S1?S1:S0;I0=S.offen?S.start:S.n;namen=S.namen||NAMEN;zonen=S.zonen||[];WEG=S.offen?S.zielI-S.start:(S.eng?3:2)*S.n;
+  tv=[];for(let i=S.eng?6:20;i<S.n;i+=S.eng?21:58){const drin=S.tunnel&&i>=S.tunnel[0]-1&&i<=S.tunnel[1];let m=0;for(let q=-8;q<30;q++){const k=S.k[(i+q+S.n)%S.n];m+=k}const s=m>0?-1:1,e=s*((s>0?S.rl:S.rr)[i]+(drin?-1:S.eng?.7:3.2)),p=S.punkt(i,0,e);tv.push([p[0],S.h[i]+(S.eng&&!drin?5.4:4.6),-p[1],i])}};richtung(false);
  const PP=[0,1,2,3,4].map(id=>{const w=montiere(modelle[id],schattenTex,...[[9,5],[8.2,4.7],[7.3,4.4],[7.2,4.4],[7.6,4.4]][id]);W.add(w.wagen);w.licht=lichter(w,id,rauchTex);return{id,D:AUTOS[id],w,Q:{cam:new T.PerspectiveCamera(55,1,.25,4200),cy:0,fov:55,neu:true,ruck:0},T:{},art:'ki',c:neuesAuto(S,0,0,id),ges:0,ziel:0,z:{seite:0,quer:0},hang:0,dmsg:0,roll:0,nick:0,gier:0,emit:0,emit2:0,fest:0,weg:0}});
  // Rauch, Staub
  const wolke=teilchen(W,!grobzeiger),spur=spuren(W,!grobzeiger),puff=wolke.puff,wet=wetter(W,R,S,!grobzeiger,PP);
@@ -24,7 +27,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  const schuel=new Set();try{for(const i of JSON.parse(localStorage.getItem('robin-fahrschule')||'[]'))if(PP[i])schuel.add(i)}catch(e){}
  // feld: alle Autos im Rennen, sicht: wer ein Bild bekommt, ego: das eigene Auto (geteilt: das erste)
  const F={aktiv:false};let feld=[],sicht=[],ego=PP[0],opt={},auto=true,rt=0,laeuft=false,start=0,vorher=0,weit=0,sauber=true,best=null,schluessel='',akk=0,msg=0,rz=0,platz=1;
- const RUNDEN=S.offen?1:S.eng?3:2,WEG=S.offen?S.zielI-S.start:RUNDEN*S.n,H=1/120,andere=P=>feld.filter(q=>q!==P).map(q=>q.c),dreh=d=>d<-S.n/2?d+S.n:d>S.n/2?d-S.n:d,fort=P=>P.ges+P.c.f;
+ const RUNDEN=S.offen?1:S.eng?3:2,H=1/120,andere=P=>feld.filter(q=>q!==P).map(q=>q.c),dreh=d=>d<-S.n/2?d+S.n:d>S.n/2?d-S.n:d,fort=P=>P.ges+P.c.f;
  // ---- Bedienung: eine Eingabe je Auto, egal ob Taste oder Knopf
  const leer=()=>PP.forEach(P=>{for(const q in P.T)P.T[q]=false});
  const menu=a=>{$('f-menu').hidden=!a;F.pause=a&&!F.netz;$('m-t').textContent=F.netz?'Menü':'Pause';fbild();kbild();$('f-kwahl').hidden=true;leer();if(a)$('f-weiter').focus();else document.activeElement?.blur?.()};
@@ -50,12 +53,14 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   if(F.zwei){fbild();dsage(P,P.D.name+(m=='schule'?' fährt mit Fahrlehrer':' fährt ohne Hilfe'),2.5);return}menu(false);selbst(m!='auto')};
  const selbst=a=>{auto=!a;document.body.classList.toggle('schule',a&&!F.zwei&&schuel.has(ego.id));if(!F.zwei)ego.art=a?'mensch':'ki';$('tasten').hidden=auto;document.body.classList.toggle('selbst',a);if(a&&!F.zwei&&F.aktiv&&dreht())sage(!lenk.quer()?'Halte das Handy quer':'Drehe das Handy zum Lenken',3);else if(a&&F.aktiv&&!F.zwei&&schuel.has(ego.id))sage('Fahrschüler: Ich bremse und lenke mit',3);else if(a&&!grobzeiger&&!F.zwei)sage('Pfeiltasten: lenken, Gas, Bremse'+(ego.D.boost?'. Leertaste: Boost':''),3)};
  $('f-auto').onclick=e=>{e.currentTarget.blur();modus(ego,'selbst')};$('f-schul').onclick=e=>{e.currentTarget.blur();modus(ego,'schule')};document.querySelectorAll('[data-kam]').forEach(b=>b.onclick=()=>{const w=!$('f-menu').hidden;if(w)menu(false);$('f-kwahl').hidden=true;b.blur();kamera(+b.dataset.kam)});$('f-kknopf').onclick=e=>{e.currentTarget.blur();kbild();$('f-kwahl').hidden=!$('f-kwahl').hidden};$('f-menue').onclick=()=>menu(true);$('f-weiter').onclick=()=>menu(false);
- $('f-neu').onclick=$('f-rev').onclick=()=>{menu(false);if(F.netz){const w=F.netz.wartet();F.netz.revanche();dsage(ego,w.length?`Warte auf ${w.map(i=>NAME[i]).join(' und ')} …`:'Es ist niemand mehr da',4);return}F.start({...opt,manuell:F.zwei||!auto})};
- $('f-ja').onclick=()=>F.netz?.revanche();$('f-nein').onclick=()=>F.netz?.ablehnen();$('f-ende').onclick=()=>{menu(false);F.ende()};
+ $('f-neu').onclick=$('f-rev').onclick=e=>{menu(false);if(F.netz){const w=F.netz.wartet();F.netz.revanche(naechste());dsage(ego,w.length?`Warte auf ${w.map(i=>NAME[i]).join(' und ')} …`:'Es ist niemand mehr da',4);return}const o={...opt,manuell:F.zwei||!auto};if(e.currentTarget.id=='f-rev'&&S.offen)o.zurueck=!F.zurueck;F.start(o)};
+  // Sind alle im Ziel, geht die Revanche auf der Landstraße in die andere Richtung
+ const naechste=()=>S.offen&&feld.every(P=>P.ziel)?!F.zurueck:!!F.zurueck;
+ $('f-ja').onclick=()=>F.netz?.revanche(naechste());$('f-nein').onclick=()=>F.netz?.ablehnen();$('f-ende').onclick=()=>{menu(false);F.ende()};
  const sage=(t,d=2)=>{$('f-msg').textContent=t;$('f-msg').classList.add('da');msg=d},dsage=(P,t,d=2)=>{const e=$('d-msg'+P.id);e.textContent=t;e.classList.add('da');P.dmsg=d},alleSagen=(t,d)=>F.zwei?sicht.forEach(P=>dsage(P,t,d)):sage(t,d);
  // ---- Karte
  const ka=$('karte'),kx=ka.getContext('2d'),kb=document.createElement('canvas');ka.width=ka.height=kb.width=kb.height=300;const x0=Math.min(...S.x),x1=Math.max(...S.x),y0=Math.min(...S.y),y1=Math.max(...S.y),sk=264/Math.max(x1-x0,y1-y0),X=q=>150+(q-(x0+x1)/2)*sk,Y=q=>150-(q-(y0+y1)/2)*sk;
- {const g=kb.getContext('2d');g.lineJoin='round';for(const[w,f]of[[11,'rgba(10,12,14,.75)'],[5,'#fff']]){g.lineWidth=w;g.strokeStyle=f;g.beginPath();for(let i=0;i<S.n;i++)g.lineTo(X(S.x[i]),Y(S.y[i]));S.offen||g.closePath();g.stroke()}g.fillStyle='#d8161b';const m0=S.start||0;g.fillRect(X(S.x[m0])-3,Y(S.y[m0])-8,6,16);if(S.offen){const x=X(S.x[S.zielI])-9,y=Y(S.y[S.zielI])-9;for(let a=0;a<3;a++)for(let b=0;b<3;b++){g.fillStyle=(a+b)%2?'#fff':'#111';g.fillRect(x+a*6,y+b*6,6,6)}}}
+ const karteMalen=()=>{const g=kb.getContext('2d');g.clearRect(0,0,300,300);g.lineJoin='round';for(const[w,f]of[[11,'rgba(10,12,14,.75)'],[5,'#fff']]){g.lineWidth=w;g.strokeStyle=f;g.beginPath();for(let i=0;i<S.n;i++)g.lineTo(X(S.x[i]),Y(S.y[i]));S.offen||g.closePath();g.stroke()}g.fillStyle='#d8161b';const m0=S.start||0;g.fillRect(X(S.x[m0])-3,Y(S.y[m0])-8,6,16);if(S.offen){const x=X(S.x[S.zielI])-9,y=Y(S.y[S.zielI])-9;for(let a=0;a<3;a++)for(let b=0;b<3;b++){g.fillStyle=(a+b)%2?'#fff':'#111';g.fillRect(x+a*6,y+b*6,6,6)}}};karteMalen();
  // ---- Klang: Reifen, Wind, Tunnelhall und eine Stimme je Auto
  let K=null,hall=null;const quellen=[];const klang=()=>{const{A,V}=motor.ton();if(!A||!V||K)return;const b=A.createBuffer(1,A.sampleRate*2,A.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const mk=(...f)=>{const s=A.createBufferSource(),g=A.createGain();s.buffer=b;s.loop=true;g.gain.value=0;for(const[t,q,Q,a]of f){const x=A.createBiquadFilter(),y=A.createGain();x.type=t;x.frequency.value=q;x.Q.value=Q;y.gain.value=a;s.connect(x);x.connect(y);y.connect(g)}g.connect(V.druck);s.start();quellen.push(s);return g};
   if(S.tunnel){const len=A.sampleRate*1.5|0,ir=A.createBuffer(2,len,A.sampleRate);for(let h=0;h<2;h++){const o=ir.getChannelData(h);let t=0;for(let i=0;i<len;i++){t+=(Math.random()*2-1-t)*.45;o[i]=t*Math.exp(-i/A.sampleRate*3.6)}}const c=A.createConvolver();c.buffer=ir;hall=A.createGain();hall.gain.value=0;V.laut.connect(c);c.connect(hall);hall.connect(V.druck)}
@@ -69,20 +74,19 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
    return{g,setze(v,x,t){const c=P.c,u=Math.abs(c.v),f=(70+u*15)*(c.boAn?1.14:1);for(const[o,k]of O)o.frequency.setTargetAtTime(f*k,t,.04);tp.frequency.setTargetAtTime(900+u*55+(c.last?1500:0)+(c.boAn?2500:0),t,.06);g.gain.setTargetAtTime(v*(.10+Math.min(1,u/40)*.28+(c.last?.25:0)+(c.boAn?.25:0)),t,.05);pan(x,t)}}})};
  const setz=(g,v)=>K&&g&&g.gain.setTargetAtTime(v,motor.ton().A.currentTime,.05),still=()=>{if(K){for(const g of[K.q,K.w,K.r,K.n])setz(g,0);K.st.forEach(s=>setz(s.g,0))}};
  // ---- Start und Ende. opt: {modus:'solo'|'duell'|'netz', ego, ids, manuell, netz}
- F.start=o=>{opt=o;F.netz=o.netz||null;F.zwei=o.modus!='solo';ego=PP[o.ego??o.ids[0]];const ids=F.zwei?[...o.ids].sort():[ego.id,...(o.gegner??=PP.map(P=>P.id).filter(i=>i!=ego.id).sort(()=>Math.random()-.5).slice(0,3))];feld=ids.map(i=>PP[i]);sicht=o.modus=='duell'?feld.slice():[ego];if(o.modus=='duell')ego=feld[0];if(F.zwei&&km==3)km=0;kbild();$('f-kwahl').hidden=true;$('f-lim').hidden=true;
+ F.start=o=>{opt=o;F.netz=o.netz||null;{const z=!!(S1&&(o.netz?o.netz.zurueck:o.zurueck));if(z!=!!F.zurueck){F.zurueck=z;richtung(z);karteMalen()}}$('f-rev').textContent=S.offen?'Revanche nach '+(F.zurueck?'Merkenfritz':'Ranstadt'):'Revanche';F.zwei=o.modus!='solo';ego=PP[o.ego??o.ids[0]];const ids=F.zwei?[...o.ids].sort():[ego.id,...(o.gegner??=PP.map(P=>P.id).filter(i=>i!=ego.id).sort(()=>Math.random()-.5).slice(0,3))];feld=ids.map(i=>PP[i]);sicht=o.modus=='duell'?feld.slice():[ego];if(o.modus=='duell')ego=feld[0];if(F.zwei&&km==3)km=0;kbild();$('f-kwahl').hidden=true;$('f-lim').hidden=true;
   PP.forEach(P=>{P.w.wagen.visible=feld.includes(P);P.art=F.netz?(P===ego?'mensch':'fern'):F.zwei?'mensch':'ki'});
   feld.forEach((P,k)=>{const i=I0-(F.zwei?(k<3?5:7):[7,5,3,1][k]),e=F.zwei?(feld.length>2?[3.7,0,-3.7,1.85,-1.85]:[2.6,-2.6])[k]:[2.6,-2.6,2.6,-2.6][k];P.c=neuesAuto(S,i,e,P.id);P.c.psi=S.psi[i];Object.assign(P,{ges:i-I0,ziel:0,z:{seite:0,quer:e-S.e[i]},hang:0,fest:0,weg:0,emit:0,emit2:0,blitz:null,zwarn:-1});P.Q.neu=true;$('d-msg'+P.id).classList.remove('da')});
   const k=document.body.classList;k.toggle('duell',F.zwei);k.toggle('netz',!!F.netz);k.toggle('drei',sicht.length==3);k.toggle('hatboost',!!ego.D.boost);[0,1,2,3,4].forEach(i=>{$('d-'+i).hidden=!sicht.includes(PP[i])});
   menu(false);$('f-rev').hidden=$('f-frage').hidden=true;R.setScissorTest(false);R.setViewport(0,0,innerWidth,innerHeight);
-  schluessel=(ort=='nuerburgring'?'robin-bestzeit':'robin-bestzeit-'+ort)+(ego.id?'-'+ego.id:'');best=null;try{best=+localStorage.getItem(schluessel)||null}catch(e){}
+  schluessel=(ort=='nuerburgring'?'robin-bestzeit':'robin-bestzeit-'+ort+(F.zurueck?'-rueck':''))+(ego.id?'-'+ego.id:'');best=null;try{best=+localStorage.getItem(schluessel)||null}catch(e){}
   rz=0;rt=0;laeuft=false;start=0;vorher=ego.c.i;weit=0;sauber=!!o.manuell;akk=0;platz=feld.length;F.aktiv=true;wolke.leer();spur.leer();selbst(F.zwei||!!o.manuell);k.add('fahrt');lenkbild();
   $('f-zeit').textContent='0:00,0';$('f-best').textContent=best?'Bestzeit '+zeit(best):'';F.t0=-4.2;motor.an(!hauptauto());W.userData.ampel(0);$('f-name').textContent='';
-  if(!F.zwei)sage(o.manuell?'Mach dich bereit':'Der Autopilot fährt',2.4);else{const n=saetze();sicht.forEach((P,i)=>{const t=SATZTEXT[F.netz?'pfeil':n[i]],b=F.netz?'Leertaste':t[1];dsage(P,grobzeiger?P.D.name+', mach dich bereit':`${P.D.name}: ${t[0]}${P.D.boost?', Boost: '+b:''}`,4)})}};
+  if(!F.zwei)sage((F.zurueck?'Zurück nach Ranstadt! ':'')+(o.manuell?'Mach dich bereit':'Der Autopilot fährt'),2.4);else{const n=saetze();sicht.forEach((P,i)=>{const t=SATZTEXT[F.netz?'pfeil':n[i]],b=F.netz?'Leertaste':t[1];dsage(P,grobzeiger?P.D.name+', mach dich bereit':`${P.D.name}: ${t[0]}${P.D.boost?', Boost: '+b:''}`,4)})}};
  F.ende=()=>{F.aktiv=false;lenkbild();setz(hall,0);still();R.setScissorTest(false);R.setViewport(0,0,innerWidth,innerHeight);document.body.classList.remove('fahrt','selbst','duell','netz','drei','hatboost','schub');const nz=F.netz;F.netz=null;nz?.ende();motor.aus()};
  // Der große V12-Klang gehört dem ersten Auto mit Verbrenner im Bild, das keine eigene Aufnahme hat
  const hauptauto=()=>sicht.find(P=>!P.D.elektro&&!(P.D.ton&&motor.ton().V?.eigen))||null;
  const A=new T.Vector3(),B=new T.Vector3(),Z=new T.Vector3();
- const tv=[];for(let i=S.eng?6:20;i<S.n;i+=S.eng?21:58){const drin=S.tunnel&&i>=S.tunnel[0]-1&&i<=S.tunnel[1];let m=0;for(let q=-8;q<30;q++){const k=S.k[(i+q+S.n)%S.n];m+=k}const s=m>0?-1:1,e=s*((s>0?S.rl:S.rr)[i]+(drin?-1:S.eng?.7:3.2)),p=S.punkt(i,0,e);tv.push([p[0],S.h[i]+(S.eng&&!drin?5.4:4.6),-p[1],i])}
  // Kamera eines Autos, cw = Seitenverhältnis
  const blickt=(P,cw,dt)=>{const c=P.c,Q=P.Q,{wagen,bau}=P.w,B_=BLICK[P.id],cam=Q.cam,hv=S.at(S.h,c.i,c.f),st=(S.at(S.h,c.i+1,0)-S.at(S.h,c.i,0))/S.ds;cam.aspect=cw;
   const vv=Math.abs(c.v);let zf=55;const sch=ruhig?0:Q.ruck*.35+(vv/70)**2*.018;
@@ -111,7 +115,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  const zone=c=>zonen.find(z=>c.i>=z.a-50&&c.i<z.b),vorsicht=c=>{const z=zone(c);if(!z||c.i>=z.cam+1)return 99;return Math.sqrt((z.lim/3.6-.4)**2+2*5*Math.max(0,(z.cam-c.i-c.f-1)*S.ds))};
  const strafe=(P,inp)=>{if(!P.blitz)return inp;const d=P.blitz.lim/3.6-.1-P.c.v;return{...inp,boost:false,gas:Math.min(inp.gas,Math.max(0,Math.min(1,d*1.5+.12))),br:d<-.25?Math.max(inp.br,Math.min(.75,-d*.5)):inp.br}};
  const rot=$('f-blitz');let blitzaus=0;
- const blitzen=(P,z,v)=>{const k=zonen.indexOf(z),l=W.userData.blitzer?.[k];l?.(true);blitzaus=.22;if(sicht.includes(P)){const el=F.zwei?$('d-'+P.id):rot;el.classList.remove('blitz');void el.offsetWidth;el.classList.add('blitz');const n=motor.ton().A;if(n&&K){const o=n.createOscillator(),g=n.createGain();o.type='square';o.frequency.setValueAtTime(2400,n.currentTime);o.frequency.exponentialRampToValueAtTime(300,n.currentTime+.09);g.gain.setValueAtTime(.16,n.currentTime);g.gain.exponentialRampToValueAtTime(.001,n.currentTime+.12);o.connect(g);g.connect(motor.ton().V.druck);o.start();o.stop(n.currentTime+.14)}
+ const blitzen=(P,z,v)=>{const k=zonen.indexOf(z),l=W.userData.blitzer?.[k+(F.zurueck?zonen.length:0)];l?.(true);blitzaus=.22;if(sicht.includes(P)){const el=F.zwei?$('d-'+P.id):rot;el.classList.remove('blitz');void el.offsetWidth;el.classList.add('blitz');const n=motor.ton().A;if(n&&K){const o=n.createOscillator(),g=n.createGain();o.type='square';o.frequency.setValueAtTime(2400,n.currentTime);o.frequency.exponentialRampToValueAtTime(300,n.currentTime+.09);g.gain.setValueAtTime(.16,n.currentTime);g.gain.exponentialRampToValueAtTime(.001,n.currentTime+.12);o.connect(g);g.connect(motor.ton().V.druck);o.start();o.stop(n.currentTime+.14)}
    const t=`Geblitzt! ${Math.round(v*3.6)} statt ${z.lim}. Bis ${z.lim==30?'zum Ende der 30er-Zone':'zum Ortsende'} nur noch ${z.lim} km/h`;F.zwei?dsage(P,t,4):sage(t,4)}else alleSagen(P.D.name+' wurde geblitzt',2)};
  // vi: Streckenpunkt vor dem Rechenschritt
  const kontrolle=(P,vi,fern)=>{if(!zonen.length)return;const c=P.c;if(P.blitz&&(c.i>=P.blitz.b||c.i<P.blitz.a))P.blitz=null;if(c.i<=vi||c.i-vi>12)return;for(const z of zonen)if(vi<z.cam&&c.i>=z.cam&&c.v*3.6>z.lim+3&&!P.blitz&&!P.ziel){if(!fern)P.blitz=z;blitzen(P,z,c.v)}};
@@ -165,7 +169,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
    else puff(lok(vorn?-1.27:1.5,.16,s),B.copy(vor).multiplyScalar(.36).add({x:zu()*1.2,y:.55+Math.random()*.6,z:zu()*1.2}),1.2+Math.random()*.7,2.9,.52*Math.min(1.4,c.schlupf),0xe9ebee,0,{s:.45})}}};
  F.bild=(dt,render=true)=>{
   const cw=innerWidth/innerHeight;if(F.pause)dt=0;F.t0+=dt;
-  if(F.netz){for(const P of feld)if(P.art=='fern')fern(P,dt);const w=F.netz.wunsch();$('f-frage').hidden=w<0;if(w>=0)$('f-fragetext').textContent=NAME[w]+' möchte neu starten';const n=F.netz.abgelehnt();if(n>=0)dsage(ego,NAME[n]+' fährt lieber weiter',3)}
+  if(F.netz){for(const P of feld)if(P.art=='fern')fern(P,dt);const w=F.netz.wunsch();$('f-frage').hidden=w<0;if(w>=0)$('f-fragetext').textContent=NAME[w]+(naechste()!=!!F.zurueck?' möchte Revanche nach '+(F.zurueck?'Merkenfritz':'Ranstadt'):' möchte neu starten');const n=F.netz.abgelehnt();if(n>=0)dsage(ego,NAME[n]+' fährt lieber weiter',3)}
   if(!laeuft){const q=F.t0+3;W.userData.ampel(q<0?0:q>=3?0:Math.min(5,1+(q/.55|0)));if(F.t0>=0){laeuft=true;start=1;sauber=!auto&&!schuel.has(ego.id);alleSagen('Los!',1.2)}}
   akk=Math.min(akk+dt,F.netz?.3:.1);while(akk>=H){akk-=H;takt()}
   if(F.netz)netzsenden();for(const P of feld)stelle(P,dt);
@@ -194,7 +198,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   sicht.forEach((P,i)=>{blickt(P,b/k,dt);if(!render)return;licht(P);verdeckt(P);const sl=P.w.sl??=P.w.wagen.getObjectByName('Band_laengs')||0;if(sl)sl.visible=km!=1&&km!=2;if(n>1){const x=hoch?0:i*b,y=hoch?h-(i+1)*k:0;W.environmentIntensity=imTunnel(P.c)?.28:.95;R.setScissorTest(true);R.setViewport(x,y,b,k);R.setScissor(x,y,b,k)}R.render(W,P.Q.cam)});W.environmentIntensity=en;verdeckt(ego,true)};
  F.wetter=(r,n)=>{wet.setze(r,n);PP.forEach(P=>verdeck(P.w.wagen,r));wolke.hell(wet.helligkeit)};F.wetter(wz?.regen,wz?.nacht);
  F.sparsam=()=>W.userData.sparsam?.();
- F.pruef={S,W,PP,cam:PP[0].Q.cam,ich:()=>ego,feld:()=>feld,ges:o=>feld.forEach(P=>P.ges=o(P)),stand:()=>({rt,t0:F.t0,laeuft,auto,ges:feld.map(P=>[P.D.name,+P.ges.toFixed(1),+P.ziel.toFixed(2),+P.c.bo.toFixed(2)])}),kamera:i=>{km=i;PP.forEach(P=>P.Q.neu=true)},modus:(id,m)=>modus(PP[id],m),
+ F.pruef={get S(){return S},richtung,W,PP,cam:PP[0].Q.cam,ich:()=>ego,feld:()=>feld,ges:o=>feld.forEach(P=>P.ges=o(P)),stand:()=>({rt,t0:F.t0,laeuft,auto,ges:feld.map(P=>[P.D.name,+P.ges.toFixed(1),+P.ziel.toFixed(2),+P.c.bo.toFixed(2)])}),kamera:i=>{km=i;PP.forEach(P=>P.Q.neu=true)},modus:(id,m)=>modus(PP[id],m),
   setz:i=>{feld.forEach((P,k)=>{const j=(i+[0,4,-3,-7][k]+S.n)%S.n;P.c=neuesAuto(S,j,undefined,P.id);P.c.v=Math.min(P.D.vmax,S.v[j]);P.ges=j;P.z.quer=0;P.blitz=null;P.Q.neu=true;if(!P.D.elektro)while(P.c.gang<7&&P.c.v>GANG[P.c.gang])P.c.gang++});laeuft=true;start=2;F.t0=1;vorher=i;weit=100}};
  // Beim Streckenwechsel Speicher freigeben (die Autos selbst bleiben)
  F.weg=()=>{if(F.aktiv)F.ende();if(lenk)lenk.fahrt=null;ab.abort();wet.weg();quellen.forEach(q=>q.stop());hall?.disconnect();PP.forEach(P=>W.remove(P.w.wagen));W.environment?.dispose();W.userData.frei.forEach(f=>f());W.traverse(o=>{o.geometry?.dispose();for(const m of[o.material].flat())if(m&&m.map!=rauchTex){m.map?.dispose();m.normalMap?.dispose();m.roughnessMap?.dispose();m.dispose()}o.isInstancedMesh&&o.dispose()})};
