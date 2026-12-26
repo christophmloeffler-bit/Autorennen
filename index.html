@@ -255,7 +255,7 @@ window.pruef={bild,hin,R,lenk,stand:()=>({rpm,phase,V,A})};
  const sp=new T.Group(),k=g.scene.clone();k.traverse(o=>{if(o.isMesh)o.renderOrder=o.material.transparent?-1:-2});sp.scale.y=-1;sp.add(k);S.add(sp);
  $('lade').hidden=true;window.fertig=1;
   // ---- Garage: drei Autos zur Wahl. Das gewählte fährt man auch allein auf der Strecke.
- const {holeAuto,setzeAuto}=await import('./wagen.js');setzeAuto(0,g.scene);let wahlAuto=0,gezeigt=g.scene;const autoK=[...document.querySelectorAll('[data-auto]')],TITEL=[['Robins Auto','für Felix'],['Robins','Rennwagen'],['Claus’','Elektro-Flitzer']],gesehen=new Set([0]);
+ const {holeAuto,setzeAuto}=await import('./wagen.js');setzeAuto(0,g.scene);{const b=g.scene.getObjectByName('Schleife')?.clone();if(b){b.traverse(o=>o.renderOrder=-2);sp.add(b)}}let wahlAuto=0,gezeigt=g.scene;const autoK=[...document.querySelectorAll('[data-auto]')],TITEL=[['Robins Auto','für Felix'],['Robins','Rennwagen'],['Claus’','Elektro-Flitzer']],gesehen=new Set([0]);
  const zeige=async id=>{const m=await holeAuto(id);if(an)$('motor').onclick();wahlAuto=id;autoK.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.auto==id));
   if(!gesehen.has(id)){gesehen.add(id);const M=new Set();m.traverse(o=>o.isMesh&&M.add(o.material));for(const q of M)if(/LED|Ruecklicht/.test(q.name)){leucht.push([q,q.emissiveIntensity]);if(!hell)q.emissiveIntensity=.03}}
   auto.remove(gezeigt);gezeigt=m;auto.add(m);sp.clear();const k=m.clone();k.traverse(o=>{if(o.isMesh)o.renderOrder=o.material.transparent?-1:-2});sp.add(k);

@@ -188,7 +188,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   kx.clearRect(0,0,300,300);kx.drawImage(kb,0,0);kx.lineWidth=3;for(const P of[...feld].reverse()){kx.fillStyle=FARBE[P.id];kx.strokeStyle=P.id?'#111':'#fff';kx.beginPath();kx.arc(X(P.c.x),Y(P.c.y),P===ego?10:8,0,7);kx.fill();kx.stroke()}
   // Bilder: allein oder am eigenen Gerät ganzer Schirm, sonst geteilt
   const n=sicht.length,w=innerWidth,h=innerHeight,hoch=cw<1,b=n>1&&!hoch?w/n:w,k=n>1&&hoch?h/n:h,en=W.environmentIntensity;
-  sicht.forEach((P,i)=>{blickt(P,b/k,dt);if(!render)return;licht(P);verdeckt(P);if(n>1){const x=hoch?0:i*b,y=hoch?h-(i+1)*k:0;W.environmentIntensity=imTunnel(P.c)?.28:.95;R.setScissorTest(true);R.setViewport(x,y,b,k);R.setScissor(x,y,b,k)}R.render(W,P.Q.cam)});W.environmentIntensity=en;verdeckt(ego,true)};
+  sicht.forEach((P,i)=>{blickt(P,b/k,dt);if(!render)return;licht(P);verdeckt(P);const sl=P.w.sl??=P.w.wagen.getObjectByName('Band_laengs')||0;if(sl)sl.visible=km!=1&&km!=2;if(n>1){const x=hoch?0:i*b,y=hoch?h-(i+1)*k:0;W.environmentIntensity=imTunnel(P.c)?.28:.95;R.setScissorTest(true);R.setViewport(x,y,b,k);R.setScissor(x,y,b,k)}R.render(W,P.Q.cam)});W.environmentIntensity=en;verdeckt(ego,true)};
  F.wetter=(r,n)=>{wet.setze(r,n);wolke.hell(wet.helligkeit)};F.wetter(wz?.regen,wz?.nacht);
  F.sparsam=()=>W.userData.sparsam?.();
  F.pruef={S,W,PP,cam:PP[0].Q.cam,ich:()=>ego,feld:()=>feld,ges:o=>feld.forEach(P=>P.ges=o(P)),stand:()=>({rt,t0:F.t0,laeuft,auto,ges:feld.map(P=>[P.D.name,+P.ges.toFixed(1),+P.ziel.toFixed(2),+P.c.bo.toFixed(2)])}),kamera:i=>{km=i;PP.forEach(P=>P.Q.neu=true)},modus:(id,m)=>modus(PP[id],m),

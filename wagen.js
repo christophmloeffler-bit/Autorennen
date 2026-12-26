@@ -2,9 +2,30 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const DATEI=[null,'rivale.json','claus.json'],fertig=[];
-export const setzeAuto=(id,scene)=>{fertig[id]=Promise.resolve(scene)};
+// Geburtstage [Tag, Monat]: Felix, Robin, Claus. Nur an diesem Tag trägt das Auto eine rote Schleife.
+const GEBURTSTAG=[[10,2],[7,5],[26,12]];
+function schmuecke(id,scene){const h=new Date(),[t,m]=GEBURTSTAG[id];if(h.getDate()!=t||h.getMonth()+1!=m||scene.getObjectByName('Schleife'))return scene;
+ try{const g=new T.Group();g.name='Schleife';const rot=new T.MeshStandardMaterial({name:'Schleifenband',color:0xd0061c,roughness:.32,metalness:.08,side:T.DoubleSide,fog:false,envMapIntensity:1.1});
+ scene.updateMatrixWorld(true);const inv=scene.matrixWorld.clone().invert(),ziele=[];scene.traverse(o=>{if(!o.isMesh||/Deko/.test(o.material.name))return;for(let p=o;p;p=p.parent)if(/^Rad_/.test(p.name))return;ziele.push(o)});
+ const ray=new T.Raycaster(),trifft=(o,d)=>{ray.set(o.clone().applyMatrix4(scene.matrixWorld),d.clone().transformDirection(scene.matrixWorld));const alt=ziele.map(z=>z.material.side);ziele.forEach(z=>z.material.side=T.DoubleSide);const q=ray.intersectObjects(ziele,false)[0];ziele.forEach((z,i)=>z.material.side=alt[i]);return q&&q.point.clone().applyMatrix4(inv)};
+ const runter=new T.Vector3(0,-1,0),B=new T.Box3().setFromObject(scene).applyMatrix4(inv),oben=(x,z)=>trifft(new T.Vector3(x,B.max.y+1,z),runter);
+ // höchste Stelle des Dachs, Spoiler ausgenommen
+ let hx=0,hy=-1;for(let x=B.min.x*.45;x<=B.max.x*.45;x+=.06){const p=oben(x,0);if(p&&p.y>hy+.004){hy=p.y;hx=x}}
+ // straff gespanntes Band: konvexe Hülle über den getroffenen Punkten
+ const huelle=q=>{const o=[];for(const p of q){while(o.length>1){const a=o[o.length-2],b=o[o.length-1];if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>=0)o.pop();else break}o.push(p)}return o};
+ const band=(pkt,quer,name)=>{const p=[],u=[],q=[],b=.085;pkt.forEach((v,i)=>{const a=pkt[Math.max(0,i-1)],c=pkt[Math.min(pkt.length-1,i+1)],l=Math.hypot(c[0]-a[0],c[1]-a[1])||1,nx=-(c[1]-a[1])/l*.014,ny=(c[0]-a[0])/l*.014;for(const s of[-b,b])quer?p.push(hx+s,v[1]+ny,v[0]+nx):p.push(v[0]+nx,v[1]+ny,s);if(i){const k=i*2;q.push(k-2,k,k-1,k-1,k,k+1)}});const e=new T.BufferGeometry();e.setAttribute('position',new T.Float32BufferAttribute(p,3));e.setIndex(q);e.computeVertexNormals();const o=new T.Mesh(e,rot);o.name=name;g.add(o)};
+ const qs=[],W_=B.max.z+.6;for(let z=-B.max.z;z<=B.max.z;z+=.04){const p=oben(hx,z);p&&p.y>.35&&qs.push([z,p.y])}for(const s of[-1,1])for(let y=.42;y<hy;y+=.06){const p=trifft(new T.Vector3(hx,y,s*W_),new T.Vector3(0,0,-s));p&&qs.push([p.z,y])}
+ qs.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const hq=huelle(qs),um=[];{const l=hq[0],r=hq[hq.length-1];if(l[1]>.45)um.push([l[0]-.005,.40]);um.push(...hq);if(r[1]>.45)um.push([r[0]+.005,.40])}band(um,true,'Band_quer');
+ const ls=[];for(let x=B.min.x;x<=B.max.x;x+=.05){const p=oben(x,0);p&&p.y>.3&&ls.push([p.x,p.y])}band(huelle(ls),false,'Band_laengs');
+ // Schleife: zwei Schlaufen, Knoten, zwei Enden
+ const s=new T.Group();s.position.set(hx,hy+.02,0);s.rotation.set(0,.42,-.42);s.scale.setScalar(1.1);g.add(s);
+ const streifen=(f,n,b)=>{const p=[],q=[];for(let i=0;i<=n;i++){const[x,y,z,w=1,k=0]=f(i/n);for(const o of[-1,1])p.push(x+o*b*w,y+o*k,z);if(i){const k_=i*2;q.push(k_-2,k_,k_-1,k_-1,k_,k_+1)}}const e=new T.BufferGeometry();e.setAttribute('position',new T.Float32BufferAttribute(p,3));e.setIndex(q);e.computeVertexNormals();s.add(new T.Mesh(e,rot))};
+ for(const v of[-1,1]){for(const[gr,hb,xo]of[[1,1,0],[.72,1.25,.10]])streifen(t=>{const r=Math.sin(t*Math.PI),e=Math.sin(t*2*Math.PI);return[xo*r,.10+(.25*r+.20*e)*hb*gr,v*.66*gr*Math.pow(r,.8),.6+.6*r]},44,.15);
+  streifen(t=>[.10+.34*t,.08+.12*Math.sin(t*Math.PI)-.05*t,v*(.03+.50*t),.8+.3*t,.03*Math.sin(t*9)],18,.12)}
+ const k=new T.Mesh(new T.SphereGeometry(.12,20,14),rot);k.scale.set(1.45,.95,.95);k.position.y=.12;s.add(k);scene.add(g)}catch(e){console.warn('Schleife',e)}return scene}
+export const setzeAuto=(id,scene)=>{schmuecke(id,scene);fertig[id]=Promise.resolve(scene)};
 export function holeAuto(id){return fertig[id]??=(async()=>{const r=await fetch(DATEI[id]);if(!r.ok)throw Error(DATEI[id]);const s=atob((await r.json())[0]),g=await new GLTFLoader().parseAsync(Uint8Array.from(s,c=>c.charCodeAt(0)).buffer,'');
- g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material,N=m.name;m.fog=false;if(/Deko/.test(N)){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.depthWrite=false;m.side=T.FrontSide;o.renderOrder=4}if(/Glas/.test(N)){m.depthWrite=false;m.side=T.FrontSide;o.renderOrder=5}if(/LED|Rueck/.test(N))m.emissiveIntensity=N=='LED'?4:1.4;if(m.map)m.map.anisotropy=8});return g.scene})().catch(e=>{fertig[id]=undefined;throw e})}
+ g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material,N=m.name;m.fog=false;if(/Deko/.test(N)){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.depthWrite=false;m.side=T.FrontSide;o.renderOrder=4}if(/Glas/.test(N)){m.depthWrite=false;m.side=T.FrontSide;o.renderOrder=5}if(/LED|Rueck/.test(N))m.emissiveIntensity=N=='LED'?4:1.4;if(m.map)m.map.anisotropy=8});return schmuecke(id,g.scene)})().catch(e=>{fertig[id]=undefined;throw e})}
 export function montiere(modell,schattenTex,sx,sz){const wagen=new T.Group(),bau=new T.Group(),k=modell.clone(),raeder=[],liste=[];wagen.rotation.order='YXZ';wagen.add(bau);k.position.set(0,0,0);k.traverse(o=>{if(/^Rad_\d$/.test(o.name))liste.push(o)});
  for(const o of liste){const p=new T.Group(),d=new T.Group();p.position.copy(o.position);o.position.set(0,0,0);o.removeFromParent();d.add(o);p.add(d);wagen.add(p);raeder.push({p,d,vorn:p.position.x<0})}
  bau.add(k);wagen.traverse(o=>{if(o.isMesh&&!/Glas|Linse|Deko/.test(o.material.name))o.castShadow=true});
