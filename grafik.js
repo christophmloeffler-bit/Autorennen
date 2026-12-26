@@ -182,3 +182,17 @@ export function buendel(W){W.updateMatrixWorld(true);const G=new Map(),weg=[];W.
   for(const o of l){const g=o.geometry,p=g.attributes.position,q=g.attributes.normal,u=g.attributes.uv;NM.getNormalMatrix(o.matrixWorld);for(let i=0;i<p.count;i++){A.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).toArray(P,(a+i)*3);A.fromBufferAttribute(q,i).applyMatrix3(NM).normalize().toArray(N,(a+i)*3);U[(a+i)*2]=u.getX(i);U[(a+i)*2+1]=u.getY(i)}const dreh=o.matrixWorld.determinant()<0;for(let i=0;i<g.index.count;i+=3){const x=g.index.getX(i)+a,y=g.index.getX(i+1)+a,z=g.index.getX(i+2)+a;I[b++]=x;I[b++]=dreh?z:y;I[b++]=dreh?y:z}a+=p.count;weg.push(o)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('uv',new T.BufferAttribute(U,2));g.setIndex(new T.BufferAttribute(I,1));const m=new T.Mesh(g,l[0].material);m.castShadow=l[0].castShadow;m.receiveShadow=l[0].receiveShadow;W.add(m)}
  for(const o of weg)o.removeFromParent()}
+
+// Lange Netze entlang der Strecke in Abschnitte teilen: gezeichnet wird nur, was im Bild und nah genug ist.
+// Die Abschnitte teilen sich die Eckpunkte, der Speicher wächst also kaum. nah: Sichtweite für Kleinteile
+export function zerteile(W,S,nah=1300){const n=S.x.length,wm=new Map(),wo=(x,z)=>{const a=Math.round(x/50),b=Math.round(-z/50),k=a+'_'+b;let j=wm.get(k);if(j===undefined){let d=1e18;j=0;for(let i=0;i<n;i+=8){const e=(S.x[i]-a*50)**2+(S.y[i]-b*50)**2;if(e<d){d=e;j=i}}wm.set(k,j)}return j};W.updateMatrixWorld(true);const alle=[],teile=[],V=new T.Vector3(),M=new T.Matrix4();for(const o of W.children)if(o.isMesh&&o.visible&&!o.renderOrder&&!Array.isArray(o.material)&&o.matrixWorld.determinant()>0&&(o.isInstancedMesh?o.count>40&&!o.instanceColor:o.geometry.index?.count>3600))alle.push(o);
+ const strasse=W.userData.strasse||[];
+ for(const o of alle){const g=o.geometry,p=g.attributes.position,F=new Map(),fach=(k,...w)=>{(F.get(k)||F.set(k,[]).get(k)).push(...w)},neu=[];if(!o.isInstancedMesh){g.computeBoundingSphere();if(g.boundingSphere.radius<700)continue}
+  if(o.isInstancedMesh){g.computeBoundingSphere();for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);V.setFromMatrixPosition(M);fach(Math.floor(wo(V.x,V.z)/160),i)}
+   for(const l of F.values()){const m=new T.InstancedMesh(g,o.material,l.length);l.forEach((i,k)=>{o.getMatrixAt(i,M);m.setMatrixAt(k,M)});m.computeBoundingSphere();neu.push([m,m.boundingSphere])}o.dispose()}
+  else{const x=g.index,L=x.count>24000?200:x.count>9000?320:560;for(let i=0;i<x.count;i+=3){const a=x.getX(i),b=x.getX(i+1),c=x.getX(i+2);fach(Math.floor(wo(p.getX(a),p.getZ(a))/L),a,b,c)}
+   for(const l of F.values()){const t=new T.BufferGeometry();for(const k in g.attributes)t.setAttribute(k,g.attributes[k]);t.setIndex(new T.BufferAttribute(p.count>65535?new Uint32Array(l):new Uint16Array(l),1));const B=new T.Box3();for(const i of l)B.expandByPoint(V.fromBufferAttribute(p,i));t.boundingBox=B;t.boundingSphere=B.getBoundingSphere(new T.Sphere());const m=new T.Mesh(t,o.material);neu.push([m,t.boundingSphere])}}
+  const weit=o.userData.weit||0;for(const[m,s]of neu){m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow;m.matrixAutoUpdate=false;W.add(m);if(!weit)teile.push([m,s.center,s.radius+(o.isInstancedMesh?nah*.54:nah)])}
+  for(const s of strasse)if(s.mesh===o)s.mesh={get material(){return neu[0][0].material},set material(a){for(const[m]of neu)m.material=a}};
+  o.removeFromParent()}
+ return p=>{for(const[m,c,r]of teile)m.visible=Math.hypot(c.x-p.x,c.z-p.z)<r}}

@@ -2,6 +2,7 @@
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Robins Auto für Felix</title>
 <meta name="robots" content="noindex">
+<link rel="icon" href="icon-48.png" sizes="48x48" type="image/png"><link rel="icon" href="icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1a1c20">
 <style id="stil">
 @font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(barlow-latin-600-normal.woff2)}@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(barlow-latin-700-normal.woff2)}
 #w-code[hidden],#w-code [hidden]{display:none!important}#w-code{margin-top:14px;display:grid;gap:9px}#w-ein{min-width:0;min-height:52px;border:2px solid #4a5058;border-radius:12px;background:#0f1114;color:#fff;font:700 21px "Barlow",system-ui,sans-serif;text-align:center;text-transform:uppercase;letter-spacing:.12em}#w-ein::placeholder{color:#9aa1ab;letter-spacing:0;text-transform:none;font-size:17px;font-weight:600}
@@ -182,7 +183,8 @@ let dampf=0,an=false;
 const blick={schraeg:[-6.9,2.0,5.9],seite:[-.1,1.15,10],vorne:[-9,1.5,1.6],hinten:[7,2.5,5.6]};let ziel=null;
 const weit=()=>Math.max(1,1.5/cam.aspect);
 const hin=(n,sofort)=>{const v=new T.Vector3(...blick[n]).sub(O.target).multiplyScalar(n=='vorne'?Math.max(1,.8/cam.aspect):weit()).add(O.target);if(sofort||ruhig){cam.position.copy(v);ziel=null}else ziel=v};
-let guete=Math.min(devicePixelRatio,2);const gr=()=>{const w=innerWidth,h=innerHeight;R.setPixelRatio(guete);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};addEventListener('resize',gr);gr();hin('schraeg',true);
+let guete=Math.min(devicePixelRatio,2);try{const g=+localStorage.getItem('guete2');if(g>=.75)guete=Math.min(guete,g*1.12)}catch{} // Bildschärfe vom letzten Mal: kein Ruckeln in den ersten Sekunden
+const gr=()=>{const w=innerWidth,h=innerHeight;R.setPixelRatio(guete);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};addEventListener('resize',gr);gr();hin('schraeg',true);
 const drehen=a=>{O.autoRotate=a;$('dreh').setAttribute('aria-pressed',a)};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{drehen(false);hin(b.dataset.v)});
 $('dreh').onclick=()=>drehen(!O.autoRotate);O.addEventListener('start',()=>{ziel=null});
@@ -237,7 +239,7 @@ function bild(dt){zeit+=dt;motor(dt);if(fahrt?.aktiv){fahrt.bild(dt);return}cons
  R.render(S,cam)}
 let mz=0,mn=0;R.setAnimationLoop(()=>{const d=uhr.getDelta();bild(Math.min(d,fahrt?.netz?.25:.05));
  // Läuft die Fahrt auf langsamen Geräten ruckelig, wird die Auflösung verringert
- if(fahrt?.aktiv&&d<.5){mz+=d;if(++mn==70){if(mz/mn>.026&&guete>.75){guete=Math.max(.75,guete*.8);gr();if(guete<1.1)fahrt.sparsam()}mz=mn=0}}});
+ if(fahrt?.aktiv&&d<.5){mz+=d;if(++mn==70){if(mz/mn>.026&&guete>.75){guete=Math.max(.75,guete*.8);gr();try{localStorage.setItem('guete2',guete)}catch{}if(guete<1.1)fahrt.sparsam()}mz=mn=0}}});
 window.pruef={bild,hin,R,lenk,stand:()=>({rpm,phase,V,A})};
 // Das Auto
 (async()=>{try{

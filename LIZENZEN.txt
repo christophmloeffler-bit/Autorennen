@@ -144,3 +144,5 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 Strecke Ranstadt-Merkenfritz: Strassenverlauf, Gebaeudegrundrisse, Gewaesser und Landnutzung aus OpenStreetMap,
 (c) OpenStreetMap-Mitwirkende, Open Database License (ODbL), https://www.openstreetmap.org/copyright
+
+Gelaendehoehen: Mapzen/Tilezen Terrain Tiles (AWS Open Data), darin fuer Europa EU-DEM: Produced using Copernicus data and information funded by the European Union - EU-DEM layers.
