@@ -113,19 +113,19 @@ nav button:active,#autos button:active,.reihe button:active,#f-menu button:activ
 #w-los[aria-pressed=true]{background:linear-gradient(180deg,#43c06f,#1f8443);border-color:#7be3a0}#cockpit #f-menu button{background:linear-gradient(180deg,#343a44,#23272e);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}#cockpit #f-menu #f-weiter{background:linear-gradient(180deg,#ffab4d,#ea7a12)}
 @media(pointer:fine){.feld,.dmsg,#f-msg{backdrop-filter:blur(7px)}}
 @media(prefers-reduced-motion:reduce){nav button,#autos button,#cockpit button,.reihe button{transition:none}}
-</style></head><body>
+#cockpit #f-menu .wet3{grid-template-columns:repeat(3,1fr)}</style></head><body>
 <h1 id="titel">Robins Auto<br>für Felix</h1>
 <div id="autos" role="group" aria-label="Auto wählen"><button data-auto="0" aria-pressed="true">Felix</button><button data-auto="1" aria-pressed="false" disabled>Robin</button><button data-auto="2" aria-pressed="false" disabled>Claus</button><button data-auto="3" aria-pressed="false" disabled>Yvi</button><button data-auto="4" aria-pressed="false" disabled>O.C.</button></div>
 <button id="z" style="display:none!important" tabindex="-1" aria-hidden="true"></button>
 <div id="lade" role="status">Auto wird geladen …</div>
-<div id="pedal" hidden><div id="uhr"><b id="drehzahl">0 U/min</b><i><i id="balken"></i></i><span>V12, 5,0 Liter, 8 Gänge</span></div><button id="gas" aria-pressed="false">Gas geben</button></div>
+<div id="pedal" hidden><div id="uhr"><b id="drehzahl">0 U/min</b><i><i id="balken"></i></i><span id="m-art">V12, 5,0 Liter, 8 Gänge</span></div><button id="gas" aria-pressed="false">Gas geben</button></div>
 <section id="wahl" role="dialog" aria-modal="true" aria-labelledby="w-t" hidden><div class="karte">
 <h2 id="w-t">Gegeneinander fahren</h2>
 <div class="reihe"><button id="w-1" aria-pressed="true">Ein Gerät</button><button id="w-2" aria-pressed="false">Mehrere Geräte</button></div>
 <div id="w-code" hidden><div id="w-rein"><div class="reihe"><input id="w-ein" aria-label="Renncode" placeholder="Renncode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="w-bei">Beitreten</button></div><p style="margin:9px 0;text-align:center">oder</p><button id="w-auf" style="width:100%">Neues Rennen eröffnen</button></div><div class="reihe" id="w-offen"><div>Renncode<b id="w-zeig"></b></div><button id="w-teil">Link teilen</button></div></div>
 <p id="w-frage">Wer fährt mit?</p><div class="reihe fuenf"><button data-car="0" aria-pressed="true">Felix<small>Pickup, V12</small></button><button data-car="1" aria-pressed="true">Robin<small>Rennwagen, V12</small></button><button data-car="2" aria-pressed="false">Claus<small>Elektro, Boost</small></button><button data-car="3" aria-pressed="false">Yvi<small>Cabrio, Turbo</small></button><button data-car="4" aria-pressed="false">O.C.<small>Roadster, V8</small></button></div>
 <p>Strecke</p><div class="reihe drei"><button data-w="nuerburgring" aria-pressed="true">Nürburgring<small>2 Runden</small></button><button data-w="monaco" aria-pressed="false">Monaco<small>3 Runden</small></button><button data-w="land" aria-pressed="false">Landstraße<small>bis Merkenfritz</small></button></div>
-<p>Wetter und Tageszeit</p><div class="reihe"><button data-wetter="regen" aria-pressed="false">Regen</button><button data-wetter="nacht" aria-pressed="false">Nacht</button></div>
+<p>Wetter und Tageszeit</p><div class="reihe drei"><button data-wetter="regen" aria-pressed="false">Regen</button><button data-wetter="nacht" aria-pressed="false">Nacht</button><button data-wetter="winter" aria-pressed="false">Winter</button></div>
 <p id="w-status" role="status"></p>
 <div class="reihe"><button id="w-zu">Zurück</button><button id="w-los">Rennen starten</button></div><small class="osm">Ranstadt–Merkenfritz: Kartendaten © OpenStreetMap-Mitwirkende</small></div></section>
 <section id="lenk" role="dialog" aria-modal="true" aria-labelledby="k-t" hidden><div class="karte"><h2 id="k-t">Steuerung</h2>
@@ -146,8 +146,8 @@ nav button:active,#autos button:active,.reihe button:active,#f-menu button:activ
 <div id="f-knopf"><button id="f-schul">Fahrschüler</button><button id="f-auto">Selbst fahren</button></div>
 <button id="f-rev" hidden>Revanche</button>
 <div id="f-frage" role="alertdialog" aria-labelledby="f-fragetext" hidden><b id="f-fragetext"></b><span><button id="f-nein">Weiterfahren</button><button id="f-ja">Neu starten</button></span></div>
-<div id="f-menu" role="dialog" aria-modal="true" aria-labelledby="m-t" hidden><div><h2 id="m-t">Pause</h2><button id="f-weiter">Weiterfahren</button><div class="gr"><p>Fahren</p><div id="f-fahr"></div><p>Kamera</p><div class="kam5"><button data-kam="0" aria-pressed="false">Verfolger</button><button data-kam="4" aria-pressed="false">Helikopter</button><button data-kam="1" aria-pressed="false">Cockpit</button><button data-kam="2" aria-pressed="false">Motorhaube</button><button data-kam="3" aria-pressed="false">Strecke</button></div></div><button data-wetter="regen" aria-pressed="false">Regen</button><button data-wetter="nacht" aria-pressed="false">Nacht</button><button data-lenk style="display:none">Steuerung</button><button id="f-neu">Neustart</button><button id="f-ende">Zur Garage</button><small class="osm">Ranstadt–Merkenfritz: Kartendaten © OpenStreetMap-Mitwirkende</small></div></div></section>
-<nav><button id="zuzweit" disabled>Gegeneinander</button><button class="probe" data-ort="nuerburgring" disabled>Nürburgring fahren</button><button class="probe" data-ort="monaco" disabled>Monaco fahren</button><button class="probe" data-ort="land" disabled>Ranstadt–Merkenfritz</button><button id="motor" aria-pressed="false">Motor starten</button><button data-wetter="regen" aria-pressed="false">Regen</button><button data-wetter="nacht" aria-pressed="false">Nacht</button><button data-lenk style="display:none">Steuerung</button><button data-v="schraeg">Schräg</button><button data-v="seite">Seite</button><button data-v="vorne">Vorne</button><button data-v="hinten">Hinten</button><button id="licht" aria-pressed="true">Licht</button><button id="dreh" aria-pressed="true">Drehen</button></nav>
+<div id="f-menu" role="dialog" aria-modal="true" aria-labelledby="m-t" hidden><div><h2 id="m-t">Pause</h2><button id="f-weiter">Weiterfahren</button><div class="gr"><p>Fahren</p><div id="f-fahr"></div><p>Kamera</p><div class="kam5"><button data-kam="0" aria-pressed="false">Verfolger</button><button data-kam="4" aria-pressed="false">Helikopter</button><button data-kam="1" aria-pressed="false">Cockpit</button><button data-kam="2" aria-pressed="false">Motorhaube</button><button data-kam="3" aria-pressed="false">Strecke</button></div><p>Wetter</p><div class="kam5 wet3"><button data-wetter="regen" aria-pressed="false">Regen</button><button data-wetter="nacht" aria-pressed="false">Nacht</button><button data-wetter="winter" aria-pressed="false">Winter</button></div></div><button data-lenk style="display:none">Steuerung</button><button id="f-neu">Neustart</button><button id="f-ende">Zur Garage</button><small class="osm">Ranstadt–Merkenfritz: Kartendaten © OpenStreetMap-Mitwirkende</small></div></div></section>
+<nav><button id="zuzweit" disabled>Gegeneinander</button><button class="probe" data-ort="nuerburgring" disabled>Nürburgring fahren</button><button class="probe" data-ort="monaco" disabled>Monaco fahren</button><button class="probe" data-ort="land" disabled>Ranstadt–Merkenfritz</button><button id="motor" aria-pressed="false">Motor starten</button><button data-wetter="regen" aria-pressed="false">Regen</button><button data-wetter="nacht" aria-pressed="false">Nacht</button><button data-wetter="winter" aria-pressed="false">Winter</button><button data-lenk style="display:none">Steuerung</button><button data-v="schraeg">Schräg</button><button data-v="seite">Seite</button><button data-v="vorne">Vorne</button><button data-v="hinten">Hinten</button><button id="licht" aria-pressed="true">Licht</button><button id="dreh" aria-pressed="true">Drehen</button></nav>
 <script type="importmap">{"imports":{"three":"./three.js","three/addons/controls/OrbitControls.js":"./OrbitControls.js","three/addons/loaders/GLTFLoader.js":"./GLTFLoader.js"}}</script>
 <script type="module">
 import * as T from 'three';
@@ -192,7 +192,7 @@ $('z').onclick=()=>{const g=$('z').classList.toggle('gross');$('z').setAttribute
 const RP=[840,1260,1860,2700,3900,5520,7500],LAB=[.1,2.3,4.5,6.7,8.9,11.1,13.3],KNALL=[16.5,16.88,17.26,17.64];
 let alt=false,A=null,V=null,rpm=0,fremd=null,gas=false,phase='aus',seit=0,sperre=0,knall=0;
 const wav=fetch('motor.wav').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
-const {ladeKlang,eigenerTon}=await import('./ton.js');let robin=null,mitRobin=()=>false;
+const {ladeKlang,eigenerTon}=await import('./ton.js');let robin=null,claus=null,nurE=()=>0;
 async function tonAuf(){if(A){A.resume();return}
  try{A=new (window.AudioContext||window.webkitAudioContext)();A.resume();const roh=await wav;if(!roh)return;const buf=await A.decodeAudioData(roh);
   const aus=A.createGain(),druck=A.createDynamicsCompressor(),tp=A.createBiquadFilter();aus.gain.value=0;druck.threshold.value=-12;druck.ratio.value=8;druck.attack.value=.003;druck.release.value=.12;
@@ -202,7 +202,7 @@ async function tonAuf(){if(A){A.resume();return}
   V={buf,eigen,aus,tp,laut,druck,zug:RP.map(()=>null)}}catch(e){console.error(e)}}
 function spiel(von,dauer,g){if(!V)return;const s=A.createBufferSource(),v=A.createGain();s.buffer=V.buf;v.gain.value=g;s.connect(v);v.connect(V.laut);s.start(0,von,dauer);return s}
 function schleifen(){if(!V)return;stumm();const t=A.currentTime+.02;V.zug=RP.map((r,i)=>{const s=A.createBufferSource(),v=A.createGain();s.buffer=V.buf;s.loop=true;s.loopStart=LAB[i];s.loopEnd=LAB[i]+2;s.playbackRate.value=rpm/r;v.gain.value=0;s.connect(v);v.connect(V.tp);s.start(t,LAB[i]);return{s,v}})}
-function stumm(){if(robin)robin.g.gain.setTargetAtTime(0,A.currentTime,.03);V&&V.zug.forEach(z=>{if(z){z.s.stop();z.v.disconnect()}});if(V)V.zug=RP.map(()=>null)}
+function stumm(){for(const q of[robin,claus])q?.g.gain.setTargetAtTime(0,A.currentTime,.03);V&&V.zug.forEach(z=>{if(z){z.s.stop();z.v.disconnect()}});if(V)V.zug=RP.map(()=>null)}
 function motor(dt){seit+=dt;if(phase=='aus')return;
  let zug=gas;
  if(phase=='anlassen'){rpm=240;if(seit>.85){phase='an';seit=0;rpm=700;schleifen()}else return}
@@ -212,21 +212,21 @@ function motor(dt){seit+=dt;if(phase=='aus')return;
  if(phase=='abstellen'){rpm=Math.max(0,rpm-(rpm*1.6+420)*dt);if(rpm<130){phase='aus';rpm=0;stumm()}}
  if(V&&V.zug[0]){const t=A.currentTime,r=Math.max(rpm,100),l=Math.log(r);let i=0;while(i<5&&r>RP[i+1])i++;const m=Math.max(0,Math.min(1,(l-Math.log(RP[i]))/(Math.log(RP[i+1])-Math.log(RP[i]))));
   V.zug.forEach((z,k)=>{z.s.playbackRate.setTargetAtTime(r/RP[k],t,.018);z.v.gain.setTargetAtTime(k==i?1-m:k==i+1?m:0,t,.018)});
-  const last=zug?1:0,h=Math.min(1,r/7500);V.tp.frequency.setTargetAtTime(last?5000+9000*h:2600+3200*h,t,.05);const rb=!fremd&&V.eigen&&mitRobin();if(rb)robin??=eigenerTon('robin',A,V.eigen,V.laut);robin?.setze(rb?(phase=='abstellen'?Math.min(1,rpm/600):1):0,rpm,zug,t);
+  const last=zug?1:0,h=Math.min(1,r/7500);V.tp.frequency.setTargetAtTime(last?5000+9000*h:2600+3200*h,t,.05);const wer=!fremd&&V.eigen?nurE():0,rb=wer==1||wer==2,lv=phase=='abstellen'?Math.min(1,rpm/600):1;if(wer==1)robin??=eigenerTon('robin',A,V.eigen,V.laut);if(wer==2)claus??=eigenerTon('claus',A,V.eigen,V.laut);robin?.setze(wer==1?lv:0,rpm,zug,t);claus?.setze(wer==2?lv:0,Math.max(0,rpm-900)/6600*56,zug,t);
   V.aus.gain.setTargetAtTime(fremd?.stumm||rb?0:phase=='abstellen'?Math.min(1,rpm/600)*.8:last?1.12:.8,t,.05)}}
 function knallen(g){spiel(KNALL[Math.random()*4|0],.28,g)}
 function geben(a){if(phase!='an')a=false;if(gas&&!a&&rpm>3000)knall=1.1;gas=a;$('gas').setAttribute('aria-pressed',a)}
 $('motor').onclick=async()=>{an=!an;$('motor').textContent=an?'Motor aus':'Motor starten';$('motor').setAttribute('aria-pressed',an);$('pedal').hidden=!an;
- if(an){await tonAuf();if(!an)return;stumm();phase='anlassen';seit=0;if(!fremd?.stumm)spiel(15.4,1,1.3)}else{geben(false);phase=phase=='an'?'abstellen':'aus';if(phase=='aus')rpm=0}};
+ if(an){await tonAuf();if(!an)return;stumm();phase='anlassen';seit=0;if(!fremd?.stumm&&(fremd||nurE()!=2))spiel(15.4,1,1.3)}else{geben(false);phase=phase=='an'?'abstellen':'aus';if(phase=='aus')rpm=0}};
 {const g=$('gas');g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);geben(true)};g.onpointerup=g.onpointercancel=g.onlostpointercapture=()=>geben(false);g.oncontextmenu=e=>e.preventDefault();
  g.onkeydown=e=>{if(e.key==' '||e.key=='Enter'){e.preventDefault();geben(true)}};g.onkeyup=g.onblur=()=>geben(false)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)geben(false);if(A)document.hidden?A.suspend():an&&A.resume()});
 let fahrt=null,dach=()=>{};
 // Regen und Nacht: gilt für alle Strecken auf diesem Gerät, auch mitten im Rennen umschaltbar
-const wett={regen:false,nacht:false};try{Object.assign(wett,JSON.parse(localStorage.getItem('robin-wetter')||'{}'))}catch(e){}
+const wett={regen:false,nacht:false,winter:false};try{Object.assign(wett,JSON.parse(localStorage.getItem('robin-wetter')||'{}'))}catch(e){}
 const lenk=(await import('./lenk.js')).lenkung();
-const wetterK=[...document.querySelectorAll('[data-wetter]')],wetterM=()=>wetterK.forEach(b=>b.setAttribute('aria-pressed',!!wett[b.dataset.wetter]));wetterM();
-wetterK.forEach(b=>b.onclick=()=>{const w=b.dataset.wetter;wett[w]=!wett[w];try{localStorage.setItem('robin-wetter',JSON.stringify(wett))}catch(e){}wetterM();dach();fahrt?.wetter(wett.regen,wett.nacht)});
+const wetterK=[...document.querySelectorAll('[data-wetter]')],wetterM=()=>wetterK.forEach(b=>{b.setAttribute('aria-pressed',!!wett[b.dataset.wetter]);if(b.dataset.wetter=='regen')b.textContent=wett.winter?'Schneefall':'Regen'});wetterM();
+wetterK.forEach(b=>b.onclick=()=>{const w=b.dataset.wetter;wett[w]=!wett[w];try{localStorage.setItem('robin-wetter',JSON.stringify(wett))}catch(e){}wetterM();dach();fahrt?.wetter(wett.regen,wett.nacht,wett.winter)});
 const uhr=new T.Clock();let zeit=0;
 function bild(dt){zeit+=dt;motor(dt);if(fahrt?.aktiv){fahrt.bild(dt);return}const dz=Math.min(1,rpm/7500);if(an){$('drehzahl').textContent=(Math.round(rpm/50)*50).toLocaleString('de-DE')+' U/min';$('balken').style.transform=`scaleX(${dz})`}
  if(ziel){cam.position.lerp(ziel,1-Math.exp(-dt*4.5));if(cam.position.distanceTo(ziel)<.02)ziel=null}
@@ -258,11 +258,11 @@ window.pruef={bild,hin,R,lenk,stand:()=>({rpm,phase,V,A})};
  const sp=new T.Group(),k=g.scene.clone();k.traverse(o=>{if(o.isMesh)o.renderOrder=o.material.transparent?-1:-2});sp.scale.y=-1;sp.add(k);S.add(sp);
  $('lade').hidden=true;window.fertig=1;
   // ---- Garage: drei Autos zur Wahl. Das gewählte fährt man auch allein auf der Strecke.
- const {holeAuto,setzeAuto,verdeck}=await import('./wagen.js');setzeAuto(0,g.scene);{const b=g.scene.getObjectByName('Schleife')?.clone();if(b){b.traverse(o=>o.renderOrder=-2);sp.add(b)}}let wahlAuto=0,gezeigt=g.scene;mitRobin=()=>wahlAuto==1;dach=()=>{verdeck(gezeigt,wett.regen);verdeck(sp,wett.regen)};const autoK=[...document.querySelectorAll('[data-auto]')],TITEL=[['Robins Auto','für Felix'],['Robins','Rennwagen'],['Claus’','Elektro-Flitzer'],['Yvis','Turbo-Cabrio'],['O.C.s','Retro-Roadster']],gesehen=new Set([0]);
+ const {holeAuto,setzeAuto,verdeck}=await import('./wagen.js');setzeAuto(0,g.scene);{const b=g.scene.getObjectByName('Schleife')?.clone();if(b){b.traverse(o=>o.renderOrder=-2);sp.add(b)}}let wahlAuto=0,gezeigt=g.scene;nurE=()=>wahlAuto;dach=()=>{verdeck(gezeigt,wett.regen);verdeck(sp,wett.regen)};const autoK=[...document.querySelectorAll('[data-auto]')],TITEL=[['Robins Auto','für Felix'],['Robins','Rennwagen'],['Claus’','Elektro-Flitzer'],['Yvis','Turbo-Cabrio'],['O.C.s','Retro-Roadster']],gesehen=new Set([0]);
  const zeige=async id=>{const m=await holeAuto(id);if(an)$('motor').onclick();wahlAuto=id;autoK.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.auto==id));
   if(!gesehen.has(id)){gesehen.add(id);const M=new Set();m.traverse(o=>o.isMesh&&M.add(o.material));for(const q of M)if(/LED|Ruecklicht/.test(q.name)){leucht.push([q,q.emissiveIntensity]);if(!hell)q.emissiveIntensity=.03}}
   auto.remove(gezeigt);gezeigt=m;dach();auto.add(m);sp.clear();const k=m.clone();k.traverse(o=>{if(o.isMesh)o.renderOrder=o.material.transparent?-1:-2});sp.add(k);
-  schein.forEach(s=>s.visible=hell&&!id);rauch.forEach(s=>s.visible=!id);sch.scale.setScalar([1,.95,.8,.8,.84][id]);$('titel').replaceChildren(TITEL[id][0],document.createElement('br'),TITEL[id][1]);$('z').hidden=!!id;$('motor').hidden=id==2;O.target.y=id?.6:.85};
+  schein.forEach(s=>s.visible=hell&&!id);rauch.forEach(s=>s.visible=!id);sch.scale.setScalar([1,.95,.8,.8,.84][id]);$('titel').replaceChildren(TITEL[id][0],document.createElement('br'),TITEL[id][1]);$('z').hidden=!!id;$('m-art').textContent=['V12, 5,0 Liter, 8 Gänge','V12, 5,0 Liter, 8 Gänge','Elektroantrieb mit Boost','Turbomotor mit Boost','V8, 8 Gänge'][id];O.target.y=id?.6:.85};
  autoK.forEach(b=>b.onclick=()=>zeige(+b.dataset.auto).catch(e=>console.error(e)));Promise.all([1,2,3,4].map(id=>holeAuto(id).then(()=>{autoK[id].disabled=false}))).catch(e=>console.error(e));window.pruef.zeige=zeige;
  const pb=[...document.querySelectorAll('.probe')],alleK=[...pb,$('zuzweit')];let ort='',baut=null;
  // Strecke laden, falls nötig. art: null = nur laden, sonst {manuell,zwei,netz}

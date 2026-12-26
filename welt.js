@@ -130,6 +130,6 @@ export function baueWelt(S,modern,R){
  const wf=wald(W,R,baeume,modern);let gf=null;
  // Grasbüschel zwischen Curb und Leitplanke
  if(modern){const A=[];for(let i=0;i<n;i+=8){const l=[];for(const s of[1,-1]){const ki=auslauf(s);for(let k=0;k<720;k++){const j=(i+zu()*8)|0,f=zu(),q=j%n,a=(s>0?S.wl:S.wr)[q]+(kurve(q)?1.35:.45),b=(s>0?S.rl:S.rr)[q]-.35,e=a+Math.pow(zu(),.8)*(b-a);if(b-a<.8||(ki(q)&&e>a+2.9&&e<b-1.0))continue;const p=S.punkt(q,f,s*e);l.push([p[0],S.at(S.h,q,f)-.05,-p[1]])}}A.push(l)}gf=bueschel(W,A)}
- buendel(W);const alt=W.userData.folge;W.userData.folge=p=>{alt(p);wf(p);gf?.(p)};const sp=W.userData.sparsam;W.userData.sparsam=()=>{sp();gf?.aus();gf=null};
+ W.userData.winter=a=>{wf.winter(a);gf?.winter(a)};buendel(W);const alt=W.userData.folge;W.userData.folge=p=>{alt(p);wf(p);gf?.(p)};const sp=W.userData.sparsam;W.userData.sparsam=()=>{sp();gf?.aus();gf=null};
  W.userData.hoehe=hoehe;
  return W}
