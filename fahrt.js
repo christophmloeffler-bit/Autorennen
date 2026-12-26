@@ -14,16 +14,19 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  const S=strecke(await(await fetch({monaco:'monaco.json',land:'land.json'}[ort]||'strecke.json')).json()),grobzeiger=matchMedia('(pointer:coarse)').matches,ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
  S.titel={monaco:'MONACO',land:'RANSTADT – MERKENFRITZ'}[ort]||'NÜRBURGRING';const I0=S.offen?S.start:S.n;const namen=S.namen||NAMEN,ab=new AbortController(),sig={signal:ab.signal};
  const [W,...modelle]=await Promise.all([ort=='land'?import('./land.js').then(m=>m.baueLand(S,!grobzeiger,R)):ort=='monaco'?import('./monaco.js').then(m=>m.baueMonaco(S,!grobzeiger,R)):baueWelt(S,!grobzeiger,R),holeAuto(0),holeAuto(1),holeAuto(2)]);W.environment=umgebung(R,W);W.environmentIntensity=.95;
+ // Enge Ortsdurchfahrt: Hier reicht der Platz nur für ein Auto. Die Bordsteine wirken dort wie eine Leitplanke.
+ const zonen=S.zonen||[];for(const z of zonen)if(z.schmal)for(let i=z.a-14;i<=z.b+4;i++){const f=Math.max(0,Math.min(1,(i-z.a+14)/12,(z.b+4-i)/4));S.rl[i]+=(2.15-S.rl[i])*f;S.rr[i]+=(2.15-S.rr[i])*f}
  const PP=[0,1,2].map(id=>{const w=montiere(modelle[id],schattenTex,...[[9,5],[8.2,4.7],[7.3,4.4]][id]);W.add(w.wagen);w.licht=lichter(w,id,rauchTex);return{id,D:AUTOS[id],w,Q:{cam:new T.PerspectiveCamera(55,1,.25,4200),cy:0,fov:55,neu:true,ruck:0},T:{},art:'ki',c:neuesAuto(S,0,0,id),ges:0,ziel:0,z:{seite:0,quer:0},hang:0,dmsg:0,roll:0,nick:0,gier:0,emit:0,emit2:0,fest:0,weg:0}});
  // Rauch, Staub
  const wolke=teilchen(W,!grobzeiger),spur=spuren(W,!grobzeiger),puff=wolke.puff,wet=wetter(W,R,S,!grobzeiger,PP);
- const KAM=['Verfolger','Cockpit','Motorhaube','Strecke'];let km=0;
+ const KAM=['Verfolger','Cockpit','Motorhaube','Strecke','Helikopter'];let km=0;const kbild=()=>document.querySelectorAll('[data-kam]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.kam==km);b.hidden=F.zwei&&b.dataset.kam=='3'}),kamera=i=>{if(F.zwei&&i==3)return;km=i;PP.forEach(P=>P.Q.neu=true);kbild();sage('Kamera: '+KAM[km],1.4)};
+ const schuel=new Set();try{for(const i of JSON.parse(localStorage.getItem('robin-fahrschule')||'[]'))if(PP[i])schuel.add(i)}catch(e){}
  // feld: alle Autos im Rennen, sicht: wer ein Bild bekommt, ego: das eigene Auto (geteilt: das erste)
  const F={aktiv:false};let feld=[],sicht=[],ego=PP[0],opt={},auto=true,rt=0,laeuft=false,start=0,vorher=0,weit=0,sauber=true,best=null,schluessel='',akk=0,msg=0,rz=0,platz=1;
  const RUNDEN=S.offen?1:S.eng?3:2,WEG=S.offen?S.zielI-S.start:RUNDEN*S.n,H=1/120,andere=P=>feld.filter(q=>q!==P).map(q=>q.c),dreh=d=>d<-S.n/2?d+S.n:d>S.n/2?d-S.n:d,fort=P=>P.ges+P.c.f;
  // ---- Bedienung: eine Eingabe je Auto, egal ob Taste oder Knopf
  const leer=()=>PP.forEach(P=>{for(const q in P.T)P.T[q]=false});
- const menu=a=>{$('f-menu').hidden=!a;F.pause=a&&!F.netz;$('m-t').textContent=F.netz?'Menü':'Pause';$('f-auto2').hidden=F.zwei;$('f-auto2').textContent=auto?'Selbst fahren':'Autopilot';leer();if(a)$('f-weiter').focus();else document.activeElement?.blur?.()};
+ const menu=a=>{$('f-menu').hidden=!a;F.pause=a&&!F.netz;$('m-t').textContent=F.netz?'Menü':'Pause';fbild();kbild();$('f-kwahl').hidden=true;leer();if(a)$('f-weiter').focus();else document.activeElement?.blur?.()};
  const druck=(P,q,a)=>{P.T[q]=a;if(a&&!F.zwei&&auto&&laeuft)selbst(true)};
  const PFEIL={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'g',ArrowDown:'b'},WASD={KeyA:'l',KeyD:'r',KeyW:'g',KeyS:'b'},SAETZE={wasd:{...WASD,Space:'x',ShiftLeft:'x'},ijkl:{KeyJ:'l',KeyL:'r',KeyI:'g',KeyK:'b',KeyU:'x'},pfeil:{...PFEIL,ShiftRight:'x',Enter:'x'}},
   SATZTEXT={wasd:['W A S D','Leertaste'],ijkl:['I J K L','U'],pfeil:['Pfeiltasten','Enter']};
@@ -32,16 +35,20 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  const taste=e=>{if(!F.zwei||F.netz){const q=PFEIL[e.code]||WASD[e.code]||(/^Shift|^Space$/.test(e.code)&&ego.D.boost?'x':e.code=='Space'&&!F.zwei?'b':null);return q&&[ego,q]}
   const n=saetze();for(let i=0;i<sicht.length;i++){const q=SAETZE[n[i]][e.code];if(q)return[sicht[i],q]}return null};
  addEventListener('keydown',e=>{if(!F.aktiv||e.metaKey||e.ctrlKey||e.altKey)return;if(e.key=='Escape'){e.preventDefault();menu($('f-menu').hidden);return}if(!$('f-menu').hidden)return;const z=taste(e),knopf=e.target.closest?.('#cockpit button');
-  if(z&&!(knopf&&(e.code=='Space'||e.code=='Enter'))){e.preventDefault();if(!e.repeat)druck(z[0],z[1],true)}else if((e.code=='Space'||e.code=='Enter')&&!knopf)e.preventDefault();else if(e.code=='KeyC'&&!e.repeat)$('f-kam').click()},sig);
+  if(z&&!(knopf&&(e.code=='Space'||e.code=='Enter'))){e.preventDefault();if(!e.repeat)druck(z[0],z[1],true)}else if((e.code=='Space'||e.code=='Enter')&&!knopf)e.preventDefault();else if(e.code=='KeyC'&&!e.repeat){const r=F.zwei?[0,4,1,2]:[0,4,1,2,3];kamera(r[(r.indexOf(km)+1)%r.length])}else if(/^Digit[1-5]$/.test(e.code)&&!e.repeat)kamera([0,4,1,2,3][e.code[5]-1])},sig);
  addEventListener('keyup',e=>{const z=F.aktiv&&taste(e);if(z)z[0].T[z[1]]=false},sig);addEventListener('blur',leer,sig);
  const knopf=(b,wer,q)=>{b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}druck(wer(),q,true);b.classList.add('an')};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{wer().T[q]=false;b.classList.remove('an')};b.oncontextmenu=e=>e.preventDefault()};
  document.querySelectorAll('[data-t]').forEach(b=>knopf(b,()=>ego,b.dataset.t));document.querySelectorAll('[data-d]').forEach(b=>knopf(b,()=>PP[+b.dataset.p],b.dataset.d));
  // Handy als Lenkrad: nur für das eigene Auto, nicht beim geteilten Bildschirm
  const dreht=()=>!!lenk?.an&&(!F.zwei||!!F.netz),lenkbild=()=>{const k=document.body.classList,a=F.aktiv&&dreht();k.toggle('kipp',a);k.toggle('vonselbst',a&&lenk.auto);lenk?.rennen(a)};
  if(lenk){lenk.fahrt=()=>{if(F.aktiv){leer();lenkbild()}};lenk.pedal($('p-gas'),q=>druck(ego,'g',q));lenk.pedal($('p-br'),q=>druck(ego,'b',q));knopf($('p-boost'),()=>ego,'x')}
- const selbst=a=>{auto=!a;if(!F.zwei)ego.art=a?'mensch':'ki';$('f-auto').textContent=auto?'Selbst fahren':'Autopilot';$('tasten').hidden=auto;document.body.classList.toggle('selbst',a);if(a&&!F.zwei&&F.aktiv&&dreht())sage(!lenk.quer()?'Halte das Handy quer':'Drehe das Handy zum Lenken',3);if(a&&!grobzeiger&&!F.zwei)sage('Pfeiltasten: lenken, Gas, Bremse'+(ego.D.boost?'. Leertaste: Boost':''),3)};
- $('f-auto').onclick=e=>{e.currentTarget.blur();selbst(auto)};$('f-auto2').onclick=()=>{menu(false);selbst(auto)};$('f-menue').onclick=()=>menu(true);$('f-weiter').onclick=()=>menu(false);
- $('f-kam').onclick=()=>{menu(false);km=(km+1)%(F.zwei?3:4);PP.forEach(P=>P.Q.neu=true);sage('Kamera: '+KAM[km],1.4)};
+ // Fahrmodus: Autopilot, Fahrschüler oder selbst. Fahrschüler wird je Auto gemerkt.
+ const fbild=()=>{const l=F.zwei?(F.netz?[ego]:sicht):[ego],z=$('f-fahr');z.replaceChildren(...l.map(P=>{const d=document.createElement('div');d.className='wahl3';if(l.length>1){const n=document.createElement('b');n.textContent=P.D.name;d.append(n)}
+  for(const[m,t]of[...(F.zwei?[]:[['auto','Autopilot']]),['schule','Fahrschüler'],['selbst','Selbst']]){const b=document.createElement('button');b.textContent=t;b.dataset.fahr=m;b.setAttribute('aria-pressed',m==(!F.zwei&&auto?'auto':schuel.has(P.id)?'schule':'selbst'));b.onclick=()=>modus(P,m);d.append(b)}return d}))};
+ const modus=(P,m)=>{if(m!='auto'){schuel[m=='schule'?'add':'delete'](P.id);try{localStorage.setItem('robin-fahrschule',JSON.stringify([...schuel]))}catch(e){}}
+  if(F.zwei){fbild();dsage(P,P.D.name+(m=='schule'?' fährt mit Fahrlehrer':' fährt ohne Hilfe'),2.5);return}menu(false);selbst(m!='auto')};
+ const selbst=a=>{auto=!a;document.body.classList.toggle('schule',a&&!F.zwei&&schuel.has(ego.id));if(!F.zwei)ego.art=a?'mensch':'ki';$('tasten').hidden=auto;document.body.classList.toggle('selbst',a);if(a&&!F.zwei&&F.aktiv&&dreht())sage(!lenk.quer()?'Halte das Handy quer':'Drehe das Handy zum Lenken',3);else if(a&&F.aktiv&&!F.zwei&&schuel.has(ego.id))sage('Fahrschüler: Ich bremse und lenke mit',3);else if(a&&!grobzeiger&&!F.zwei)sage('Pfeiltasten: lenken, Gas, Bremse'+(ego.D.boost?'. Leertaste: Boost':''),3)};
+ $('f-auto').onclick=e=>{e.currentTarget.blur();modus(ego,'selbst')};$('f-schul').onclick=e=>{e.currentTarget.blur();modus(ego,'schule')};document.querySelectorAll('[data-kam]').forEach(b=>b.onclick=()=>{const w=!$('f-menu').hidden;if(w)menu(false);$('f-kwahl').hidden=true;b.blur();kamera(+b.dataset.kam)});$('f-kknopf').onclick=e=>{e.currentTarget.blur();kbild();$('f-kwahl').hidden=!$('f-kwahl').hidden};$('f-menue').onclick=()=>menu(true);$('f-weiter').onclick=()=>menu(false);
  $('f-neu').onclick=$('f-rev').onclick=()=>{menu(false);if(F.netz){const w=F.netz.wartet();F.netz.revanche();dsage(ego,w.length?`Warte auf ${w.map(i=>NAME[i]).join(' und ')} …`:'Es ist niemand mehr da',4);return}F.start({...opt,manuell:F.zwei||!auto})};
  $('f-ja').onclick=()=>F.netz?.revanche();$('f-nein').onclick=()=>F.netz?.ablehnen();$('f-ende').onclick=()=>{menu(false);F.ende()};
  const sage=(t,d=2)=>{$('f-msg').textContent=t;$('f-msg').classList.add('da');msg=d},dsage=(P,t,d=2)=>{const e=$('d-msg'+P.id);e.textContent=t;e.classList.add('da');P.dmsg=d},alleSagen=(t,d)=>F.zwei?sicht.forEach(P=>dsage(P,t,d)):sage(t,d);
@@ -59,9 +66,9 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
    return{g,setze(v,x,t){const c=P.c,u=Math.abs(c.v),f=(70+u*15)*(c.boAn?1.14:1);for(const[o,k]of O)o.frequency.setTargetAtTime(f*k,t,.04);tp.frequency.setTargetAtTime(900+u*55+(c.last?1500:0)+(c.boAn?2500:0),t,.06);g.gain.setTargetAtTime(v*(.10+Math.min(1,u/40)*.28+(c.last?.25:0)+(c.boAn?.25:0)),t,.05);pan(x,t)}}})};
  const setz=(g,v)=>K&&g&&g.gain.setTargetAtTime(v,motor.ton().A.currentTime,.05),still=()=>{if(K){for(const g of[K.q,K.w,K.r,K.n])setz(g,0);K.st.forEach(s=>setz(s.g,0))}};
  // ---- Start und Ende. opt: {modus:'solo'|'duell'|'netz', ego, ids, manuell, netz}
- F.start=o=>{opt=o;F.netz=o.netz||null;F.zwei=o.modus!='solo';ego=PP[o.ego??o.ids[0]];const ids=F.zwei?[...o.ids].sort():[ego.id,...[1,0,2].filter(i=>i!=ego.id)];feld=ids.map(i=>PP[i]);sicht=o.modus=='duell'?feld.slice():[ego];if(o.modus=='duell')ego=feld[0];if(F.zwei&&km>2)km=0;
+ F.start=o=>{opt=o;F.netz=o.netz||null;F.zwei=o.modus!='solo';ego=PP[o.ego??o.ids[0]];const ids=F.zwei?[...o.ids].sort():[ego.id,...[1,0,2].filter(i=>i!=ego.id)];feld=ids.map(i=>PP[i]);sicht=o.modus=='duell'?feld.slice():[ego];if(o.modus=='duell')ego=feld[0];if(F.zwei&&km==3)km=0;kbild();$('f-kwahl').hidden=true;$('f-lim').hidden=true;
   PP.forEach(P=>{P.w.wagen.visible=feld.includes(P);P.art=F.netz?(P===ego?'mensch':'fern'):F.zwei?'mensch':'ki'});
-  feld.forEach((P,k)=>{const i=I0-(F.zwei?5:[7,5,3][k]),e=F.zwei?(feld.length==3?[3.7,0,-3.7]:[2.6,-2.6])[k]:[2.6,-2.6,2.6][k];P.c=neuesAuto(S,i,e,P.id);P.c.psi=S.psi[i];Object.assign(P,{ges:i-I0,ziel:0,z:{seite:0,quer:e-S.e[i]},hang:0,fest:0,weg:0,emit:0,emit2:0});P.Q.neu=true;$('d-msg'+P.id).classList.remove('da')});
+  feld.forEach((P,k)=>{const i=I0-(F.zwei?5:[7,5,3][k]),e=F.zwei?(feld.length==3?[3.7,0,-3.7]:[2.6,-2.6])[k]:[2.6,-2.6,2.6][k];P.c=neuesAuto(S,i,e,P.id);P.c.psi=S.psi[i];Object.assign(P,{ges:i-I0,ziel:0,z:{seite:0,quer:e-S.e[i]},hang:0,fest:0,weg:0,emit:0,emit2:0,blitz:null,zwarn:-1});P.Q.neu=true;$('d-msg'+P.id).classList.remove('da')});
   const k=document.body.classList;k.toggle('duell',F.zwei);k.toggle('netz',!!F.netz);k.toggle('drei',sicht.length==3);k.toggle('hatboost',!!ego.D.boost);[0,1,2].forEach(i=>{$('d-'+i).hidden=!sicht.includes(PP[i])});
   menu(false);$('f-rev').hidden=$('f-frage').hidden=true;R.setScissorTest(false);R.setViewport(0,0,innerWidth,innerHeight);
   schluessel=(ort=='nuerburgring'?'robin-bestzeit':'robin-bestzeit-'+ort)+(ego.id?'-'+ego.id:'');best=null;try{best=+localStorage.getItem(schluessel)||null}catch(e){}
@@ -77,9 +84,11 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  const blickt=(P,cw,dt)=>{const c=P.c,Q=P.Q,{wagen,bau}=P.w,B_=BLICK[P.id],cam=Q.cam,hv=S.at(S.h,c.i,c.f),st=(S.at(S.h,c.i+1,0)-S.at(S.h,c.i,0))/S.ds;cam.aspect=cw;
   const vv=Math.abs(c.v);let zf=55;const sch=ruhig?0:Q.ruck*.35+(vv/70)**2*.018;
   if(km==0){if(Q.neu)Q.cy=c.psi;let d=c.psi-Q.cy;d=Math.atan2(Math.sin(d),Math.cos(d));Q.cy+=d*(1-Math.exp(-dt*4.6));const ab=B_.ab+vv*.022+(cw<.8?2.4:0);A.set(c.x-Math.cos(Q.cy)*ab,hv+B_.h-st*ab*.8,-(c.y-Math.sin(Q.cy)*ab));if(S.eng){const q={x:A.x,y:-A.z,i:c.i,f:0,e:0};finde(S,q,6);const L=S.at(S.rl,q.i,q.f)-.55,Rr=S.at(S.rr,q.i,q.f)-.55,u=q.e>L?q.e-L:q.e<-Rr?q.e+Rr:0;A.x+=Math.sin(q.tp)*u;A.z+=Math.cos(q.tp)*u;A.y=Math.max(A.y,S.at(S.h,q.i,q.f)+1.5)}cam.position.copy(A);B.set(c.x+Math.cos(Q.cy)*7,hv+1.0+st*7,-(c.y+Math.sin(Q.cy)*7));cam.up.set(0,1,0);cam.lookAt(B);zf=52+vv*.26+(cw<.8?12:0)}
+  // Helikopter: hoch hinter dem Auto, zieht weich nach und schwebt leicht
+  else if(km==4){if(Q.neu)Q.cy=c.psi;Q.cy+=Math.atan2(Math.sin(c.psi-Q.cy),Math.cos(c.psi-Q.cy))*(1-Math.exp(-dt*1.5));const tu=imTunnel(c),H_=tu?3.4:(S.eng?40:30)+vv*.10,ab=tu?8:S.eng?13:21,u=ruhig?0:F.t0;Q.hz=Q.neu?H_:Q.hz+(H_-Q.hz)*Math.min(1,dt*(tu?9:1.2));Q.ha=Q.neu?ab:Q.ha+(ab-Q.ha)*Math.min(1,dt*(tu?9:1.2));cam.position.set(c.x-Math.cos(Q.cy)*Q.ha+Math.sin(u*.5)*.7,hv+Q.hz+Math.sin(u*.8)*.4,-(c.y-Math.sin(Q.cy)*Q.ha)+Math.cos(u*.43)*.7);const vo=vv*.10-1;B.set(c.x+Math.cos(Q.cy)*vo,hv+st*vo,-(c.y+Math.sin(Q.cy)*vo));cam.up.set(0,1,0);cam.lookAt(B);zf=46+vv*.10+(cw<.8?12:0)}
   else if(km<3){bau.updateMatrixWorld(true);const o=bau.matrixWorld;const k_=km==1?B_.cockpit:B_.haube;A.set(k_[0],k_[1],k_[2]).applyMatrix4(o);B.set(-13,k_[3],k_[2]).applyMatrix4(o);cam.position.copy(A);cam.up.set(0,1,0).applyQuaternion(wagen.quaternion);cam.lookAt(B);zf=(km==1?66:62)+vv*.16+(cw<.8?16:0)}
   else{let b=tv[0],bd=1e9;const q=c.i+12;for(const t of tv){let d=Math.abs(t[3]-q);d=Math.min(d,S.n-d);if(d<bd){bd=d;b=t}}cam.position.set(b[0],b[1],b[2]);cam.up.set(0,1,0);B.set(c.x,hv+.9,-c.y);cam.lookAt(B);zf=Math.max(7,Math.min(56,2*Math.atan((cw<.8?9.5:6)/cam.position.distanceTo(B))*57.3))}
-  if(sch){cam.position.x+=(Math.random()-.5)*sch;cam.position.y+=(Math.random()-.5)*sch}
+  if(sch&&km!=4){cam.position.x+=(Math.random()-.5)*sch;cam.position.y+=(Math.random()-.5)*sch}
   Q.fov=Q.neu||km==3?zf:Q.fov+(zf-Q.fov)*Math.min(1,dt*4);cam.fov=Q.fov+(Q.schub=(Q.schub||0)+((c.boAn&&!ruhig?7:0)-(Q.schub||0))*Math.min(1,dt*5));cam.updateProjectionMatrix();Q.neu=false;};
  // Fährt ein anderer genau in die Verfolgerkamera, wird er in dieser Sicht ausgeblendet
  const verdeckt=(P,an)=>{for(const q of feld)q.w.wagen.visible=an||q===P||!(km==0&&Math.hypot(q.w.wagen.position.x-P.Q.cam.position.x,q.w.wagen.position.z-P.Q.cam.position.z)<4.7)};
@@ -87,8 +96,27 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  // ---- Wer lenkt?
  const mensch=P=>{const o=P.T,C=P.c,dr=P===ego&&dreht(),br=+o.b||0,gas=o.x?1:+o.g||(dr&&lenk.auto&&!br?1:0);if(P.ziel){P.z.dt=H;return autopilot(S,C,{tempo:.75,kraft:.6,...zweikampf(S,C,naechster(S,C,andere(P)),P.z)})}
   if(F.zwei){P.hang=(gas||br)&&Math.abs(C.v)<1?P.hang+H:0;if(Math.cos(C.psi-C.tp)<-.3&&C.v>4&&P.dmsg<=0)dsage(P,'Andersrum!',1);if(P.hang>2.5){const bo=C.bo;Object.assign(C,neuesAuto(S,C.i,undefined,P.id),{bo});P.hang=0;dsage(P,'Weiter geht’s',1.2)}}
-  return{st:(o.l?1:0)-(o.r?1:0)||(dr?lenk.st():0),gas,br,boost:!!o.x,hilfe:true}};
- const lenke=P=>{if(P.art=='mensch')return mensch(P);P.z.dt=H;const g=naechster(S,P.c,andere(P));if(P.ziel)return autopilot(S,P.c,{tempo:.75,kraft:.6,...zweikampf(S,P.c,g,P.z)});return autopilot(S,P.c,{...(P===ego?P.rg:P.rg2),...(g?zweikampf(S,P.c,g,P.z):{})})};
+  const inp={st:(o.l?1:0)-(o.r?1:0)||(dr?lenk.st():0),gas,br,boost:!!o.x,hilfe:true};return schuel.has(P.id)?lehrer(P,inp):inp};
+ // Fahrlehrer: bremst vor Kurven auf ein sicheres Tempo und lenkt mit, je näher am Rand, desto kräftiger
+ const lehrer=(P,inp)=>{const c=P.c;if(c.v<-.2)return inp;const L=S.at(S.wl,c.i,c.f)-P.D.breite/2,Rr=S.at(S.wr,c.i,c.f)-P.D.breite/2,w=w360(c.psi-c.tp),v=Math.abs(c.v),g=naechster(S,c,andere(P)),ap=autopilot(S,c,{tempo:.86}),
+   q=c.e+v*Math.sin(w)*.55,u=Math.max(q/Math.max(.4,L),-q/Math.max(.4,Rr)),t=Math.max(0,Math.min(1,(u-.35)/.5)),hart=Math.max(t*t*(3-2*t),Math.min(1,Math.abs(w)/.5),inp.st?.25:.45);
+  // zur Straßenmitte zurück statt nur auf die Ideallinie, wenn es knapp wird
+  const mitte=Math.max(-1,Math.min(1,ap.st-(u>.8?Math.sign(q)*Math.min(.5,(u-.8)*1.5):0))),f={...inp,st:inp.st*(1-hart)+mitte*hart};
+  if(ap.br>0){f.br=Math.max(f.br,Math.min(1,ap.br*1.5));f.gas=0;f.boost=false}else{f.gas=Math.min(f.gas,ap.gas<1?ap.gas:1);if(ap.gas<1)f.boost=false}
+  if(u>1&&v>12){f.gas=0;f.br=Math.max(f.br,.5)}return f};
+ // Blitzer: Computerautos bremsen rechtzeitig, wer geblitzt wurde, darf bis zum Ortsende nur noch das Erlaubte fahren
+ const zone=c=>zonen.find(z=>c.i>=z.a-50&&c.i<z.b),vorsicht=c=>{const z=zone(c);if(!z||c.i>=z.cam+1)return 99;return Math.sqrt((z.lim/3.6-.4)**2+2*5*Math.max(0,(z.cam-c.i-c.f-1)*S.ds))};
+ const strafe=(P,inp)=>{if(!P.blitz)return inp;const d=P.blitz.lim/3.6-.1-P.c.v;return{...inp,boost:false,gas:Math.min(inp.gas,Math.max(0,Math.min(1,d*1.5+.12))),br:d<-.25?Math.max(inp.br,Math.min(.75,-d*.5)):inp.br}};
+ const rot=$('f-blitz');let blitzaus=0;
+ const blitzen=(P,z,v)=>{const k=zonen.indexOf(z),l=W.userData.blitzer?.[k];l?.(true);blitzaus=.22;if(sicht.includes(P)){const el=F.zwei?$('d-'+P.id):rot;el.classList.remove('blitz');void el.offsetWidth;el.classList.add('blitz');const n=motor.ton().A;if(n&&K){const o=n.createOscillator(),g=n.createGain();o.type='square';o.frequency.setValueAtTime(2400,n.currentTime);o.frequency.exponentialRampToValueAtTime(300,n.currentTime+.09);g.gain.setValueAtTime(.16,n.currentTime);g.gain.exponentialRampToValueAtTime(.001,n.currentTime+.12);o.connect(g);g.connect(motor.ton().V.druck);o.start();o.stop(n.currentTime+.14)}
+   const t=`Geblitzt! ${Math.round(v*3.6)} statt ${z.lim}. Bis ${z.lim==30?'zum Ende der 30er-Zone':'zum Ortsende'} nur noch ${z.lim} km/h`;F.zwei?dsage(P,t,4):sage(t,4)}else alleSagen(P.D.name+' wurde geblitzt',2)};
+ // vi: Streckenpunkt vor dem Rechenschritt
+ const kontrolle=(P,vi,fern)=>{if(!zonen.length)return;const c=P.c;if(P.blitz&&(c.i>=P.blitz.b||c.i<P.blitz.a))P.blitz=null;if(c.i<=vi||c.i-vi>12)return;for(const z of zonen)if(vi<z.cam&&c.i>=z.cam&&c.v*3.6>z.lim+3&&!P.blitz&&!P.ziel){if(!fern)P.blitz=z;blitzen(P,z,c.v)}};
+ // In der Engstelle passt nur ein Auto durch: Wer hinten liegt, reiht sich ein
+ const reissverschluss=()=>{for(const z of zonen)if(z.schmal)for(const P of feld)if(P.art!='fern'&&P.c.i>=z.a-16&&P.c.i<z.b)for(const q of feld)if(q!==P){const d=(fort(q)-fort(P))*S.ds;if((d>0||d==0&&q.id<P.id)&&d<(P.D.laenge+q.D.laenge)/2+.4&&P.c.v>2)P.c.v=Math.min(P.c.v,Math.max(2,P.c.v-14*H,Math.min(P.c.v,q.c.v-1.5)))}};
+ const lenke=P=>P.art=='mensch'?mensch(P):lenkeKI(P);
+ const mitV=(P,o)=>zonen.length?{...o,vmax:Math.min(o.vmax??99,vorsicht(P.c))}:o;
+ const lenkeKI=P=>{P.z.dt=H;const g=naechster(S,P.c,andere(P));if(P.ziel)return autopilot(S,P.c,{tempo:.75,kraft:.6,...zweikampf(S,P.c,g,P.z)});return autopilot(S,P.c,mitV(P,{...(P===ego?P.rg:P.rg2),...(g?zweikampf(S,P.c,g,P.z):{})}))};
  const rest=P=>P.ziel?'im Ziel':`noch ${(Math.max(0,WEG-fort(P))*S.ds/1000).toFixed(1).replace('.',',')} km`;
  const zielmeldung=()=>{const f=feld.filter(P=>P.ziel).sort((a,b)=>a.ziel-b.ziel);f.forEach((P,k)=>{if(!sicht.includes(P))return;dsage(P,k?`Platz ${k+1}, ${(P.ziel-f[0].ziel).toFixed(1).replace('.',',')} s zurück`:P.D.name+' gewinnt! '+zeit(P.ziel),9)});if(F.netz&&!ego.ziel&&f.length)dsage(ego,f[f.length-1].D.name+' ist im Ziel',3);if(f.length==feld.length)setTimeout(()=>{if(F.aktiv&&feld.every(P=>P.ziel))$('f-rev').hidden=false},1500)};
  // ---- Mehrere Geräte: eigenes Auto rechnen, die anderen aus dem Netz vorausberechnen
@@ -99,22 +127,23 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   if(!laeuft){if(P.id==feld[0].id&&t0<0){const d=t0+q-F.t0;if(Math.abs(d)<3)F.t0=Math.min(-.001,F.t0+d*Math.min(1,dt*4))}return}
   if(t0<0)return;const om=Math.abs(v)>3?alat/v:0,mi=psi+om*q/2,X_=x+Math.cos(mi)*v*q,Y_=y+Math.sin(mi)*v*q;
   er.x+=Math.cos(er.psi)*er.v*dt;er.y+=Math.sin(er.psi)*er.v*dt;const fehl=Math.hypot(X_-er.x,Y_-er.y),k=fehl>14?1:1-Math.exp(-dt*9);er.x+=(X_-er.x)*k;er.y+=(Y_-er.y)*k;er.psi=w360(er.psi+om*dt);er.psi=w360(er.psi+w360(psi+om*q-er.psi)*k);
-  Object.assign(er,{v,alat,along,schlupf:schl,gras:!!gras,last,rpm,gang:Math.max(0,Math.min(7,gang|0)),bo,boAn:!!boAn});finde(S,er,fehl>14?S.n>>1:8);P.ges=g+v*q/S.ds;if(zl>0&&!P.ziel){P.ziel=zl;zielmeldung()}};
+  Object.assign(er,{v,alat,along,schlupf:schl,gras:!!gras,last,rpm,gang:Math.max(0,Math.min(7,gang|0)),bo,boAn:!!boAn});const vi=er.i;finde(S,er,fehl>14?S.n>>1:8);kontrolle(P,vi,true);P.ges=g+v*q/S.ds;if(zl>0&&!P.ziel){P.ziel=zl;zielmeldung()}};
  const netzsenden=()=>{const C=ego.c;F.netz.sende([F.t0,C.x,C.y,C.psi,C.v,C.alat,C.along,ego.ges,C.schlupf,C.gras?1:0,C.last,C.rpm,ego.ziel,C.gang,C.bo,C.boAn?1:0])};
  // ---- Ein fester Rechenschritt für alle Autos
  const takt=()=>{const eigen=feld.filter(P=>P.art!='fern');
   if(!laeuft){for(const P of feld){if(P.art!='fern')schritt(S,P.c,{st:0,gas:0,br:1},H);P.c.v=0}return}
   rt+=H;rz+=H;if(!F.zwei){const g=feld.slice(1);let mit={};g.forEach((P,k)=>{const r=regie(S,(P.ges-ego.ges)*S.ds,rz,auto,k);P.rg2=r.g;if(r.c.tempo&&r.c.tempo<(mit.tempo??2))mit=r.c});ego.rg=mit}
-  for(const P of eigen){const vi=P.c.i,inp=lenke(P);schritt(S,P.c,inp,H);P.ges+=dreh(P.c.i-vi)}
+  for(const P of eigen){const vi=P.c.i,inp=lenke(P);schritt(S,P.c,P.blitz?strafe(P,inp):inp,H);P.ges+=dreh(P.c.i-vi);kontrolle(P,vi)}
+  if(zonen.length)reissverschluss();
   if(F.netz){for(const q of feld)if(q!==ego){const s=beruehrung(S,ego.c,{...q.c});if(s>.8)ego.c.stoss=Math.max(ego.c.stoss,s*1.2)}}
   else for(let i=0;i<feld.length;i++)for(let j=i+1;j<feld.length;j++){const a=feld[i].c,b=feld[j].c,s=beruehrung(S,a,b);if(s>.8){a.stoss=Math.max(a.stoss,s*1.2);b.stoss=Math.max(b.stoss,s*1.2)}}
   // Hängt ein Computerauto fest, kommt es zurück auf die Ideallinie
   for(const P of eigen)if(P.art=='ki'&&!P.ziel){P.fest=Math.abs(P.c.v)<1?P.fest+H:0;if(P.fest>4&&andere(P).every(o=>Math.hypot(o.x-P.c.x,o.y-P.c.y)>12)){Object.assign(P.c,neuesAuto(S,P.c.i,undefined,P.id));P.z.quer=0;P.fest=0}}
   if(F.zwei){for(const P of eigen)if(!P.ziel&&P.ges>=WEG){P.ziel=rt;zielmeldung()}return}
   // Von Ort zu Ort: Zeit bis zum Ziel statt Runden
-  if(S.offen){if(auto)sauber=false;for(const P of eigen)if(!P.ziel&&P.ges>=WEG){P.ziel=rt;if(P===ego){const p=feld.filter(q=>q.ziel).length,neuB=sauber&&(!best||rt<best);if(neuB){best=rt;try{localStorage.setItem(schluessel,best)}catch(e){}}sage(`Ziel erreicht: ${zeit(rt)}, Platz ${p}`+(neuB?'. Neue Bestzeit!':p==1?'!':''),12);$('f-best').textContent=best?'Bestzeit '+zeit(best):'';const x=opt;setTimeout(()=>{if(F.aktiv&&opt===x&&ego.ziel)$('f-rev').hidden=false},2500)}}return}
+  if(S.offen){if(auto||schuel.has(ego.id))sauber=false;for(const P of eigen)if(!P.ziel&&P.ges>=WEG){P.ziel=rt;if(P===ego){const p=feld.filter(q=>q.ziel).length,neuB=sauber&&(!best||rt<best);if(neuB){best=rt;try{localStorage.setItem(schluessel,best)}catch(e){}}sage(`Ziel erreicht: ${zeit(rt)}, Platz ${p}`+(neuB?'. Neue Bestzeit!':p==1?'!':''),12);$('f-best').textContent=best?'Bestzeit '+zeit(best):'';const x=opt;setTimeout(()=>{if(F.aktiv&&opt===x&&ego.ziel)$('f-rev').hidden=false},2500)}}return}
   // Rundenzeit allein
-  const c=ego.c;weit+=dreh(c.i-vorher);const ueber=vorher>S.n-60&&c.i<60;if(auto)sauber=false;
+  const c=ego.c;weit+=dreh(c.i-vorher);const ueber=vorher>S.n-60&&c.i<60;if(auto||schuel.has(ego.id))sauber=false;
   if(ueber&&weit>S.n*.9){const neuB=sauber&&(!best||rt<best);if(neuB){best=rt;try{localStorage.setItem(schluessel,best)}catch(e){}}sage((neuB?'Neue Bestzeit: ':'Runde geschafft: ')+zeit(rt)+`, Platz ${platz}`+(platz==1?'!':''),6);$('f-best').textContent=(best?'Bestzeit '+zeit(best):'Letzte Runde '+zeit(rt));rt=0;weit=0;sauber=!auto}else if(ueber&&weit<20){rt=start==1?rt:0;start=2}vorher=c.i};
  // ---- Autos hinstellen
  const stelle=(P,dt)=>{const c=P.c,{wagen,bau,raeder}=P.w,D=P.D,h=S.at(S.h,c.i,c.f),st=(S.at(S.h,c.i+1,0)-S.at(S.h,c.i,0))/S.ds,un=c.gras?Math.min(1,Math.abs(c.v)/12):0,wk=P.id?.62:1;
@@ -134,10 +163,14 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  F.bild=(dt,render=true)=>{
   const cw=innerWidth/innerHeight;if(F.pause)dt=0;F.t0+=dt;
   if(F.netz){for(const P of feld)if(P.art=='fern')fern(P,dt);const w=F.netz.wunsch();$('f-frage').hidden=w<0;if(w>=0)$('f-fragetext').textContent=NAME[w]+' möchte neu starten';const n=F.netz.abgelehnt();if(n>=0)dsage(ego,NAME[n]+' fährt lieber weiter',3)}
-  if(!laeuft){const q=F.t0+3;W.userData.ampel(q<0?0:q>=3?0:Math.min(5,1+(q/.55|0)));if(F.t0>=0){laeuft=true;start=1;sauber=!auto;alleSagen('Los!',1.2)}}
+  if(!laeuft){const q=F.t0+3;W.userData.ampel(q<0?0:q>=3?0:Math.min(5,1+(q/.55|0)));if(F.t0>=0){laeuft=true;start=1;sauber=!auto&&!schuel.has(ego.id);alleSagen('Los!',1.2)}}
   akk=Math.min(akk+dt,F.netz?.3:.1);while(akk>=H){akk-=H;takt()}
   if(F.netz)netzsenden();for(const P of feld)stelle(P,dt);
   if(dt&&laeuft&&ego.art=='mensch'&&!ego.ziel&&dreht())lenk.rand(ego.c,S.at(S.wl,ego.c.i,ego.c.f),S.at(S.wr,ego.c.i,ego.c.f),dt);
+  if(blitzaus>0&&(blitzaus-=dt||1/60)<=0)W.userData.blitzer?.forEach(f=>f(false));
+  // Tempolimit anzeigen und rechtzeitig warnen
+  for(const P of sicht){const z=zone(P.c),k=z?zonen.indexOf(z):-1,nah_=z&&P.c.i<z.cam;if(!F.zwei){const e=$('f-lim');e.hidden=!z||P.c.i<z.a-(z.lim==30?40:20);if(z){e.textContent=z.lim;e.classList.toggle('zu',!P.blitz&&nah_&&P.c.v*3.6>z.lim+3);e.classList.toggle('strafe',!!P.blitz)}}
+   if(k!=P.zwarn){P.zwarn=k;if(z&&nah_&&P.art=='mensch'&&laeuft&&!P.ziel){const t=z.lim==30?'Gleich 30er-Zone, enge Durchfahrt, Blitzer!':`Achtung, Blitzer in ${z.nm}: ${z.lim}`;F.zwei?dsage(P,t,4):sage(t,4)}}}
   wet.schritt(dt);wolke.schritt(dt);blattzeit(F.t0);
   for(const P of feld){if(sicht.includes(P)&&P.c.stoss>1.5){P.Q.ruck=Math.min(1,P.c.stoss/14);motor.rums(Math.min(1.2,.3+P.c.stoss/18))}P.c.stoss=0;P.Q.ruck*=Math.exp(-dt*6)}
   // Klang
@@ -158,8 +191,8 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   sicht.forEach((P,i)=>{blickt(P,b/k,dt);if(!render)return;licht(P);verdeckt(P);if(n>1){const x=hoch?0:i*b,y=hoch?h-(i+1)*k:0;W.environmentIntensity=imTunnel(P.c)?.28:.95;R.setScissorTest(true);R.setViewport(x,y,b,k);R.setScissor(x,y,b,k)}R.render(W,P.Q.cam)});W.environmentIntensity=en;verdeckt(ego,true)};
  F.wetter=(r,n)=>{wet.setze(r,n);wolke.hell(wet.helligkeit)};F.wetter(wz?.regen,wz?.nacht);
  F.sparsam=()=>W.userData.sparsam?.();
- F.pruef={S,W,PP,cam:PP[0].Q.cam,ich:()=>ego,feld:()=>feld,ges:o=>feld.forEach(P=>P.ges=o(P)),stand:()=>({rt,t0:F.t0,laeuft,auto,ges:feld.map(P=>[P.D.name,+P.ges.toFixed(1),+P.ziel.toFixed(2),+P.c.bo.toFixed(2)])}),kamera:i=>{km=i;PP.forEach(P=>P.Q.neu=true)},
-  setz:i=>{feld.forEach((P,k)=>{const j=(i+[0,4,-3][k]+S.n)%S.n;P.c=neuesAuto(S,j,undefined,P.id);P.c.v=Math.min(P.D.vmax,S.v[j]);P.ges=j;P.z.quer=0;P.Q.neu=true;if(!P.D.elektro)while(P.c.gang<7&&P.c.v>GANG[P.c.gang])P.c.gang++});laeuft=true;start=2;F.t0=1;vorher=i;weit=100}};
+ F.pruef={S,W,PP,cam:PP[0].Q.cam,ich:()=>ego,feld:()=>feld,ges:o=>feld.forEach(P=>P.ges=o(P)),stand:()=>({rt,t0:F.t0,laeuft,auto,ges:feld.map(P=>[P.D.name,+P.ges.toFixed(1),+P.ziel.toFixed(2),+P.c.bo.toFixed(2)])}),kamera:i=>{km=i;PP.forEach(P=>P.Q.neu=true)},modus:(id,m)=>modus(PP[id],m),
+  setz:i=>{feld.forEach((P,k)=>{const j=(i+[0,4,-3][k]+S.n)%S.n;P.c=neuesAuto(S,j,undefined,P.id);P.c.v=Math.min(P.D.vmax,S.v[j]);P.ges=j;P.z.quer=0;P.blitz=null;P.Q.neu=true;if(!P.D.elektro)while(P.c.gang<7&&P.c.v>GANG[P.c.gang])P.c.gang++});laeuft=true;start=2;F.t0=1;vorher=i;weit=100}};
  // Beim Streckenwechsel Speicher freigeben (die Autos selbst bleiben)
  F.weg=()=>{if(F.aktiv)F.ende();if(lenk)lenk.fahrt=null;ab.abort();wet.weg();quellen.forEach(q=>q.stop());hall?.disconnect();PP.forEach(P=>W.remove(P.w.wagen));W.environment?.dispose();W.userData.frei.forEach(f=>f());W.traverse(o=>{o.geometry?.dispose();for(const m of[o.material].flat())if(m&&m.map!=rauchTex){m.map?.dispose();m.normalMap?.dispose();m.roughnessMap?.dispose();m.dispose()}o.isInstancedMesh&&o.dispose()})};
  // Grafikprogramme vorab übersetzen, damit das Rennen ohne Ruckeln beginnt

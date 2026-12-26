@@ -39,7 +39,7 @@ export function lenkung(){
  // Android: Vollbild im Querformat festhalten, damit das Bild beim Lenken nicht umspringt. Wo das nicht geht, bleibt alles wie es ist.
  let versuche=0;const quer=async()=>{const d=document.documentElement;if(!screen.orientation?.lock||!d.requestFullscreen||!document.fullscreenEnabled||/iP(hone|ad|od)/.test(navigator.userAgent))return;try{if(!document.fullscreenElement){await d.requestFullscreen({navigationUI:'hide'});vollbild=true}await screen.orientation.lock('landscape')}catch(e){}};
  const wachbleiben=async a=>{try{if(a&&!wach&&navigator.wakeLock){wach=await navigator.wakeLock.request('screen');wach.onrelease=()=>{wach=null}}else if(!a){await wach?.release();wach=null}}catch(e){}};
- addEventListener('click',e=>{if(!L.an)return;if(e.target.closest?.('button:not(#k-tast)'))starte();if(e.target.closest?.('.probe,#w-los,#f-auto,#f-auto2,#f-weiter'))quer()},true);
+ addEventListener('click',e=>{if(!L.an)return;if(e.target.closest?.('button:not(#k-tast)'))starte();if(e.target.closest?.('.probe,#w-los,#f-auto,#f-schul,[data-fahr],#f-weiter'))quer()},true);
  const hoch=()=>innerHeight>innerWidth;
  const rad=()=>{$('k-rad').style.transform=`rotate(${(-(L.winkel-L.null)).toFixed(1)}deg)`};
  const zeige=t=>{$('k-tast').setAttribute('aria-pressed',!L.an);$('k-dreh').setAttribute('aria-pressed',L.an);$('k-mehr').hidden=!L.an;$('k-daumen').setAttribute('aria-pressed',!L.auto);$('k-auto').setAttribute('aria-pressed',L.auto);$('k-emp').value=64-L.voll;rad();
