@@ -2,7 +2,7 @@
 // Jeder Teilnehmer P hat ein Auto (id 0 Felix, 1 Robin, 2 Claus, 3 Yvi, 4 O.C.) und eine Art: ich, mensch, ki oder fern.
 import * as T from 'three';
 import {strecke,gegenrichtung,neuesAuto,autopilot,schritt,finde,zweikampf,naechster,beruehrung,regie,GANG,AUTOS} from './physik.js';
-import {montiere,holeAuto,verdeck} from './wagen.js';
+import {montiere,holeAuto,verdeck,fernstufe} from './wagen.js';
 import {baueWelt} from './welt.js';
 import {wetter} from './wetter.js';
 import {eigenerTon} from './ton.js';
@@ -20,7 +20,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  // Fahrtrichtung: hin (Ranstadt – Merkenfritz) oder zurück. Die Welt bleibt stehen, nur die Streckendaten wechseln.
  const richtung=zurueck=>{S=zurueck&&S1?S1:S0;I0=S.offen?S.start:S.n;namen=S.namen||NAMEN;zonen=S.zonen||[];WEG=S.offen?S.zielI-S.start:(S.eng?3:2)*S.n;
   tv=[];for(let i=S.eng?6:20;i<S.n;i+=S.eng?21:58){const drin=S.tunnel&&i>=S.tunnel[0]-1&&i<=S.tunnel[1];let m=0;for(let q=-8;q<30;q++){const k=S.k[(i+q+S.n)%S.n];m+=k}const s=m>0?-1:1,e=s*((s>0?S.rl:S.rr)[i]+(drin?-1:S.eng?.7:3.2)),p=S.punkt(i,0,e);tv.push([p[0],S.h[i]+(S.eng&&!drin?5.4:4.6),-p[1],i])}};richtung(false);
- const PP=[0,1,2,3,4].map(id=>{const w=montiere(modelle[id],schattenTex,...[[9,5],[8.2,4.7],[7.3,4.4],[7.2,4.4],[7.6,4.4]][id]);W.add(w.wagen);w.licht=lichter(w,id,rauchTex);return{id,D:AUTOS[id],w,Q:{cam:new T.PerspectiveCamera(55,1,.25,4200),cy:0,fov:55,neu:true,ruck:0},T:{},art:'ki',c:neuesAuto(S,0,0,id),ges:0,ziel:0,z:{seite:0,quer:0},hang:0,dmsg:0,roll:0,nick:0,gier:0,emit:0,emit2:0,fest:0,weg:0}});
+ const PP=[0,1,2,3,4].map(id=>{const w=montiere(modelle[id],schattenTex,...[[9,5],[8.2,4.7],[7.3,4.4],[7.2,4.4],[7.6,4.4]][id]);W.add(w.wagen);w.licht=lichter(w,id,rauchTex);w.fern=fernstufe(w,grobzeiger?.05:.03);return{id,D:AUTOS[id],w,Q:{cam:new T.PerspectiveCamera(55,1,.25,4200),cy:0,fov:55,neu:true,ruck:0},T:{},art:'ki',c:neuesAuto(S,0,0,id),ges:0,ziel:0,z:{seite:0,quer:0},hang:0,dmsg:0,roll:0,nick:0,gier:0,emit:0,emit2:0,fest:0,weg:0}});
  // Rauch, Staub
  const wolke=teilchen(W,!grobzeiger),spur=spuren(W,!grobzeiger),puff=wolke.puff,wet=wetter(W,R,S,!grobzeiger,PP);
  const KAM=['Verfolger','Cockpit','Motorhaube','Strecke','Helikopter'];let km=0;const kbild=()=>document.querySelectorAll('[data-kam]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.kam==km);b.hidden=F.zwei&&b.dataset.kam=='3'}),kamera=i=>{if(F.zwei&&i==3)return;km=i;PP.forEach(P=>P.Q.neu=true);kbild();sage('Kamera: '+KAM[km],1.4)};
@@ -96,7 +96,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   Q.fov=Q.neu||km==3?zf:Q.fov+(zf-Q.fov)*Math.min(1,dt*4);cam.fov=Q.fov+(Q.schub=(Q.schub||0)+((c.boAn&&!ruhig?7:0)-(Q.schub||0))*Math.min(1,dt*5));cam.updateProjectionMatrix();Q.neu=false;};
  // Fährt ein anderer genau in die Verfolgerkamera, wird er in dieser Sicht ausgeblendet
  const verdeckt=(P,an)=>{for(const q of feld)q.w.wagen.visible=an||q===P||!(km==0&&Math.hypot(q.w.wagen.position.x-P.Q.cam.position.x,q.w.wagen.position.z-P.Q.cam.position.z)<4.7)};
- const licht=P=>{W.userData.schatten(P.w.wagen.position,P.Q.cam.getWorldDirection(Z));W.userData.folge(P.Q.cam.position);for(const q of feld)q.w.licht.blick(P.Q.cam);wet.sicht(P.c,imTunnel(P.c),feld)},imTunnel=c=>S.tunnel&&c.i>=S.tunnel[0]&&c.i<S.tunnel[1];
+ const licht=P=>{W.userData.schatten(P.w.wagen.position,P.Q.cam.getWorldDirection(Z));W.userData.folge(P.Q.cam.position);for(const q of feld){q.w.licht.blick(P.Q.cam);q.w.fern?.(q!==P&&q.w.wagen.position.distanceTo(P.Q.cam.position)>(grobzeiger?15:28))}wet.sicht(P.c,imTunnel(P.c),feld)},imTunnel=c=>S.tunnel&&c.i>=S.tunnel[0]&&c.i<S.tunnel[1];
  // ---- Wer lenkt?
  const mensch=P=>{const o=P.T,C=P.c,dr=P===ego&&dreht(),br=+o.b||0,gas=o.x?1:+o.g||(dr&&lenk.auto&&!br?1:0);if(P.ziel){P.z.dt=H;return autopilot(S,C,{tempo:.75,kraft:.6,...zweikampf(S,C,naechster(S,C,andere(P)),P.z)})}
   if(F.zwei){P.hang=(gas||br)&&Math.abs(C.v)<1?P.hang+H:0;if(Math.cos(C.psi-C.tp)<-.3&&C.v>4&&P.dmsg<=0)dsage(P,'Andersrum!',1);if(P.hang>2.5){const bo=C.bo;Object.assign(C,neuesAuto(S,C.i,undefined,P.id),{bo});P.hang=0;dsage(P,'Weiter geht’s',1.2)}}

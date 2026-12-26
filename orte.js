@@ -31,10 +31,36 @@ export const DAZU=[
  [3296,4,11,9,1,{t:4,f:W,h:5,r:S,s:[10,W,2.6]}],[3300,3,12,9,0,{t:10,f:CR,h:5.2,r:S,s:[8,[.14,.15,.17],1]}],[3305,3,10,9,0,{t:8,f:[.2,.13,.1],h:3.4,r:B}],[3310,2.5,13,8,0,{t:10,f:[1,.55,.22],h:6,r:R,s:[2,W,1.2]}],[3313,2.5,8,9,1,{t:2,f:[.5,.42,.4],h:6,r:B,s:ST}],[3316,2.5,12,9,0,{t:5,f:[.8,.75,.72],h:8,r:S}],[3322,2.5,14,9,0,{t:0,f:W,h:4.6,r:R,s:[8,W,2.4]}],
  [3308,-4,9,8,1,{t:10,f:CR,h:7,r:B}],[3316,-4,10,8,1,{t:2,f:[.5,.42,.4],h:4.6,r:B}],[3319,-5,9,9,1,{t:10,f:W,h:5.6,r:B}],[3323,-4,8,8,1,{t:10,f:CR,h:4.6,r:O}]];
 // Gelbe Wegweiser: [Streckenpunkt, geradeaus, rechts]
-export const WEISER=[[1081,['Lauterbach','Ortenberg'],['Büdingen']],[1458,['Lauterbach','Hirzenhain'],['Usenborn','Bergheim']]];
+export const WEISER=[[1081,['Lauterbach','Ortenberg'],['Büdingen']],[1458,['Lauterbach','Hirzenhain'],['Usenborn','Bergheim']],[676,['Lauterbach','Büdingen'],['Effolderbach']]];
 // Hohe Bäume am Straßenrand: [von, bis, Abstand, Seite, Höhe, Art] Art 1: Säuleneiche mit braunem Laub
-export const BAEUME=[[1352,1373,4,1,9.5,1],[1112,1136,3,1,17,0],[1836,1846,3,1,14,0]];
+export const BAEUME=[[1352,1373,4,1,9.5,1],[1836,1846,3,1,14,0]];
 // Kurventafeln: [von, bis, Seite]
 export const KURVEN=[[2839,2852,-1],[2874,2892,-1]];
 // Baustelle hinter Ranstadt mit Leitbaken am rechten Rand
 export const BAUSTELLE=[166,246];
+// So sieht der Straßenrand in den Videos aus. Je Seite s (1 links, -1 rechts) von Punkt a bis b:
+// pl: Leitplanke (1 einfach, 2 doppelt), H: Hang in m (minus: fällt ab), br: Breite des Hangs, n: Bäume je 5 m, h: Baumhöhe, d: Abstand hinter der Planke, t: Tiefe des Waldes, bu: Büsche je 5 m, mauer: Betonsockel unter der Planke
+export const RAND=[
+ // Ranstadt hinauf: links Planke, Hecke und große Bäume, rechts Baustelle am Hang
+ {a:138,b:200,s:1,pl:1,H:0,n:.30,h:[13,20],d:3,t:12,bu:.9},{a:204,b:262,s:1,pl:1,H:0,n:.55,h:[12,20],d:3,t:22,bu:1.1},
+ {a:142,b:200,s:-1,pl:0,H:8,br:34,n:.22,h:[8,15],d:14,t:24,bu:.5,bd:9},{a:200,b:262,s:-1,pl:0,H:13,br:36,n:1.0,h:[9,16],d:9,t:26,bu:1.0,bd:7},
+ // Über den Berg durch den Wald
+ {a:262,b:492,s:1,pl:1,H:5,br:26,n:1.2,h:[15,22],d:2,t:40,bu:.6},{a:262,b:492,s:-1,pl:1,H:4,br:26,n:1.3,h:[15,23],d:2,t:40,bu:.6},
+ // Bergab nach Selters: erst Bäume auf beiden Seiten, dann freie Sicht ins Tal
+ {a:590,b:622,s:1,pl:1,H:2,br:14,n:.9,h:[11,17],d:2.5,t:16,bu:1},{a:622,b:656,s:1,pl:1,H:0,n:.30,h:[6,9],d:5,t:24},{a:656,b:661,s:1,pl:0,H:0,n:.4,h:[15,18],d:3,t:3},{a:664,b:700,s:1,pl:0,H:4,br:16},{a:700,b:712,s:1,pl:0,H:3,br:14,n:.4,h:[9,13],d:4,t:6,bu:.6},
+ {a:590,b:666,s:-1,pl:1,H:-3,br:26,n:.10,h:[11,16],d:2.5,t:5},{a:646,b:664,s:-1,pl:1,H:-3,br:26,bu:1.3},{a:716,b:726,s:-1,pl:0,H:-2,br:20,bu:1.4},{a:744,b:830,s:-1,pl:1,H:-2,br:24,bu:.35,n:.06,h:[8,12],d:3,t:8},{a:752,b:830,s:1,pl:1,H:0,n:.08,h:[8,13],d:3,t:14},
+ // Selters bis Ortenberg: Baumreihe links, bewaldeter Berg rechts
+ {a:1113,b:1138,s:1,pl:0,H:0,n:1.1,h:[17,24],d:2.5,t:14,bu:.6},{a:1138,b:1338,s:1,pl:1,H:-1,br:20,n:.22,h:[11,17],d:3,t:16,bu:.25},{a:1137,b:1345,s:-1,pl:1,H:34,br:95,n:3.4,h:[12,19],d:2.5,t:75,bu:1.2},
+ // Hinter Ortenberg: der Berg steht links direkt an der Straße
+ {a:1530,b:1600,s:1,pl:1,H:52,br:120,n:5.5,h:[13,20],d:3,t:95,bu:1.0},{a:1558,b:1600,s:-1,pl:0,H:0,n:.28,h:[12,16],d:2.5,t:2},
+ // Eckartsborn
+ {a:1742,b:1786,s:1,pl:1,H:14,br:46,n:1.6,h:[10,17],d:4,t:40,bu:.8},{a:1851,b:1962,s:1,pl:0,H:11,br:32,n:1.2,h:[9,16],d:2.5,t:30,bu:1.3},{a:1851,b:1962,s:-1,pl:0,H:-3,br:20,n:.40,h:[11,18],d:3,t:14,bu:.9},
+ // Hinter Lißberg
+ {a:2203,b:2262,s:-1,pl:1,H:-6,br:30,n:.65,h:[11,18],d:2,t:18,bu:.8},{a:2216,b:2262,s:1,pl:0,H:13,br:34,n:1.3,h:[15,22],d:3,t:34,bu:1.2},
+ // Lißberg bis Hirzenhain: Hochwald auf beiden Seiten, links steiler Hang
+ {a:2262,b:2738,s:1,pl:1,H:9,br:30,n:1.5,h:[17,25],d:1.8,t:42,bu:.6},{a:2262,b:2738,s:-1,pl:1,H:-3,br:26,n:1.5,h:[17,25],d:1.6,t:40,bu:.5},
+ {a:2738,b:2790,s:1,pl:0,H:12,br:30,n:1.8,h:[17,24],d:2.2,t:36,bu:.8},{a:2790,b:2936,s:1,pl:2,H:27,br:44,n:1.9,h:[14,21],d:1.6,t:46,bu:1.4,mauer:1},{a:2738,b:2936,s:-1,pl:2,H:-4,br:26,n:1.7,h:[19,27],d:1.4,t:36,bu:.5},
+ // Hirzenhain bis Merkenfritz
+ {a:3076,b:3200,s:1,pl:0,H:12,br:40,n:1.2,h:[12,19],d:3,t:42,bu:1.0},{a:3076,b:3200,s:-1,pl:1,H:-2,br:24,n:.7,h:[12,19],d:3,t:26,bu:.6},{a:3200,b:3262,s:1,pl:0,H:26,br:110,n:2.4,h:[9,15],d:2.2,t:60,bu:1.5},{a:3200,b:3282,s:-1,pl:0,H:-3,br:18,n:.20,h:[10,15],d:2.5,t:4,bu:.45}];
+// Sperrflächen in der Straßenmitte: [von, bis, halbe Breite]
+export const SPERR=[[706,744,1.25],[940,957,1.1],[1519,1531,1.1]];

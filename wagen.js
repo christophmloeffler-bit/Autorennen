@@ -32,3 +32,12 @@ export function montiere(modell,schattenTex,sx,sz){const wagen=new T.Group(),bau
  for(const o of liste){const p=new T.Group(),d=new T.Group();p.position.copy(o.position);o.position.set(0,0,0);o.removeFromParent();d.add(o);p.add(d);wagen.add(p);raeder.push({p,d,vorn:p.position.x<0})}
  bau.add(k);wagen.traverse(o=>{if(o.isMesh&&!/Glas|Linse|Deko/.test(o.material.name))o.castShadow=true});
  const ks=new T.Mesh(new T.PlaneGeometry(sx,sz),new T.MeshBasicMaterial({map:schattenTex,transparent:true,depthWrite:false,opacity:.75,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-16}));ks.rotation.x=-Math.PI/2;ks.position.y=.06;ks.renderOrder=2;wagen.add(ks);return{wagen,bau,raeder}}
+// Vereinfachtes Modell für die Ferne: Punkte, die dicht beieinander liegen, werden zusammengelegt. Es teilt sich alle Daten mit dem Original.
+const einfach=new WeakMap();
+function vereinfache(o,zelle){const g=o.geometry;if(einfach.has(g))return einfach.get(g);const P=g.attributes.position,I=g.index;if(!I||I.count<900){einfach.set(g,g);return g}
+ const s=new T.Vector3().setFromMatrixScale(o.matrixWorld),n=P.count,rep=new Uint32Array(n),K=new Map(),kx=s.x/zelle,ky=s.y/zelle,kz=s.z/zelle;
+ for(let i=0;i<n;i++){const k=(Math.round(P.getX(i)*kx)+512)+(Math.round(P.getY(i)*ky)+512)*1024+(Math.round(P.getZ(i)*kz)+512)*1048576,r=K.get(k);if(r===undefined){K.set(k,i);rep[i]=i}else rep[i]=r}
+ const A=[],da=new Set();for(let i=0;i<I.count;i+=3){const a=rep[I.getX(i)],b=rep[I.getX(i+1)],c=rep[I.getX(i+2)];if(a==b||b==c||a==c)continue;const m=Math.min(a,b,c),q=a==m?[a,b,c]:b==m?[b,c,a]:[c,a,b],k=q[0]*4294967+q[1]*2053+q[2];if(da.has(k))continue;da.add(k);A.push(a,b,c)}
+ const l=new T.BufferGeometry();for(const k in g.attributes)l.setAttribute(k,g.attributes[k]);l.setIndex(new T.BufferAttribute(n>65535?new Uint32Array(A):new Uint16Array(A),1));l.boundingSphere=g.boundingSphere;l.boundingBox=g.boundingBox;einfach.set(g,l);return l}
+// w: montiertes Auto. Liefert einen Schalter: true zeigt das einfache Modell
+export function fernstufe(w,feinheit=.035){const L=[];w.wagen.updateMatrixWorld(true);let vor=0,nach=0;w.wagen.traverse(o=>{if(!o.isMesh||!o.geometry.index||/Deko|Glas|Schleife/.test(o.material.name))return;let rad=false;for(let p=o;p;p=p.parent)if(/^Rad_/.test(p.name))rad=true;const v=o.geometry,g=vereinfache(o,rad?feinheit*.45:feinheit);vor+=v.index.count/3;nach+=g.index.count/3;if(g!==v)L.push([o,v,g])});let an=false;const f=a=>{if(a==an)return;an=a;for(const[o,v,g]of L)o.geometry=a?g:v};f.zahl=[vor,nach];return f}
