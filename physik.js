@@ -14,8 +14,13 @@ export const AUTOS=[
  // Yvi: leichtes Cabrio mit Turbomotor, zieht aus dem Stand am kräftigsten; der Boost ist hier zusätzlicher Ladedruck
  {name:'Yvi',info:'rotes Turbo-Cabrio',kwt:190,amax:7.9,vmax:62,grip:1.05,ki:1.04,rad:.33,radstand:2.49,laenge:3.85,breite:1.82,klang:1.22,
   boost:{dauer:4,laden:18,kw:1.15,extra:1.25,zug:1.12}},
- // O.C.: klassischer Roadster mit großem V8, ohne Boost, dafür etwas mehr Endtempo
- {name:'O.C.',info:'dunkelblauer Retro-Roadster',kwt:199,amax:7.5,vmax:64,grip:1.02,ki:1.01,rad:.335,radstand:2.53,laenge:4.1,breite:1.86,klang:.9}]; // kw: 190 statt 170 kW, extra/zug: Spielzuschlag, damit man ihn deutlich spürt
+ // O.C.: klassischer Roadster mit großem V8, ohne Boost, dafür mehr Leistung und das höchste Endtempo
+ {name:'O.C.',info:'dunkelblauer Retro-Roadster',kwt:212,amax:7.7,vmax:67,grip:1.02,ki:1.01,rad:.335,radstand:2.53,laenge:4.1,breite:1.86,klang:.9},
+ // Anna: großer Sportkombi mit V8-Biturbo, schwerer im Antritt, dafür hohes Endtempo und ruhige Straßenlage
+ {name:'Anna',info:'dunkelgrüner Sportkombi',kwt:197,amax:7.4,vmax:65,grip:1.03,ki:1.02,rad:.355,radstand:2.94,laenge:4.85,breite:1.87,klang:.84},
+ // Tina: elektrisches Coupé-Cabrio mit Klappdach, ein Gang, voller Zug aus dem Stand, kurzer Boost
+ {name:'Tina',info:'silbernes Elektro-Cabrio',kwt:178,amax:6.9,vmax:61.5,grip:1.05,ki:1.04,rad:.35,radstand:2.68,laenge:4.35,breite:1.91,elektro:true,ton:'claus',
+  boost:{dauer:4,laden:18,kw:1.12,extra:1.25,zug:1.12}}]; // kw: 190 statt 170 kW, extra/zug: Spielzuschlag, damit man ihn deutlich spürt
 export const GANG=[1,2,3,4,5,6,7,8].map(g=>g*28/3.6);
 export function strecke(S){
  S.n=S.x.length;S.ds=S.L/S.n;const n=S.n;

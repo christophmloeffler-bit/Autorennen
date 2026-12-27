@@ -1,11 +1,11 @@
 // Die Modelle der Gegner laden und fahrbereit machen (Aufbau federt, Räder drehen und lenken)
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-const DATEI=[null,'rivale.json','claus.json','yvi.json','oc.json'],fertig=[];
-// Geburtstage [Tag, Monat]: Felix, Robin, Claus. Nur an diesem Tag trägt das Auto eine rote Schleife.
-const GEBURTSTAG=[[10,2],[7,5],[26,12]];
+const DATEI=[null,'rivale.json','claus.json','yvi.json','oc.json','anna.json','tina.json'],fertig=[];
+// Geburtstage [Tag, Monat]: Felix, Robin, Claus, Yvi, O.C., Anna, Tina. Nur an diesem Tag trägt das Auto eine rote Schleife (Yvis rotes Cabrio eine weiße).
+const GEBURTSTAG=[[10,2],[7,5],[26,12],[12,7],[9,1],[6,1],[19,7]];
 function schmuecke(id,scene){const h=new Date(),[t,m]=GEBURTSTAG[id]||[];if(h.getDate()!=t||h.getMonth()+1!=m||scene.getObjectByName('Schleife'))return scene;
- try{const g=new T.Group();g.name='Schleife';const rot=new T.MeshStandardMaterial({name:'Schleifenband',color:0xd0061c,roughness:.32,metalness:.08,side:T.DoubleSide,fog:false,envMapIntensity:1.1});
+ try{const g=new T.Group();g.name='Schleife';const rot=new T.MeshStandardMaterial({name:'Schleifenband',color:id==3?0xf3efe6:0xd0061c,roughness:.32,metalness:.08,side:T.DoubleSide,fog:false,envMapIntensity:1.1});
  scene.updateMatrixWorld(true);const inv=scene.matrixWorld.clone().invert(),ziele=[];scene.traverse(o=>{if(!o.isMesh||/Deko/.test(o.material.name))return;for(let p=o;p;p=p.parent)if(/^Rad_/.test(p.name))return;ziele.push(o)});
  const ray=new T.Raycaster(),trifft=(o,d)=>{ray.set(o.clone().applyMatrix4(scene.matrixWorld),d.clone().transformDirection(scene.matrixWorld));const alt=ziele.map(z=>z.material.side);ziele.forEach(z=>z.material.side=T.DoubleSide);const q=ray.intersectObjects(ziele,false)[0];ziele.forEach((z,i)=>z.material.side=alt[i]);return q&&q.point.clone().applyMatrix4(inv)};
  const runter=new T.Vector3(0,-1,0),B=new T.Box3().setFromObject(scene).applyMatrix4(inv),oben=(x,z)=>trifft(new T.Vector3(x,B.max.y+1,z),runter);
@@ -24,10 +24,26 @@ function schmuecke(id,scene){const h=new Date(),[t,m]=GEBURTSTAG[id]||[];if(h.ge
   streifen(t=>[.10+.34*t,.08+.12*Math.sin(t*Math.PI)-.05*t,v*(.03+.50*t),.8+.3*t,.03*Math.sin(t*9)],18,.12)}
  const k=new T.Mesh(new T.SphereGeometry(.12,20,14),rot);k.scale.set(1.45,.95,.95);k.position.y=.12;s.add(k);scene.add(g)}catch(e){console.warn('Schleife',e)}return scene}
 // Verdeck des Roadsters: bei Regen geschlossen, sonst zurückgeklappt
-export const verdeck=(o,zu)=>o?.traverse(q=>{if(q.name=='Verdeck_zu')q.visible=!!zu;else if(q.name=='Verdeck_auf')q.visible=!zu});
+export const verdeck=(o,zu)=>dachstand(o,zu?0:1);
+// Dach öffnen, t von 0 (zu) bis 1 (offen). O.C.s Stoffdach wechselt einfach. Tinas Klappdach bewegt sich: Scheiben herunter,
+// Heckklappe auf, die zwei Dachteile (A vorn, B hinten) falten sich nach hinten in den Kofferraum, Klappe zu.
+const sanft=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},DM=new T.Matrix4(),DR=new T.Matrix4(),DV=new T.Matrix4();
+export function dachstand(o,t){if(!o)return;const L=o.userData.dach??=(()=>{const l=[];o.traverse(q=>{if(/^(Verdeck|Dach)_/.test(q.name)){l.push(q.name)}});return l.length?l:0})();if(!L)return;
+ const f=sanft(0,.16,t),k=sanft(.08,.32,t)-sanft(.80,1,t),w=-2.5*sanft(.26,.70,t),s=-.30*sanft(.66,.84,t),P=[1.10,.87],H=[.485,1.205],hx=H[0]-P[0],hy=H[1]-P[1],nx=P[0]+hx*Math.cos(w)-hy*Math.sin(w),ny=P[1]+hx*Math.sin(w)+hy*Math.cos(w);
+ o.traverse(q=>{const n=q.name;if(n=='Verdeck_zu')q.visible=t<.5;else if(n=='Verdeck_auf')q.visible=t>=.5;else if(/^Dach_[A-D]$/.test(n)){
+  if(!q.userData.b){q.updateMatrix();q.userData.b=q.matrix.toArray();q.matrixAutoUpdate=false}else q.matrixAutoUpdate=false;
+  const um=(x,y,a,zx,zy)=>DM.makeTranslation(zx,zy,0).multiply(DR.makeRotationZ(a)).multiply(DV.makeTranslation(-x,-y,0));
+  if(n=='Dach_A')um(H[0],H[1],-.06*sanft(.3,.6,t),nx,ny+s+.05*sanft(.3,.7,t));else if(n=='Dach_B')um(P[0],P[1],w,P[0],P[1]+s);else if(n=='Dach_C')um(1.80,.88,-1.85*k,1.80,.88+.02*k);else DM.makeTranslation(0,-.36*f,0);
+  q.matrix.fromArray(q.userData.b).premultiply(DM);q.matrixWorldNeedsUpdate=true;q.visible=n=='Dach_C'||(n=='Dach_D'?t<.17:t<.985)}})}
+// Fahrerinnen und Fahrer der offenen Autos (fahrer.json). HALS: Drehpunkt des Kopfes je Auto
+const HALS={3:[.33,1.06,.33],4:[.49,1.02,.32],6:[.447,.92,.33]};let leuteDa=null;
+const holeLeute=()=>leuteDa??=fetch('fahrer.json').then(r=>r.json()).then(j=>new GLTFLoader().parseAsync(Uint8Array.from(atob(j[0]),c=>c.charCodeAt(0)).buffer,'')).then(g=>{g.scene.traverse(o=>{if(o.isMesh)o.material.fog=false});return g.scene}).catch(e=>{console.warn('Fahrer',e);leuteDa=null;return null});
+// Kopf drehen (a: nach links/rechts, b: Nicken). Gibt false zurück, wenn niemand im Auto sitzt
+export function kopfDrehen(o,a,b=0){const u=o.userData;if(u.kopf===undefined)u.kopf=[3,4,6].find(i=>o.getObjectByName('Kopf_'+i))??0;if(!u.kopf)return false;const q=o.getObjectByName('Kopf_'+u.kopf),[x,y,z]=HALS[u.kopf];if(!q.userData.b){q.updateMatrix();q.userData.b=q.matrix.toArray()}q.matrixAutoUpdate=false;
+ DM.makeTranslation(x,y,z).multiply(DR.makeRotationY(a)).multiply(DV.makeRotationZ(b)).multiply(DV.makeTranslation(-x,-y,-z));q.matrix.fromArray(q.userData.b).premultiply(DM);q.matrixWorldNeedsUpdate=true;return true}
 export const setzeAuto=(id,scene)=>{schmuecke(id,scene);fertig[id]=Promise.resolve(scene)};
-export function holeAuto(id){return fertig[id]??=(async()=>{const r=await fetch(DATEI[id]);if(!r.ok)throw Error(DATEI[id]);const s=atob((await r.json())[0]),g=await new GLTFLoader().parseAsync(Uint8Array.from(s,c=>c.charCodeAt(0)).buffer,'');
- g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material,N=m.name;m.fog=false;if(/Deko/.test(N)){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.depthWrite=false;m.side=T.FrontSide;o.renderOrder=4}if(/Glas/.test(N)){m.depthWrite=false;m.side=T.FrontSide;o.renderOrder=5}if(/LED|Rueck/.test(N))m.emissiveIntensity=N=='LED'?4:1.4;if(m.map)m.map.anisotropy=8});return schmuecke(id,g.scene)})().catch(e=>{fertig[id]=undefined;throw e})}
+export function holeAuto(id){return fertig[id]??=(async()=>{const r=await fetch(DATEI[id]);if(!r.ok)throw Error(DATEI[id]);const s=atob((await r.json())[0]),leute=id in HALS?holeLeute():null,g=await new GLTFLoader().parseAsync(Uint8Array.from(s,c=>c.charCodeAt(0)).buffer,'');
+ g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material,N=m.name;m.fog=false;if(/Deko/.test(N)){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.depthWrite=false;m.side=T.FrontSide;o.renderOrder=4}if(/Glas/.test(N)){m.depthWrite=false;m.side=T.FrontSide;o.renderOrder=5}if(/LED|Rueck/.test(N))m.emissiveIntensity=N=='LED'?4:1.4;if(m.map)m.map.anisotropy=8});schmuecke(id,g.scene);if(leute){const q=await leute;for(const n of q?['Fahrer_','Kopf_']:[]){const p=q.getObjectByName(n+id);if(p)g.scene.add(p.clone())}}return g.scene})().catch(e=>{fertig[id]=undefined;throw e})}
 export function montiere(modell,schattenTex,sx,sz){const wagen=new T.Group(),bau=new T.Group(),k=modell.clone(),raeder=[],liste=[];wagen.rotation.order='YXZ';wagen.add(bau);k.position.set(0,0,0);k.traverse(o=>{if(/^Rad_\d$/.test(o.name))liste.push(o)});
  for(const o of liste){const p=new T.Group(),d=new T.Group();p.position.copy(o.position);o.position.set(0,0,0);o.removeFromParent();d.add(o);p.add(d);wagen.add(p);raeder.push({p,d,vorn:p.position.x<0})}
  bau.add(k);wagen.traverse(o=>{if(o.isMesh&&!/Glas|Linse|Deko/.test(o.material.name))o.castShadow=true});
@@ -40,4 +56,4 @@ function vereinfache(o,zelle){const g=o.geometry;if(einfach.has(g))return einfac
  const A=[],da=new Set();for(let i=0;i<I.count;i+=3){const a=rep[I.getX(i)],b=rep[I.getX(i+1)],c=rep[I.getX(i+2)];if(a==b||b==c||a==c)continue;const m=Math.min(a,b,c),q=a==m?[a,b,c]:b==m?[b,c,a]:[c,a,b],k=q[0]*4294967+q[1]*2053+q[2];if(da.has(k))continue;da.add(k);A.push(a,b,c)}
  const l=new T.BufferGeometry();for(const k in g.attributes)l.setAttribute(k,g.attributes[k]);l.setIndex(new T.BufferAttribute(n>65535?new Uint32Array(A):new Uint16Array(A),1));l.boundingSphere=g.boundingSphere;l.boundingBox=g.boundingBox;einfach.set(g,l);return l}
 // w: montiertes Auto. Liefert einen Schalter: true zeigt das einfache Modell
-export function fernstufe(w,feinheit=.035){const L=[];w.wagen.updateMatrixWorld(true);let vor=0,nach=0;w.wagen.traverse(o=>{if(!o.isMesh||!o.geometry.index||/Deko|Glas|Schleife/.test(o.material.name))return;let rad=false;for(let p=o;p;p=p.parent)if(/^Rad_/.test(p.name))rad=true;const v=o.geometry,g=vereinfache(o,rad?feinheit*.45:feinheit);vor+=v.index.count/3;nach+=g.index.count/3;if(g!==v)L.push([o,v,g])});let an=false;const f=a=>{if(a==an)return;an=a;for(const[o,v,g]of L)o.geometry=a?g:v};f.zahl=[vor,nach];return f}
+export function fernstufe(w,feinheit=.035){const L=[];w.wagen.updateMatrixWorld(true);let vor=0,nach=0;w.wagen.traverse(o=>{if(!o.isMesh||!o.geometry.index||/Deko|Glas|Schleife/.test(o.material.name))return;let rad=false;for(let p=o;p;p=p.parent)if(/^(Rad|Kopf|Fahrer)_/.test(p.name))rad=true;const v=o.geometry,g=vereinfache(o,rad?feinheit*.45:feinheit);vor+=v.index.count/3;nach+=g.index.count/3;if(g!==v)L.push([o,v,g])});let an=false;const f=a=>{if(a==an)return;an=a;for(const[o,v,g]of L)o.geometry=a?g:v};f.zahl=[vor,nach];return f}
