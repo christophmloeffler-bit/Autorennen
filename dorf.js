@@ -8,7 +8,7 @@ import {parker} from './parker.js';
 export const HAENGT=[[984,1100]];
 // Wo laut Videos Autos am Straßenrand stehen: [von, bis, Seite, Anteil]
 const PARKT=[[1798,1812,-1,.8],[2080,2092,-1,.6],[2172,2188,-1,1],[2172,2182,1,.5],[2946,2952,1,.6],[2958,2992,-1,.75],[3288,3322,-1,.9],[60,118,1,.3],[1372,1450,1,.35],[1372,1450,-1,.3],[1016,1100,1,.25]];
-export function dorfkern({S,W,n,modern,PB,L,PO,dorf,nah,seite,FA,offen,steg,hoehe,eck,G,asph,pfl,belegt,frei,box,setze,ecke,leu,bildtex,dun,vorn}){
+export function dorfkern({S,W,n,modern,PB,L,PO,dorf,nah,seite,FA,offen,steg,hoehe,eck,G,asph,kopf,belegt,frei,box,setze,ecke,leu,bildtex,dun,vorn}){
  const im=i=>i>=0&&i<n-1&&!!dorf(i),R={1:S.rl,'-1':S.rr},w_={1:S.wl,'-1':S.wr},zu_=(i,s)=>offen.has(i+'_'+s)||steg.has(i+'_'+s),eng=S.zonen.filter(z=>z.schmal),schmal=i=>eng.some(z=>i>=z.a&&i<z.b);
  const mesh=(g,m,sch)=>{const o=new T.Mesh(g,m);o.castShadow=!!sch;o.receiveShadow=true;o.frustumCulled=false;W.add(o);return o},geo=(p,ix,uv,col,N)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));if(uv)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));if(col)g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();return g};
  // ---- Lücken zwischen zwei Häusern: Hofmauer, Tor oder Bretterwand auf Höhe der Hausfront
@@ -20,10 +20,10 @@ export function dorfkern({S,W,n,modern,PB,L,PO,dorf,nah,seite,FA,offen,steg,hoeh
     const A=[P[0],y0,-P[1]],B=[Q[0],y1,-Q[1]],C=[Q[0],t1,-Q[1]],D=[P[0],t0,-P[1]],C2=[Q2[0],t1,-Q2[1]],D2=[P2[0],t0,-P2[1]],A2=[P2[0],y0,-P2[1]],B2=[Q2[0],y1,-Q2[1]],uv=[[0,0],[l,0],[l,v],[0,v]],d=[0,1,2,0,2,3],r=[0,2,1,0,3,2];
     eck(G[typ],[A,B,C,D],uv,f,s>0?d:r);eck(G[typ],[A2,B2,C2,D2],uv,f,s>0?r:d);eck(G[typ],[D,C,C2,D2],[[0,0],[l,0],[l,.1],[0,.1]],f.map(x=>x*.8),s>0?d:r)}}}
  // ---- Hofflächen vom Gehweg bis an die Hausfront
- {const p=[],uv=[],ix=[],col=[];for(const s of[1,-1]){let vor=-1;for(let i=0;i<n;i++){if(!im(i)||!E[s][i]||zu_(i,s)||zu_(i-1,s)||zu_(i+1,s)){vor=-1;if(!(im(i)&&!zu_(i,s)&&(E[s][i-1]||E[s][i+1])))continue}
+ {const p=[],uv=[],ixA=[],ixK=[],col=[];for(const s of[1,-1]){let vor=-1;for(let i=0;i<n;i++){if(!im(i)||!E[s][i]||zu_(i,s)||zu_(i-1,s)||zu_(i+1,s)){vor=-1;if(!(im(i)&&!zu_(i,s)&&(E[s][i-1]||E[s][i+1])))continue}
    const r=R[s][i]+.06,e=E[s][i]||r+1.2,o=p.length/3,v=.82+.3*hash(i>>2,s+7);for(const[t,y]of[[0,.088],[.5,.06],[1,.02]]){const q=S.punkt(i,0,s*(r+(Math.max(e,r+.4)-r)*t));p.push(q[0],S.h[i]+y,-q[1]);uv.push(q[0]/4,q[1]/4);col.push(v,v*.97,v*.92)}
-   if(vor>=0)for(const m of[0,1]){const a=vor+m,b=a+1,c=o+m,d=c+1;s>0?ix.push(a,b,c,b,d,c):ix.push(a,c,b,b,c,d)}vor=o}}
-  if(ix.length)mesh(geo(p,ix,uv,col),makro(PB({map:asph,vertexColors:true,color:0xb3a998,roughness:.95,...PO(-1)}),{s:1/14,st:.5}))}
+   if(vor>=0)for(const m of[0,1]){const ix=hash(i>>3,s+19)<.42?ixK:ixA,a=vor+m,b=a+1,c=o+m,d=c+1;s>0?ix.push(a,b,c,b,d,c):ix.push(a,c,b,b,c,d)}vor=o}}
+  if(ixA.length)mesh(geo(p,ixA,uv,col),makro(PB({map:asph,vertexColors:true,color:0xb3a998,roughness:.95,...PO(-1)}),{s:1/14,st:.5}));if(ixK.length)mesh(geo(p,ixK,uv.map(v=>v*1.6),col),makro(PB({...kopf,vertexColors:true,color:0xd8d0c4,roughness:1,...PO(-1)}),{s:1/14,st:.5}))}
  // ---- Flickenteppich: Asphaltflicken mit Fugen, Leitungsgräben und Schachtdeckel. In der Engstelle dicht an dicht
  {let nr=0;const p=[],uv=[],ix=[],col=[],flick=(i,f,len,e0,e1,c,fuge)=>{const N=Math.max(1,Math.ceil(len/5)),o=p.length/3,jit=()=>(zu()-.5)*.16;let ok=true;const reihe=[];for(let k=0;k<=N;k++){const t=i+f+len/5*k/N,j=t|0;if(j>=n-2||j<1){ok=false;break}const g=t-j,lim=.10,a=Math.max(-S.wr[j]+lim,e0+jit()),b=Math.min(S.wl[j]-lim,e1+jit());if(b-a<.25){ok=false;break}reihe.push([j,g,a,b])}if(!ok)return;const lag=nr++%6*.0012;/* überlappende Flicken liegen eine Spur höher, sonst flimmern sie */
    const setz=(L_,R_,y,c)=>{const o=p.length/3;reihe.forEach((q,k)=>{for(const e of[L_(q,k),R_(q,k)]){const v=S.punkt(q[0],q[1],e);p.push(v[0],S.at(S.h,q[0],q[1])+y,-v[1]);uv.push(v[0]/2.6,v[1]/2.6);col.push(...c)}if(k){const a=o+k*2-2;ix.push(a,a+2,a+1,a+1,a+2,a+3)}})};
@@ -32,7 +32,7 @@ export function dorfkern({S,W,n,modern,PB,L,PO,dorf,nah,seite,FA,offen,steg,hoeh
   for(let i=2;i<n-8;i++){const ort=im(i),e=eng.some(z=>i>=z.a-22&&i<z.b+4);let m=e?1.9:ort?.30:.04;for(;m>0;m--){if(zu()>=m)continue;const lang=zu()<(e?.30:.4),b=lang?.45+zu()*.5:.7+zu()*1.9,l=lang?9+zu()*24:.9+zu()*(e?5.5:4),W_=S.wl[i]+S.wr[i],x=-S.wr[i]+zu()*Math.max(.2,W_-b);flick(i,zu(),l,x,x+b,ton(),zu()<.8)}}
   // Schachtdeckel
   for(let i=6;i<n-6;i++)if(im(i)&&hash(i,77)<.13){const e=(hash(i,5)-.5)*2.4,c=S.punkt(i,0,e),o=p.length/3,h=S.h[i];p.push(c[0],h+.0415,-c[1]);uv.push(0,0);col.push(.42,.40,.39);for(let k=0;k<12;k++){const a=k/12*6.2832,X=c[0]+Math.cos(a)*.34,Y=c[1]+Math.sin(a)*.34;p.push(X,S.h[i]+.0415,-Y);uv.push(X,Y);col.push(.3,.29,.28);ix.push(o,o+1+k,o+1+(k+1)%12)}}
-  const m=makro(PB({map:asph,vertexColors:true,color:modern?0xd9d7d6:0xffffff,roughness:.95,...PO(3)}),{s:1/30,st:.3});m.userData.nass=1;m.side=T.DoubleSide;const g=geo(p,ix,uv,col),N=g.attributes.normal;for(let i=0;i<N.count;i++)N.setXYZ(i,0,1,0);mesh(g,m)}
+  const m=makro(PB({map:asph,vertexColors:true,color:modern?0xd9d7d6:0xffffff,roughness:.95,...PO(3)}),{s:1/30,st:.3});m.userData.nass=m.userData.strasse=1;m.side=T.DoubleSide;const g=geo(p,ix,uv,col),N=g.attributes.normal;for(let i=0;i<N.count;i++)N.setXYZ(i,0,1,0);mesh(g,m)}
  // ---- Parkende Autos (parker.js)
  {const F=[[.55,.56,.58],[.045,.046,.05],[.78,.78,.76],[.045,.085,.20],[.33,.022,.02],[.16,.17,.185],[.30,.33,.30],[.03,.10,.075],[.62,.60,.54],[.05,.17,.30]],liste=[],art=(i,s)=>{const t=hash(i,s+3);return t<.24?0:t<.50?1:t<.70?2:t<.86?3:t<.91?4:5},farbe=(i,s)=>F[Math.min(F.length-1,hash(i,s+19)*F.length|0)];
   const platz=new Set();for(const[a,b,s,an]of PARKT)for(let i=a;i<b;i++){if(!im(i)||zu_(i,s)||zu_(i-1,s)||zu_(i+1,s)||platz.has((i-1)+'_'+s)||platz.has(i+'_'+s)||hash(i,s+31)>an)continue;const e=R[s][i]+1.05;if(!E[s][i]||FA[s][i]<e+1.15||FA[s][i+1]<e+1.15||FA[s][Math.max(0,i-1)]<e+1.15)continue;platz.add(i+'_'+s);const q=S.punkt(i,.4,s*(e+hash(i,9)*.12));liste.push([q[0],q[1],S.at(S.h,i,.4)+.075,q[2]+(s>0?0:Math.PI),art(i,s),farbe(i,s)])}

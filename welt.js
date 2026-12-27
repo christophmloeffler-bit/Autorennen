@@ -1,5 +1,6 @@
 // Landschaft der Nürburgring-Strecke und gemeinsame Bausteine für alle Strecken. Welt: X = Ost, Y = oben, Z = Süd.
 import * as T from 'three';
+import {spurig} from './ober.js';
 import {SONNE,himmel,umgebung,makro,asphalt,gras,kiesbild,curb,farbband,gummi,bremsspur,fassade,publikum,wald,bueschel,buendel,tex} from './grafik.js';
 let sd=7;const zu=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296},kl=(x,a,b)=>x<a?a:x>b?b:x,sst=(a,b,x)=>{x=kl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const hash=(x,y)=>{let h=(x*374761393+y*668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
@@ -29,7 +30,7 @@ export function basis(S,modern,R){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();if(norm){const A=g.attributes.normal;for(let i=0;i<A.count;i++)A.setXYZ(i,0,1,0)}
   const o=new T.Mesh(g,mat);o.receiveShadow=norm;o.frustumCulled=false;W.add(o);return o}
   // Geschwungenes Querschnittsprofil entlang einer Kante. pts: [Abstand zur Strecke hin, Höhe]
- function profil(r,s,pts,mat,{maske,vm=4}={}){const pos=[],uv=[],ix=[],m=pts.length;for(let i=0;i<=n;i++){const k=i%n;for(let q=0;q<m;q++){const p=pk(k,r(k)-s*pts[q][0]);pos.push(p[0],S.h[k]+pts[q][1],-p[1]);uv.push(q/(m-1),i*S.ds/vm)}}for(let i=0;i<n;i++)if(!(S.offen&&i==n-1)&&(!maske||maske(i)))for(let q=0;q<m-1;q++){const o=i*m+q;s>0?ix.push(o,o+m,o+1,o+1,o+m,o+m+1):ix.push(o,o+1,o+m,o+1,o+m+1,o+m)}
+ function profil(r,s,pts,mat,{maske,vm=4,quer}={}){const pos=[],uv=[],ix=[],m=pts.length,la=[0];for(let q=1;q<m;q++)la.push(la[q-1]+Math.hypot(pts[q][0]-pts[q-1][0],pts[q][1]-pts[q-1][1]));/* quer: Steinlagen liegen waagerecht */for(let i=0;i<=n;i++){const k=i%n;for(let q=0;q<m;q++){const p=pk(k,r(k)-s*pts[q][0]);pos.push(p[0],S.h[k]+pts[q][1],-p[1]);quer?uv.push(i*S.ds/vm,la[q]/vm):uv.push(q/(m-1),i*S.ds/vm)}}for(let i=0;i<n;i++)if(!(S.offen&&i==n-1)&&(!maske||maske(i)))for(let q=0;q<m-1;q++){const o=i*m+q;s>0?ix.push(o,o+m,o+1,o+1,o+m,o+m+1):ix.push(o,o+1,o+m,o+1,o+m+1,o+m)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();const o=new T.Mesh(g,mat);o.castShadow=modern;o.receiveShadow=true;o.frustumCulled=false;W.add(o);return o}
  // volle Stufe: Oberflächen mit Relief und Glanz, sparsame Stufe: einfacher Lack
  const voll=o=>{for(const k in o)if(o[k]===undefined)delete o[k];return o};
@@ -39,7 +40,7 @@ export function basis(S,modern,R){
  const kurve=(i,w=5,g=.0045)=>{let m=0;for(let q=-w;q<=w;q++){const k=S.k[((i+q)%n+n)%n];if(Math.abs(k)>Math.abs(m))m=k}return Math.abs(m)>g?m:0};
  // Asphalt mit Körnung, Rissen, Gummiabrieb und Bremsspuren
  const AS=asphalt(modern),asph=AS.map;
- const tro=makro(PB({...AS,roughness:1,envMapIntensity:.6,color:modern?(S.land?new T.Color(1.10,1.05,.985):new T.Color(0xf4f0ea)):new T.Color(1.55,1.52,1.48),normalScale:.9,...PO(2)}),{s:1/46,st:.42,bruch:.63});W.userData.strasse.push({mesh:band(wl,wr,.03,.03,6.5,tro,{um:2}),trocken:tro,baue:()=>makro(PB({...AS,roughness:.9,envMapIntensity:1.1,color:0xf4f0ea,normalScale:.55,...PO(2)},true),{s:1/46,st:.42,bruch:.63})});
+ const SP=S.land?spurig:m=>m,tro=SP(makro(PB({...AS,roughness:1,envMapIntensity:.6,color:modern?(S.land?new T.Color(1.10,1.05,.985):new T.Color(0xf4f0ea)):new T.Color(1.55,1.52,1.48),normalScale:.9,...PO(2)}),{s:1/46,st:.42,bruch:.63}));W.userData.strasse.push({mesh:band(wl,wr,.03,.03,6.5,tro,{um:2}),trocken:tro,baue:()=>SP(makro(PB({...AS,roughness:.9,envMapIntensity:1.1,color:0xf4f0ea,normalScale:.55,...PO(2)},true),{s:1/46,st:.42,bruch:.63}))});
  const spur=gummi();if(!S.land)band(i=>S.e[i]+1.95,i=>S.e[i]-1.95,.034,.034,11,L({map:spur,transparent:true,depthWrite:false,...PO(3)}));
  const bs=bremsspur(),bremst=i=>{for(let q=0;q<7;q++)if(S.v[(i+q)%n]-S.v[(i+q+1)%n]>.45*S.ds/5)return true;return false};if(!S.land)band(i=>S.e[i]+2.1,i=>S.e[i]-1.9,.036,.036,17,L({map:bs,transparent:true,depthWrite:false,...PO(3.5)}),{maske:bremst});
  const fb=farbband(),weiss=L({map:fb,color:0xf4f3ee,transparent:true,depthWrite:false,...PO(4)});const aus=i=>!S.land||!S.namen.some(q=>i>=q[0]+3&&i<q[1]-3);/* im Ort gibt es Bordsteine statt Randlinien */band(i=>wl(i)-.12,i=>wl(i)-.36,.036,.036,2.2,weiss,{maske:aus});band(i=>wr(i)+.36,i=>wr(i)+.12,.036,.036,2.2,weiss,{maske:aus});
