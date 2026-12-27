@@ -1,5 +1,5 @@
 // Leben am Streckenrand von Ranstadt nach Merkenfritz: Zuschauer, die sich nach den Autos umdrehen und winken, Kühe auf den Weiden,
-// Vogelschwärme, Störche, Rauch aus den Schornsteinen, Kirchenglocken und Beifall. Nur Bild und Ton: Alles steht außerhalb der Fahrbahnbegrenzung,
+// Vogelschwärme, Störche, Rauch aus den Schornsteinen, Kirchenglocken. Nur Bild und Ton: Alles steht außerhalb der Fahrbahnbegrenzung,
 // nichts davon wirkt auf das Fahren, und jedes Gerät rechnet für sich. Bewegt wird fast alles im Grafikprogramm.
 import * as T from 'three';
 import {hash} from './welt.js';
@@ -152,24 +152,21 @@ vec2 gDreh(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(v.x*c-v.y*s,v.x*s
   const q=new T.PlaneGeometry(1,1),K=new Map(),je=modern?9:5;for(const[x,y,z]of schlote){const[d,j]=nah(x,-z,130);if(j<0||d>(modern?85:55))continue;const u=hash(x,z);if(u>.75)continue;const k=(j/30|0);(K.get(k)||K.set(k,[]).get(k)).push([x,y,z,u/.75])}
   for(const l of K.values()){const g=new T.InstancedBufferGeometry();g.setIndex(q.index);for(const k of['position','normal','uv'])g.setAttribute(k,q.attributes[k]);const P=[],Z=[];let cx=0,cy=0,cz=0;for(const[x,y,z,u]of l){cx+=x/l.length;cy+=y/l.length;cz+=z/l.length;for(let k=0;k<je;k++){P.push(x,y,z,(k+hash(x,k)*.5)/je);Z.push(u,hash(z,3))}}g.setAttribute('iP',new T.InstancedBufferAttribute(new Float32Array(P),4));g.setAttribute('iZ',new T.InstancedBufferAttribute(new Float32Array(Z),2));g.instanceCount=P.length/4;g.boundingSphere=new T.Sphere(new T.Vector3(cx,cy+3,cz),Math.max(...l.map(q=>Math.hypot(q[0]-cx,q[2]-cz)))+9);
    const o=new T.Mesh(g,m);o.renderOrder=3;o.userData.beweglich=1;W.add(o);const r={o,weit:modern?250:170,x:cx,z:cz,r:g.boundingSphere.radius,rauch:1};rauch.push(r);gruppen.push(r)}}
- // ---- Ton: Glocken an den Kirchen, Beifall bei den Zuschauern
+ // ---- Ton: Glocken an den Kirchen
  let kl=null;const glocke=A=>{const l=A.sampleRate*4.6|0,b=A.createBuffer(1,l,A.sampleRate),d=b.getChannelData(0),f=440,P=[[.5,.50,3.4],[1,.62,2.3],[1.189,.55,1.9],[1.5,.24,1.2],[2,1,1.5],[2.52,.34,.8],[3.01,.42,.7],[4.17,.26,.42],[5.43,.15,.26],[6.8,.08,.16]];for(const[r,v,t]of P)for(const e of[-.0011,.0013]){const w=G2*f*r*(1+e)/A.sampleRate;for(let i=0;i<l;i++)d[i]+=Math.sin(w*i)*v*.5*Math.exp(-i/A.sampleRate/t*2.2)}
    let m=0;for(let i=0;i<l;i++){d[i]*=Math.min(1,i/90)*Math.min(1,(l-i)/4000);m=Math.max(m,Math.abs(d[i]))}for(let i=0;i<l;i++)d[i]=Math.tanh(d[i]/m*2.6);return b};
- const beifall=A=>{const sr=A.sampleRate,l=sr*2.6|0,b=A.createBuffer(1,l,sr),d=b.getChannelData(0);for(let k=0;k<30;k++){const te=.20+Math.random()*.10,ph=Math.random()*te,v=.35+Math.random()*.65,ff=.16+Math.random()*.30;for(let t=ph;t<2.6;t+=te*(.94+Math.random()*.12)){let a=0,z=0;const s=t*sr|0,m=sr*.022|0;for(let i=0;i<m;i++){const x=Math.random()*2-1;a+=(x-a)*ff;z+=(a-z)*.06;d[(s+i)%l]+=(a-z)*v*Math.exp(-i/m*5)}}}let m=0;for(const x of d)m=Math.max(m,Math.abs(x));for(let i=0;i<l;i++)d[i]=Math.tanh(d[i]/m*3.2)*.9;return b};
  const turm=S.kirchen.map(([nm,x,y],k)=>({x,y,f:[.80,.94,.71,.89,.75][k%5],n:[0,0]}));
- const ton=(dt,A,V,ich)=>{if(!A||!V||A.state!='running')return;if(!kl){const s=A.createBufferSource(),g=A.createGain(),p=A.createStereoPanner?.();s.buffer=beifall(A);s.loop=true;g.gain.value=0;s.connect(g);if(p){g.connect(p);p.connect(V.druck)}else g.connect(V.druck);s.start();kl={A,g,p,s,b:glocke(A)}}
+ const ton=(dt,A,V,ich)=>{if(!A||!V||A.state!='running')return;if(!kl)kl={b:glocke(A)};
    const t=A.currentTime,C=Math.cos(ich.psi),N=Math.sin(ich.psi),seit=(x,y)=>{const dx=x-ich.x,dy=y-ich.y,l=Math.hypot(dx,dy)||1;return Math.max(-.8,Math.min(.8,(dx*N-dy*C)/l*Math.min(1,l/12)))};
-   // Beifall: wie viele stehen in der Nähe
-   if((kl.takt=(kl.takt||0)-dt)<=0){kl.takt=.12;let v=0,x=0;for(const r of gruppen)if(r.o.material===menschM&&Math.hypot(r.x-ich.x,r.z+ich.y)<r.r+45)for(const q of r.liste){const l=Math.hypot(q.x-ich.x,q.z+ich.y);if(l<42){const g=1/(1+(l/9)**2);v+=g;x+=g*seit(q.x,-q.z)}}kl.v=Math.min(1,v*.30);kl.g.gain.setTargetAtTime(.42*kl.v,t,.10);kl.p?.pan.setTargetAtTime(v?x/v*.7:0,t,.15)}
    for(const u of turm){const l=Math.hypot(u.x-ich.x,u.y-ich.y);if(l>430){u.n=[0,0];continue}const v=.62/(1+(l/150)**1.8)*Math.min(1,(430-l)/90);[[1,1.32],[.749,1.67]].forEach(([f,te],k)=>{if(!u.n[k]||u.n[k]<t-.3)u.n[k]=t+.05+k*.45;while(u.n[k]<t+.10){const s=A.createBufferSource(),g=A.createGain(),p=A.createStereoPanner?.();s.buffer=kl.b;s.playbackRate.value=u.f*f;g.gain.value=v*(k?1:.8);s.connect(g);if(p){p.pan.value=seit(u.x,u.y)*.8;g.connect(p);p.connect(V.druck)}else g.connect(V.druck);s.start(u.n[k]);s.onended=()=>{g.disconnect();p?.disconnect()};u.n[k]+=te*(.985+Math.random()*.03)}})}};
- const still=()=>{if(kl){kl.g.gain.setTargetAtTime(0,kl.A.currentTime,.06);kl.v=0}};W.userData.frei.push(()=>{try{kl?.s.stop()}catch(e){}for(const d of tiefen.values())d.dispose()});
- let winter=false,spar=false;const X={leute,kuehe,herden,schwarm,gruppen,rauch,uT,get beifall(){return kl?.v||0},still,
+ W.userData.frei.push(()=>{for(const d of tiefen.values())d.dispose()});
+ let winter=false,spar=false;const X={leute,kuehe,herden,schwarm,gruppen,rauch,uT,
   winter(a){winter=a;uW.value=a?1:0},sparsam(){spar=true},
   // Neues Rennen: Die Krähen sitzen wieder
   zurueck(){for(const r of schwarm){r.sitzt=true;const a=r.o.geometry.attributes.iS;a.array.fill(1e6);a.needsUpdate=true}},
   // orte: bis zu vier Stellen, nach denen sich alle umdrehen [x,y]. ich: Ohr des Spielers
   schritt(dt,orte,ich,t){uT.value+=dt;orte.forEach((o,i)=>{if(i<4)uA.value[i].set(o.x,-o.y,0,0)});for(let i=orte.length;i<4;i++)uA.value[i].set(1e6,1e6,0,0);uR.value.copy(W.fog.color).lerp(WEISS,.45);
    if(dt)for(const r of schwarm)if(r.sitzt&&orte.some(o=>Math.hypot(o.x-r.x,o.y+r.z)<48)){r.sitzt=false;const a=r.o.geometry.attributes.iS;a.array.fill(uT.value);a.needsUpdate=true}
-   if(!dt||!ich)still();else if(t)ton(dt,t.A,t.V,ich)},
+   if(dt&&ich&&t)ton(dt,t.A,t.V,ich)},
   folge(p){for(const r of gruppen){const w=(spar?.6:1)*r.weit+r.r;r.o.visible=!(r.sommer&&winter)&&!(spar&&r.rauch)&&(r.x-p.x)**2+(r.z-p.z)**2<w*w}}};
  return W.userData.leben=X}

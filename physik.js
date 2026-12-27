@@ -39,25 +39,36 @@ export function neuesAuto(S,i=0,e,typ=0){const p=S.punkt(i,0,e??S.e[i]);return{x
 export function finde(S,c,weit=8){let b=1e18,bi=c.i;const n=S.n;for(let q=-weit;q<=weit;q++){const i=((c.i+q)%n+n)%n,d=(S.x[i]-c.x)**2+(S.y[i]-c.y)**2;if(d<b){b=d;bi=i}}
  for(const i of[bi,(bi-1+n)%n]){const j=(i+1)%n,ax=S.x[j]-S.x[i],ay=S.y[j]-S.y[i],f=((c.x-S.x[i])*ax+(c.y-S.y[i])*ay)/(ax*ax+ay*ay);if(f>=0||i!=bi){c.i=i;c.f=kl(f,0,1);break}}
  const p=S.punkt(c.i,c.f,0);c.e=-(c.x-p[0])*Math.sin(p[2])+(c.y-p[1])*Math.cos(p[2]);c.tp=p[2]}
-const kmaxi=(v,g,q=1)=>Math.min(.17,(g?6.2:14.2*q)/(v*v+1));
-function wunsch(S,c,quer=0){const Ld=5.5+.42*Math.abs(c.v),q=c.i+c.f+Ld/S.ds,i=Math.floor(q)%S.n,f=q-Math.floor(q),p=S.at(S.psi,i,0),x=S.at(S.lx,i,f)-Math.sin(p)*quer,y=S.at(S.ly,i,f)+Math.cos(p)*quer,a=wi(Math.atan2(y-c.y,x-c.x)-c.psi);return 2*Math.sin(kl(a,-1.5,1.5))/Math.max(4,Math.hypot(x-c.x,y-c.y))}
-export function autopilot(S,c,{tempo=1,quer=0,vmax=99,kraft=1}={}){const D=AUTOS[c.typ],km=kmaxi(c.v,c.gras,D.grip),vt=Math.min(vmax,S.at(S.v,c.i+1,c.f)*Math.sqrt(D.ki)*tempo*(1-Math.min(.14,Math.abs(quer)*.03))),d=vt-c.v;return{st:kl(wunsch(S,c,quer)/km,-1,1),gas:Math.min(kraft,d>.15?kl(d*.9,.15,1):0),br:d<-.5?kl(-d*.45,0,1):0,boost:!!D.boost&&kraft>.95&&d>5&&c.v>9&&(c.bo>.5||c.boAn)}}
+const kmaxi=(v,g,q=1,mu=1)=>Math.min(.17,(g?6.2*Math.sqrt(mu):14.2*q*mu)/(v*v+1));
+// Haftung der Straße: S.mu = 1 trocken, darunter rutschig (nur wenn das eingeschaltet ist). Im Tunnel bleibt es trocken.
+const haft=(S,c)=>S.mu<1&&!(S.tunnel&&c.i>=S.tunnel[0]&&c.i<S.tunnel[1])?S.mu:1;
+// Rechnet das Kurventempo und die Bremspunkte für Autopilot und Fahrlehrer auf die Haftung um. Bei 1 gilt wieder die Vorgabe.
+export function haftung(S,mu){S.v0??=S.v;S.mu=mu;if(mu>=1){S.v=S.v0;return S}const n=S.n,o=S.offen,ix=o?i=>kl(i,0,n-1):i=>(i%n+n)%n,
+  kr=S.lx.map((_,i)=>{const a=ix(i-1),b=ix(i+1);if(a==i||b==i)return 0;const x1=S.lx[i]-S.lx[a],y1=S.ly[i]-S.ly[a],x2=S.lx[b]-S.lx[i],y2=S.ly[b]-S.ly[i];return Math.abs(wi(Math.atan2(y2,x2)-Math.atan2(y1,x1)))/((Math.hypot(x1,y1)+Math.hypot(x2,y2))/2||1)}),
+  g=kr.map((k,i)=>(kr[ix(i-1)]+2*k+kr[ix(i+1)])/4),v=S.v0.map((v,i)=>Math.min(v,Math.sqrt(10.6*.80*mu/Math.max(g[i],1e-5))));
+ for(let r=o?1:2;r--;)for(let i=n-1;i>=0;i--)if(!o||i<n-1)v[i]=Math.min(v[i],Math.sqrt(v[ix(i+1)]**2+2*7.4*.74*mu*S.ds));
+ S.v=v.map((v,i)=>Math.max(v,S.v0[i]*Math.sqrt(mu*.74)));return S}
+function wunsch(S,c,quer=0){const Ld=5.5+(S.mu<1?.46:.42)*Math.abs(c.v),q=c.i+c.f+Ld/S.ds,i=Math.floor(q)%S.n,f=q-Math.floor(q),p=S.at(S.psi,i,0),x=S.at(S.lx,i,f)-Math.sin(p)*quer,y=S.at(S.ly,i,f)+Math.cos(p)*quer,a=wi(Math.atan2(y-c.y,x-c.x)-c.psi);return 2*Math.sin(kl(a,-1.5,1.5))/Math.max(4,Math.hypot(x-c.x,y-c.y))}
+export function autopilot(S,c,{tempo=1,quer=0,vmax=99,kraft=1}={}){const D=AUTOS[c.typ],km=kmaxi(c.v,c.gras,D.grip,haft(S,c)),vt=Math.min(vmax,S.at(S.v,c.i+1,c.f)*Math.sqrt(S.mu<1?1+(D.ki-1)*.35:D.ki)*tempo*(1-Math.min(.14,Math.abs(quer)*.03))),d=vt-c.v;return{st:kl(wunsch(S,c,quer)/km,-1,1),gas:Math.min(kraft,d>.15?kl(d*.9,.15,1):0),br:d<-.5?kl(-d*.45,0,1):0,boost:!!D.boost&&kraft>.95&&d>5&&c.v>9&&(c.bo>.5||c.boAn)}}
 export function schritt(S,c,inp,dt){
  const D=AUTOS[c.typ];finde(S,c);const wl=S.at(S.wl,c.i,c.f),wr=S.at(S.wr,c.i,c.f);c.gras=c.e>wl+1.1||c.e<-wr-1.1;
  const lt=dt*(inp.hilfe?(D.elektro?6:4.5)*(inp.flott||1):12);c.st+=kl(inp.st-c.st,-lt,lt);
- const v=Math.abs(c.v),km=kmaxi(v,c.gras,D.grip)*(D.front&&inp.gas>.9&&v>4?.95:1);let k=c.st*km;
- if(inp.hilfe&&v>3)k=kl(k+.45*(inp.helf??1)*(1-.6*Math.abs(c.st))*kl(wunsch(S,c),-km,km),-km,km);
+ const mu=haft(S,c),v=Math.abs(c.v);let km=kmaxi(v,c.gras,D.grip,mu)*(D.front&&inp.gas>.9&&v>4?.95:1),k=c.st*km;
+ if(inp.hilfe&&v>3)k=kl(k+.45*(inp.helf??1)*(1-.6*Math.abs(c.st))*kl(wunsch(S,c,c.aus||0),-km,km),-km,km);
+ // Rutschig: Wer bremst oder voll Gas gibt, hat weniger Haftung für die Kurve, und das Auto folgt dem Lenkrad mit Verzögerung.
+ // rut: wie weit die Nase schon weiter gedreht ist, als das Auto fährt (nur fürs Bild, die Reifen und den Ton)
+ if(mu<1){const zieh=Math.min(.86,Math.abs(c.along)/(10.5*mu)),z=km*Math.sqrt(1-zieh*zieh),ziel=kl(k,-z,z),kr=c.kr??k;c.kr=kr+(ziel-kr)*(1-Math.exp(-dt*(1.6+4/(mu<.65?1+v*.075:.55+v*.03))));const r=v>3?kl((k-c.kr)*v*v/(9*mu),-1,1):0;c.rut=(c.rut||0)+(r-(c.rut||0))*Math.min(1,dt*3.2);k=c.kr}else{c.kr=k;c.rut=0}
  c.alat=v*v*k;c.psi=wi(c.psi+c.v*k*dt);
  // Boost: Vorrat 1..0. Ganz leer gefahren muss er erst wieder voll laden.
  const Bo=D.boost;c.boAn=!!(Bo&&inp.boost&&inp.gas>.05&&c.v>=0&&!c.boSperre&&c.bo>0);if(Bo){if(c.boAn){c.bo=Math.max(0,c.bo-dt/Bo.dauer);if(!c.bo)c.boSperre=true}else{c.bo=Math.min(1,c.bo+dt/Bo.laden);if(c.bo>=1)c.boSperre=false}}
  // Antrieb: Zugkraft bei niedrigem Tempo, darüber begrenzt die Leistung
  let a=0;if(c.schalt>0)c.schalt-=dt;
- const vm=D.vmax*(c.boAn?1.05:1),gas=c.schalt>0||v>vm?0:inp.gas;a+=gas*(c.v<0?6:Math.min(D.amax*(c.boAn?Bo.zug:1),D.kwt*(c.boAn?Bo.kw*Bo.extra:1)/Math.max(v,1)));
- if(inp.br){if(c.v>.4)a-=inp.br*(c.gras?6:10.5);else a-=inp.br*(c.v>-7?4:0)}
- const wid=5.2e-4*v*v+(gas||inp.br?0:.9)+(c.gras?1.6+.10*v:0)+Math.max(0,Math.abs(c.alat)/D.grip-10.5)*.45;
+ const vm=D.vmax*(c.boAn?1.05:1),gas=c.schalt>0||v>vm?0:inp.gas;a+=gas*(c.v<0?6:Math.min(D.amax*(c.boAn?Bo.zug:1),mu<1?9.4*mu:99,D.kwt*(c.boAn?Bo.kw*Bo.extra:1)/Math.max(v,1)));
+ if(inp.br){if(c.v>.4)a-=inp.br*(c.gras?6*Math.sqrt(mu):10.5*mu);else a-=inp.br*(c.v>-7?4:0)}
+ const wid=5.2e-4*v*v+(gas||inp.br?0:.9)+(c.gras?1.6+.10*v:0)+Math.max(0,Math.abs(c.alat)/(D.grip*mu)-10.5)*.45*mu+(mu<1?Math.abs(c.rut||0)**1.5*(3+.10*v)+(c.gras?.14*v:0):0); // quer rutschen und tiefe Wiese kosten Tempo
  a-=Math.sign(c.v)*Math.min(wid,v/dt);a-=9.81*Math.sin(Math.atan((S.at(S.h,c.i+1,0)-S.at(S.h,c.i,0))/S.ds))*Math.cos(c.psi-c.tp)*(v>.3||gas?1:0);
  c.v+=a*dt;if(!gas&&!inp.br&&Math.abs(c.v)<.12)c.v=0;c.along+=(a-c.along)*Math.min(1,dt*8);
- c.schlupf=Math.max(0,Math.abs(c.alat)/D.grip-9.8)/3+(inp.br>.85&&v>8?.35:0)+(gas>.9&&v<7&&v>.5?.7:0);
+ c.schlupf=Math.max(0,Math.abs(c.alat)/(D.grip*mu)-9.8)/3+(inp.br>.85&&v>8?.35:0)+(gas>.9&&v<(mu<1?13:7)&&v>.5?.7:0)+(mu<1?Math.abs(c.rut)*.5:0);
  c.x+=Math.cos(c.psi)*c.v*dt;c.y+=Math.sin(c.psi)*c.v*dt;
  // Leitplanke
  finde(S,c,2);const rl=S.at(S.rl,c.i,c.f)-1.25,rr=S.at(S.rr,c.i,c.f)-1.25,ue=c.e>rl?c.e-rl:c.e<-rr?c.e+rr:0;

@@ -4,8 +4,8 @@
 const N=7,VOLL=4,LAENGE=18,zahl=x=>typeof x=='number'&&isFinite(x),jetzt=()=>performance.now(),alleCars=[...Array(N).keys()];
 import {raum as dienst} from './raum.js';
 export function netzwerk({status,starte,imRennen}){
- const ich={car:-1,ort:'',w:0,bereit:0,da:0,alt:0,nein:0,ri:0},part=alleCars.map(()=>null),letzt=alleCars.map(()=>null),rtt=alleCars.map(()=>120),neinG=alleCars.map(()=>null);
- let abk=0,abg=-1,raum=null,zustand='aus',laden=false,mein='',mit=[];
+ const ich={car:-1,ort:'',w:0,bereit:0,da:0,alt:0,nein:0,ri:0,be:0},part=alleCars.map(()=>null),letzt=alleCars.map(()=>null),rtt=alleCars.map(()=>120),neinG=alleCars.map(()=>null);
+ let abk=0,abg=-1,abed=0,raum=null,zustand='aus',laden=false,mein='',mit=[];
  const melde=()=>status(bild()),senden=p=>{Object.assign(ich,p);raum?.presence(p).catch(()=>{});melde()};
  const da=()=>part.filter(Boolean),pr=c=>part[c]?.presence;
  const ort=()=>{let o=ich.ort,w=ich.w;for(const p of da()){const q=p.presence;if(zahl(q.w)&&q.w>w&&(q.ort=='monaco'||q.ort=='nuerburgring'||q.ort=='land')){w=q.w;o=q.ort}}return o};
@@ -30,7 +30,9 @@ export function netzwerk({status,starte,imRennen}){
    try{await starte(ort(),null);laden=false;if(ich.bereit)senden({da:n})}catch(e){console.error(e);laden=false;senden({bereit:0})}ablauf();return}
   if(ich.da>ich.alt&&mit.every(c=>c==ich.car||!part[c]||zahl(pr(c).da)&&pr(c).da>=ich.da)){mit=mit.filter(c=>c==ich.car||part[c]);if(mit.length<2){senden({da:ich.alt,bereit:0});return}const n=ich.da;clearTimeout(abk);letzt.fill(null);senden({alt:n,bereit:0});starte(ort(),verbindung(n,mit.slice()))}}
   // Fahrtrichtung: Es gilt der Wunsch des Autos mit der kleinsten Nummer, damit alle Geräte gleich entscheiden
- const verbindung=(n,ids)=>({ids,ego:ich.car,zurueck:!!(ids[0]==ich.car?ich.ri:pr(ids[0])?.ri),
+ const verbindung=(n,ids)=>({ids,ego:ich.car,nr:n,
+  // Glätte und Verkehr nach dem Auto mit der kleinsten Nummer. Ist es weg, bleibt es beim letzten Stand
+  bed(){const p=ids[0]==ich.car?ich:pr(ids[0]);if(p)abed=zahl(p.be)?p.be&15:0;return abed},zurueck:!!(ids[0]==ich.car?ich.ri:pr(ids[0])?.ri),
   sende(a){const s=[n,...a.map(q=>Math.round(q*1000)/1000),Math.round(jetzt())];raum?.presence({s,e:letzt.map(l=>l&&[l.s[LAENGE-1],Math.round(jetzt()-l.rx)])}).catch(()=>{})},
   hole:c=>letzt[c]&&letzt[c].s[0]===n?{s:letzt[c].s,alter:jetzt()-letzt[c].rx,rtt:rtt[c]}:null,
   // Wer fehlt noch für einen Neustart? Wer hat einen gewünscht (-1: niemand)?
@@ -40,4 +42,4 @@ export function netzwerk({status,starte,imRennen}){
  async function verbinde(){if(raum||zustand=='sucht')return;zustand='sucht';melde();let r=null;r=dienst;
   if(!r){zustand='fehlt';melde();return}raum=r;const kaputt=()=>{zustand='fehlt';part.fill(null);melde()};
   r.onPeers(c=>{const s=c.peers.find(p=>p.sameTab);if(s)mein=s.peer;pruefe()},kaputt);r.onConnection(v=>{zustand=v?'da':'sucht';melde()},kaputt);r.presence(ich).catch(()=>{})}
- return{verbinde,bild,auto:c=>{const b=belegt();if(!b[c]&&(ich.car==c||b.filter(Boolean).length<VOLL)){senden({car:ich.car==c?-1:c,bereit:0});pruefe()}},strecke:o=>senden({ort:o,w:Math.max(ich.w,...da().map(p=>zahl(p.presence.w)?p.presence.w:0))+1}),bereit:()=>{senden({bereit:ich.bereit?0:1,ri:0});ablauf()},verlasse:()=>senden({car:-1,bereit:0})}}
+ return{verbinde,bild,bedingung:b=>{if(b!==ich.be)senden({be:b})},auto:c=>{const b=belegt();if(!b[c]&&(ich.car==c||b.filter(Boolean).length<VOLL)){senden({car:ich.car==c?-1:c,bereit:0});pruefe()}},strecke:o=>senden({ort:o,w:Math.max(ich.w,...da().map(p=>zahl(p.presence.w)?p.presence.w:0))+1}),bereit:()=>{senden({bereit:ich.bereit?0:1,ri:0});ablauf()},verlasse:()=>senden({car:-1,bereit:0})}}

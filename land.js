@@ -8,6 +8,7 @@ import {dorfkern,HAENGT} from './dorf.js';
 import {pfannen,bruchstein,sandstein,gehweg,kopfstein,belag,witter,spurig} from './ober.js';
 import {umwurf} from './umwurf.js';
 import {leben} from './leben.js';
+import {verkehr} from './verkehr.js';
 import {HAUS,DAZU,WEISER,BAEUME,BAUSTELLE,KURVEN,RAND,SPERR,STREIFEN,MUENDUNG} from './orte.js';
 // Straßenrand nach den Videos: Planken rücken nah an die Fahrbahn, Hänge laufen an den Enden weich aus
 function raender(S){const n=S.x.length,G=s=>({s,pl:new Uint8Array(n),H:new Float32Array(n),br:new Float32Array(n).fill(24),im:new Uint8Array(n),mauer:new Uint8Array(n),ort:new Uint8Array(n),frei:new Uint8Array(n)}),X={1:G(1),'-1':G(-1)};
@@ -220,5 +221,5 @@ export function baueLand(S,modern,R){
  B.push(...GB);const wf=wald(W,R,B,modern);let gf=null;
  if(modern){const A=[];for(let i=0;i<n;i+=8){const l=[];if(!dorf(i)&&!dorf(Math.min(n-1,i+8)))for(const s of[1,-1])for(let k=0;k<230;k++){const j=Math.min(n-2,i+zu()*8|0),f=zu(),a=(s>0?S.wl:S.wr)[j]+.3,b=(s>0?S.rl:S.rr)[j]-.15,e=a+zu()**.7*(b-a),p=S.punkt(j,f,s*e);offen.has(j+'_'+s)||offen.has(j+1+'_'+s)||l.push([p[0],S.at(S.h,j,f)-.05,-p[1]])}A.push(l)}gf=bueschel(W,A)}W.userData.winter=a=>{wf.winter(a);gf?.winter(a);W.userData.leben?.winter(a)};wasserM.userData.eis=1;
  const lb=leben({S,W,n,modern,hoehe,nah,seite,FA,offen,steg,dorf,dicht,DW,karte:(x,y)=>zelle(KA_,x,y,0),belegt,frei,RA,hang,B,schlote,wiese,setze,box,L});
- buendel(W);for(const s of W.userData.strasse)s.mesh.userData.weit=1; const teile=zerteile(W,S);
+ buendel(W);for(const s of W.userData.strasse)s.mesh.userData.weit=1; const teile=zerteile(W,S);verkehr({W,PB,modern});
  const alt=W.userData.folge;W.userData.folge=p=>{alt(p);wf(p);gf?.(p);teile(p);lb.folge(p)};const sp=W.userData.sparsam;W.userData.sparsam=()=>{sp();gf?.aus();gf=null;lb.sparsam()};W.userData.hoehe=hoehe;return W}

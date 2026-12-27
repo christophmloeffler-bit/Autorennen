@@ -1,7 +1,7 @@
 // Probefahrt und Rennen: bis zu drei Autos, Kameras, Anzeigen und Bedienung.
 // Jeder Teilnehmer P hat ein Auto (id 0 Felix, 1 Robin, 2 Claus, 3 Yvi, 4 O.C., 5 Anna, 6 Tina) und eine Art: ich, mensch, ki oder fern.
 import * as T from 'three';
-import {strecke,gegenrichtung,neuesAuto,autopilot,schritt,finde,zweikampf,naechster,beruehrung,regie,GANG,AUTOS} from './physik.js';
+import {strecke,gegenrichtung,haftung,neuesAuto,autopilot,schritt,finde,zweikampf,naechster,beruehrung,regie,GANG,AUTOS} from './physik.js';
 import {montiere,holeAuto,verdeck,fernstufe,kopfDrehen} from './wagen.js';
 import {baueWelt} from './welt.js';
 import {wetter} from './wetter.js';
@@ -30,6 +30,8 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  const schuel=new Set();try{for(const i of JSON.parse(localStorage.getItem('robin-fahrschule')||'[]'))if(PP[i])schuel.add(i)}catch(e){}
  // feld: alle Autos im Rennen, sicht: wer ein Bild bekommt, ego: das eigene Auto (geteilt: das erste)
  const F={aktiv:false};let feld=[],sicht=[],ego=PP[0],opt={},auto=true,rt=0,laeuft=false,start=0,vorher=0,weit=0,sauber=true,best=null,schluessel='',akk=0,msg=0,rz=0,platz=1;
+ // Bedingungen: rutschige Straße (nur bei Regen oder im Winter) und Gegenverkehr, beides abschaltbar. nr: Nummer des Rennens für den Verkehrsplan
+ const VK=W.userData.verkehr;let wuW=[false,false,false],bedK='',mu=1,vkAn=false,nrR=1;const bedT=()=>(mu<.65?'-schnee':mu<1?'-nass':'')+(vkAn?'-verkehr':'');
  const RUNDEN=S.offen?1:S.eng?3:2,H=1/120,andere=P=>feld.filter(q=>q!==P).map(q=>q.c),dreh=d=>d<-S.n/2?d+S.n:d>S.n/2?d-S.n:d,fort=P=>P.ges+P.c.f;
  // ---- Bedienung: eine Eingabe je Auto, egal ob Taste oder Knopf
  const leer=()=>PP.forEach(P=>{for(const q in P.T)P.T[q]=false});
@@ -75,19 +77,20 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  const setz=(g,v)=>K&&g&&g.gain.setTargetAtTime(v,motor.ton().A.currentTime,.05),still=()=>{if(K){for(const g of[K.q,K.w,K.r,K.n])setz(g,0);K.st.forEach(s=>setz(s.g,0))}};
  // ---- Start und Ende. opt: {modus:'solo'|'duell'|'netz', ego, ids, manuell, netz}
  // Geisterauto: Kennung aus Strecke, Richtung, Auto und Fahrmodus. selbstG: diese Fahrt ist bisher ganz selbst gefahren
- let selbstG=false,gart='',gtext='',gtakt=0;const geistAn=neu=>{const k=ort+(F.zurueck?'-rueck':'')+'-'+ego.id+(schuel.has(ego.id)?'-schule':'');if(neu||k!=gart){gart=k;GA.start(S,ego,k,mitGeist)}},
+ let selbstG=false,gart='',gtext='',gtakt=0;const geistAn=neu=>{const k=ort+(F.zurueck?'-rueck':'')+bedT()+'-'+ego.id+(schuel.has(ego.id)?'-schule':'');if(neu||k!=gart){gart=k;GA.start(S,ego,k,mitGeist)}},
   runde=()=>{const c=ego.c;return S.offen?fort(ego):c.i+c.f-(c.i>S.n/2&&weit<S.n/2?S.n:0)};
  F.geist=a=>{mitGeist=a;try{localStorage.setItem('robin-geisterauto',a?1:0)}catch(e){}if(!F.aktiv||F.zwei)return;GA.schalte(ego,a);gtext='';if(laeuft)sage(!a?'Ohne Geisterauto':GA.da?'Das Geisterauto fährt mit':'Noch kein Geisterauto. Fahr einmal selbst ins Ziel.',2.6)};
  F.start=o=>{ehrAus();opt=o;F.netz=o.netz||null;F.pult=o.pult||null;{const z=!!(S1&&(o.netz?o.netz.zurueck:o.zurueck));if(z!=!!F.zurueck){F.zurueck=z;richtung(z);karteMalen()}}$('f-rev').textContent=S.offen?'Revanche nach '+(F.zurueck?'Merkenfritz':'Ranstadt'):'Revanche';F.zwei=o.modus!='solo';ego=PP[o.ego??o.ids[0]];const ids=F.zwei?[...o.ids,...(F.pult&&o.ids.length<2?o.gegner??=PP.map(P=>P.id).filter(i=>!o.ids.includes(i)).sort(()=>Math.random()-.5).slice(0,3):[])].sort():[ego.id,...(o.gegner??=PP.map(P=>P.id).filter(i=>i!=ego.id).sort(()=>Math.random()-.5).slice(0,3))];feld=ids.map(i=>PP[i]);sicht=o.modus=='duell'?feld.filter(P=>o.ids.includes(P.id)):[ego];if(o.modus=='duell')ego=sicht[0];if(sicht.length>2)F.sparsam();if(F.zwei&&km==3)km=0;kbild();$('f-kwahl').hidden=true;$('f-lim').hidden=true;
   PP.forEach(P=>{P.w.wagen.visible=feld.includes(P);P.art=F.netz?(P===ego?'mensch':'fern'):F.zwei&&sicht.includes(P)?'mensch':'ki';P.rad=null;P.rg2={tempo:.93,kraft:.9};P.pm=0;if(F.pult&&sicht.includes(P)){P.pm=F.pult.modus(P.id);schuel[P.pm==1?'add':'delete'](P.id)}});
   feld.forEach((P,k)=>{const i=I0-(F.zwei?(k<3?5:7):[7,5,3,1][k]),e=F.zwei?(feld.length>2?[3.7,0,-3.7,1.85,-1.85]:[2.6,-2.6])[k]:[2.6,-2.6,2.6,-2.6][k];P.c=neuesAuto(S,i,e,P.id);P.c.psi=S.psi[i];P.zahl={v:0,b:0,k:0};Object.assign(P,{ges:i-I0,ziel:0,z:{seite:0,quer:e-S.e[i]},hang:0,fest:0,weg:0,emit:0,emit2:0,blitz:null,zwarn:-1});P.Q.neu=true;$('d-msg'+P.id).classList.remove('da')});
   const k=document.body.classList;k.toggle('duell',F.zwei);k.toggle('netz',!!F.netz||F.zwei&&sicht.length==1);k.toggle('drei',sicht.length==3);k.toggle('vier',sicht.length==4);k.toggle('pultspiel',!!F.pult);k.toggle('hatboost',!!ego.D.boost);[0,1,2,3,4,5,6].forEach(i=>{$('d-'+i).hidden=!sicht.includes(PP[i]);$('d-'+i).dataset.feld=sicht.indexOf(PP[i])});PP.forEach(P=>P.still=0);
+  nrR=F.netz?F.netz.nr:1+Math.random()*1e6|0;bedK='';lage_();if(VK)VK.start(S,vkAn,nrR,F.zurueck?'Merkenfritz':'Ranstadt');feld.forEach(P=>{P.vq=0;P.m=null;P.crash=null});
   menu(false);$('f-rev').hidden=$('f-frage').hidden=true;R.setScissorTest(false);R.setViewport(0,0,innerWidth,innerHeight);
-  schluessel=(ort=='nuerburgring'?'robin-bestzeit':'robin-bestzeit-'+ort+(F.zurueck?'-rueck':''))+(ego.id?'-'+ego.id:'');best=null;try{best=+localStorage.getItem(schluessel)||null}catch(e){}
+  schluessel=(ort=='nuerburgring'?'robin-bestzeit':'robin-bestzeit-'+ort+(F.zurueck?'-rueck':''))+bedT()+(ego.id?'-'+ego.id:'');best=null;try{best=+localStorage.getItem(schluessel)||null}catch(e){}
   W.userData.umwurf?.zurueck();W.userData.leben?.zurueck();rz=0;rt=0;laeuft=false;start=0;vorher=ego.c.i;weit=0;sauber=!!o.manuell;akk=0;platz=feld.length;F.aktiv=true;wolke.leer();spur.leer();selbst(F.zwei||!!o.manuell);k.add('fahrt');lenkbild();
   $('f-zeit').textContent='0:00,0';$('f-best').textContent=best?'Bestzeit '+zeit(best):'';if(F.zwei){GA.aus();gart=''}else geistAn(true);gtext='';F.t0=-4.2;motor.an(!hauptauto());W.userData.ampel(0);$('f-name').textContent='';
-  if(!F.zwei)sage((F.zurueck?'Zurück nach Ranstadt! ':'')+(o.manuell?'Mach dich bereit'+(!mitGeist?'':GA.da?'. Das Geisterauto fährt mit':'. Diese Fahrt wird dein Geisterauto'):'Der Autopilot fährt'),2.8);else{const n=saetze();sicht.forEach((P,i)=>{const t=SATZTEXT[F.netz||F.pult?'pfeil':n[i]],b=F.netz?'Leertaste':t[1];dsage(P,F.pult?P.D.name+': Handy quer halten und drehen':grobzeiger?P.D.name+', mach dich bereit':`${P.D.name}: ${t[0]}${P.D.boost?', Boost: '+b:''}`,4)})}};
- F.ende=()=>{ehrAus();GA.aus();W.userData.leben?.still();F.aktiv=false;lenkbild();setz(hall,0);still();R.setScissorTest(false);R.setViewport(0,0,innerWidth,innerHeight);document.body.classList.remove('fahrt','selbst','duell','netz','drei','vier','pultspiel','hatboost','schub');const nz=F.netz;F.netz=null;F.pult=null;nz?.ende();motor.aus()};
+  if(!F.zwei)sage((F.zurueck?'Zurück nach Ranstadt! ':'')+(o.manuell?'Mach dich bereit'+(mu<1?'. Rutschige Straße!':'')+(!mitGeist?'':GA.da?'. Das Geisterauto fährt mit':'. Diese Fahrt wird dein Geisterauto'):'Der Autopilot fährt'),2.8);else{const n=saetze();sicht.forEach((P,i)=>{const t=SATZTEXT[F.netz||F.pult?'pfeil':n[i]],b=F.netz?'Leertaste':t[1];dsage(P,F.pult?P.D.name+': Handy quer halten und drehen':grobzeiger?P.D.name+', mach dich bereit':`${P.D.name}: ${t[0]}${P.D.boost?', Boost: '+b:''}`,4)})}};
+ F.ende=()=>{ehrAus();GA.aus();VK?.aus();F.aktiv=false;lenkbild();setz(hall,0);still();R.setScissorTest(false);R.setViewport(0,0,innerWidth,innerHeight);document.body.classList.remove('fahrt','selbst','duell','netz','drei','vier','pultspiel','hatboost','schub');const nz=F.netz;F.netz=null;F.pult=null;nz?.ende();motor.aus()};
  // Der große V12-Klang gehört dem ersten Auto mit Verbrenner im Bild, das keine eigene Aufnahme hat
  const hauptauto=()=>sicht.find(P=>!P.D.elektro&&!(P.D.ton&&motor.ton().V?.eigen))||null;
  const A=new T.Vector3(),B=new T.Vector3(),Z=new T.Vector3();
@@ -105,22 +108,25 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  const verdeckt=(P,an)=>{for(const q of feld)q.w.wagen.visible=an||q===P||!(km==0&&Math.hypot(q.w.wagen.position.x-P.Q.cam.position.x,q.w.wagen.position.z-P.Q.cam.position.z)<4.7)};
  const licht=P=>{W.userData.schatten(P.w.wagen.position,P.Q.cam.getWorldDirection(Z));W.userData.folge(P.Q.cam.position);for(const q of feld){q.w.licht.blick(P.Q.cam);q.w.fern?.(q!==P&&q.w.wagen.position.distanceTo(P.Q.cam.position)>(grobzeiger?15:28))}wet.sicht(P.c,imTunnel(P.c),feld)},imTunnel=c=>S.tunnel&&c.i>=S.tunnel[0]&&c.i<S.tunnel[1];
  // ---- Wer lenkt?
- const mensch=P=>{const o=P.T,C=P.c,dr=P===ego&&dreht(),ra=P.rad,br=+o.b||0,gas=o.x?1:+o.g||(dr&&lenk.auto&&!br?1:0);if(P.ziel){P.z.dt=H;return autopilot(S,C,{tempo:.75,kraft:.6,...zweikampf(S,C,naechster(S,C,andere(P)),P.z)})}
+ const mm=(P,o)=>P.m?{...o,quer:(o.quer||0)+P.m.q,vmax:Math.min(o.vmax??99,P.m.vmax)}:o;
+ const mensch=P=>{const o=P.T,C=P.c,dr=P===ego&&dreht(),ra=P.rad,br=+o.b||0,gas=o.x?1:+o.g||(dr&&lenk.auto&&!br?1:0);if(P.ziel){P.z.dt=H;return autopilot(S,C,mm(P,{tempo:.75,kraft:.6,...zweikampf(S,C,naechster(S,C,andere(P)),P.z)}))}
   if(F.zwei){P.hang=(gas||br)&&Math.abs(C.v)<1?P.hang+H:0;if(Math.cos(C.psi-C.tp)<-.3&&C.v>4&&P.dmsg<=0)dsage(P,'Andersrum!',1);if(P.hang>2.5){const bo=C.bo;Object.assign(C,neuesAuto(S,C.i,undefined,P.id),{bo});P.hang=0;dsage(P,'Weiter geht’s',1.2)}}
   // Handy eine Weile stumm: der Autopilot hält das Auto auf der Straße
-  const von=F.pult&&P.pm==2;if(F.pult&&(!ra||P.still>1.2||von)){P.z.dt=H;return autopilot(S,C,mitV(P,{tempo:von?.9:.7,kraft:.6,...zweikampfOder(P)}))}
+  const von=F.pult&&P.pm==2;if(F.pult&&(!ra||P.still>1.2||von)){P.z.dt=H;return autopilot(S,C,mm(P,mitV(P,{tempo:von?.9:.7,kraft:.6,...zweikampfOder(P)})))}
   const inp=ra?{st:ra.st,gas:ra.x?1:ra.g,br:ra.b,boost:ra.x,hilfe:true,flott:ra.flott,helf:ra.helf}:{st:(o.l?1:0)-(o.r?1:0)||(dr?lenk.st():0),gas,br,boost:!!o.x,hilfe:true,...(dr?lenk.art():{})};return schuel.has(P.id)?lehrer(P,inp):inp};
  const zweikampfOder=P=>{const g=naechster(S,P.c,andere(P));return g?zweikampf(S,P.c,g,P.z):{}};
  // Fahrlehrer: bremst vor Kurven auf ein sicheres Tempo und lenkt mit, je näher am Rand, desto kräftiger
- const lehrer=(P,inp)=>{const c=P.c;if(c.v<-.2)return inp;const L=S.at(S.wl,c.i,c.f)-P.D.breite/2,Rr=S.at(S.wr,c.i,c.f)-P.D.breite/2,w=w360(c.psi-c.tp),v=Math.abs(c.v),g=naechster(S,c,andere(P)),ap=autopilot(S,c,{tempo:.86}),
-   q=c.e+v*Math.sin(w)*.55,u=Math.max(q/Math.max(.4,L),-q/Math.max(.4,Rr)),t=Math.max(0,Math.min(1,(u-.35)/.5)),hart=Math.max(t*t*(3-2*t),Math.min(1,Math.abs(w)/.5),inp.st?.25:.45);
+ const lehrer=(P,inp)=>{const c=P.c;if(c.v<-.2)return inp;const L=S.at(S.wl,c.i,c.f)-P.D.breite/2,Rr=S.at(S.wr,c.i,c.f)-P.D.breite/2,w=w360(c.psi-c.tp),v=Math.abs(c.v),g=naechster(S,c,andere(P)),ap=autopilot(S,c,mm(P,{tempo:.86})),
+   q=c.e+v*Math.sin(w)*.55,u=Math.max(q/Math.max(.4,L),-q/Math.max(.4,Rr)),t=Math.max(0,Math.min(1,(u-.35)/.5)),hart=Math.max(t*t*(3-2*t),Math.min(1,Math.abs(w)/.5),P.m?.nah?.92:0,inp.st?.25:.45);
   // zur Straßenmitte zurück statt nur auf die Ideallinie, wenn es knapp wird
   const mitte=Math.max(-1,Math.min(1,ap.st-(u>.8?Math.sign(q)*Math.min(.5,(u-.8)*1.5):0))),f={...inp,st:inp.st*(1-hart)+mitte*hart};
   if(ap.br>0){f.br=Math.max(f.br,Math.min(1,ap.br*1.5));f.gas=0;f.boost=false}else{f.gas=Math.min(f.gas,ap.gas<1?ap.gas:1);if(ap.gas<1)f.boost=false}
   if(u>1&&v>12){f.gas=0;f.br=Math.max(f.br,.5)}return f};
  // Blitzer: Computerautos bremsen rechtzeitig, wer geblitzt wurde, darf bis zum Ortsende nur noch das Erlaubte fahren
- const zone=c=>zonen.find(z=>c.i>=z.a-50&&c.i<z.b),vorsicht=c=>{const z=zone(c);if(!z||c.i>=z.cam+1)return 99;return Math.sqrt((z.lim/3.6-.4)**2+2*5*Math.max(0,(z.cam-c.i-c.f-1)*S.ds))};
+ const zone=c=>zonen.find(z=>c.i>=z.a-50&&c.i<z.b),vorsicht=c=>{const z=zone(c);if(!z||c.i>=z.cam+1)return 99;return Math.sqrt((z.lim/3.6-.4)**2+2*(mu<1?6*mu:5)*Math.max(0,(z.cam-c.i-c.f-1)*S.ds))};
  const strafe=(P,inp)=>{if(!P.blitz)return inp;const d=P.blitz.lim/3.6-.1-P.c.v;return{...inp,boost:false,gas:Math.min(inp.gas,Math.max(0,Math.min(1,d*1.5+.12))),br:d<-.25?Math.max(inp.br,Math.min(.75,-d*.5)):inp.br}};
+ // Zweiklanghupe des Gegenverkehrs, Bus und Traktor tiefer
+ const hupe=q=>{const{A,V}=motor.ton();if(!A||!V||still_||A.state!='running')return;const t=A.currentTime,f=q.art=='bus'?[262,330]:q.art=='trecker'?[294]:q.art=='van'?[349,440]:[392,494],l=A.createBiquadFilter(),g=A.createGain(),p=A.createStereoPanner?.(),c=ego.c,dx=(q.x??c.x)-c.x,dy=(q.y??c.y)-c.y,d=Math.hypot(dx,dy)||1,v=.17/(1+(d/40)**1.6),e=q.art=='bus'?.55:.36;l.type='lowpass';l.frequency.value=1500;l.Q.value=.4;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.setValueAtTime(v,t+e);g.gain.linearRampToValueAtTime(0,t+e+.07);for(const h of f){const o=A.createOscillator();o.type='sawtooth';o.frequency.value=h;o.connect(l);o.start(t);o.stop(t+e+.1)}l.connect(g);if(p){p.pan.value=Math.max(-.8,Math.min(.8,(dx*Math.sin(c.psi)-dy*Math.cos(c.psi))/d));g.connect(p);p.connect(V.druck)}else g.connect(V.druck)};
  // hohler Schlag, wenn ein Leitkegel wegfliegt
  const klack=g=>{const{A,V}=motor.ton();if(!A||!V)return;const t=A.currentTime,o=A.createOscillator(),e=A.createGain(),f=175+Math.random()*70;o.type='triangle';o.frequency.setValueAtTime(f*1.7,t);o.frequency.exponentialRampToValueAtTime(f*.55,t+.10);e.gain.setValueAtTime(.55*g,t);e.gain.exponentialRampToValueAtTime(.001,t+.17);o.connect(e);e.connect(V.druck);o.start(t);o.stop(t+.18);if(K){const s=A.createBufferSource(),q=A.createBiquadFilter(),h=A.createGain();s.buffer=K.b;q.type='bandpass';q.frequency.value=950+Math.random()*500;q.Q.value=1.4;h.gain.setValueAtTime(.5*g,t);h.gain.exponentialRampToValueAtTime(.001,t+.09);s.connect(q);q.connect(h);h.connect(V.druck);s.start(t,Math.random());s.stop(t+.1)}};
  const rot=$('f-blitz');let blitzaus=0;
@@ -132,7 +138,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  const reissverschluss=()=>{for(const z of zonen)if(z.schmal)for(const P of feld)if(P.art!='fern'&&P.c.i>=z.a-16&&P.c.i<z.b)for(const q of feld)if(q!==P){const d=(fort(q)-fort(P))*S.ds;if((d>0||d==0&&q.id<P.id)&&d<(P.D.laenge+q.D.laenge)/2+.4&&P.c.v>2)P.c.v=Math.min(P.c.v,Math.max(2,P.c.v-14*H,Math.min(P.c.v,q.c.v-1.5)))}};
  const lenke=P=>P.art=='mensch'?mensch(P):lenkeKI(P);
  const mitV=(P,o)=>zonen.length?{...o,vmax:Math.min(o.vmax??99,vorsicht(P.c))}:o;
- const lenkeKI=P=>{P.z.dt=H;const g=naechster(S,P.c,andere(P));if(P.ziel)return autopilot(S,P.c,{tempo:.75,kraft:.6,...zweikampf(S,P.c,g,P.z)});return autopilot(S,P.c,mitV(P,{...(P===ego?P.rg:P.rg2),...(g?zweikampf(S,P.c,g,P.z):{})}))};
+ const lenkeKI=P=>{P.z.dt=H;const g=naechster(S,P.c,andere(P));if(P.ziel)return autopilot(S,P.c,mm(P,{tempo:.75,kraft:.6,...zweikampf(S,P.c,g,P.z)}));return autopilot(S,P.c,mm(P,mitV(P,{...(P===ego?P.rg:P.rg2),...(g?zweikampf(S,P.c,g,P.z):{})})))};
  const rest=P=>P.ziel?'im Ziel':`noch ${(Math.max(0,WEG-fort(P))*S.ds/1000).toFixed(1).replace('.',',')} km`;
  const fertig=()=>(F.pult?sicht:feld).every(P=>P.ziel);
  const zielmeldung=()=>{const f=feld.filter(P=>P.ziel).sort((a,b)=>a.ziel-b.ziel);f.forEach((P,k)=>{if(!sicht.includes(P))return;dsage(P,k?`Platz ${k+1}, ${(P.ziel-f[0].ziel).toFixed(1).replace('.',',')} s zurück`:P.D.name+' gewinnt! '+zeit(P.ziel),9)});if(F.netz&&!ego.ziel&&f.length)dsage(ego,f[f.length-1].D.name+' ist im Ziel',3);if(fertig()){const x=opt;setTimeout(()=>{if(F.aktiv&&opt===x&&fertig())ehrStart()},2600)}};
@@ -150,8 +156,9 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  const takt=()=>{const eigen=feld.filter(P=>P.art!='fern');
   if(!laeuft){for(const P of feld){if(P.art!='fern')schritt(S,P.c,{st:0,gas:0,br:1},H);P.c.v=0}return}
   rt+=H;rz+=H;if(!F.zwei){const g=feld.slice(1);let mit={};g.forEach((P,k)=>{const r=regie(S,(P.ges-ego.ges)*S.ds,rz,auto,k);P.rg2=r.g;if(r.c.tempo&&r.c.tempo<(mit.tempo??2))mit=r.c});ego.rg=mit}
+  if(VK)for(const P of eigen)VK.meide(P,P.art!='mensch'||P.ziel||F.pult&&P.pm==2?P.z.quer:0,andere(P),H);
   for(const P of eigen){const vi=P.c.i,inp=lenke(P);schritt(S,P.c,P.blitz?strafe(P,inp):inp,H);P.ges+=dreh(P.c.i-vi);kontrolle(P,vi)}
-  if(zonen.length)reissverschluss();
+  if(zonen.length)reissverschluss();VK?.takt(H,feld,eigen);
   if(F.netz){for(const q of feld)if(q!==ego){const s=beruehrung(S,ego.c,{...q.c});if(s>.8)ego.c.stoss=Math.max(ego.c.stoss,s*1.2)}}
   else for(let i=0;i<feld.length;i++)for(let j=i+1;j<feld.length;j++){const a=feld[i].c,b=feld[j].c,s=beruehrung(S,a,b);if(s>.8){a.stoss=Math.max(a.stoss,s*1.2);b.stoss=Math.max(b.stoss,s*1.2)}}
   // Hängt ein Computerauto fest, kommt es zurück auf die Ideallinie
@@ -165,7 +172,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   if(ueber&&weit>S.n*.9){const neuB=sauber&&(!best||rt<best),gn=GA.fertig(rt,selbstG&&(gart.endsWith('-schule')||!schuel.has(ego.id)));GA.neu();if(gn)GA.frisch(ego);selbstG=!auto;if(neuB){best=rt;try{localStorage.setItem(schluessel,best)}catch(e){}}sage((neuB?'Neue Bestzeit: ':'Runde geschafft: ')+zeit(rt)+`, Platz ${platz}`+(platz==1?'!':''),6);$('f-best').textContent=(best?'Bestzeit '+zeit(best):'Letzte Runde '+zeit(rt));rt=0;weit=0;sauber=!auto}else if(ueber&&weit<20){rt=start==1?rt:0;start=2}vorher=c.i};
  // ---- Autos hinstellen
  const stelle=(P,dt)=>{const c=P.c,{wagen,bau,raeder}=P.w,D=P.D,h=S.at(S.h,c.i,c.f),st=(S.at(S.h,c.i+1,0)-S.at(S.h,c.i,0))/S.ds,un=c.gras?Math.min(1,Math.abs(c.v)/12):0,wk=P.id?.62:1;
-  wagen.position.set(c.x,h+.03,-c.y);const quer=Math.sign(c.alat)*Math.max(0,Math.abs(c.alat)/D.grip-7)*.012;P.gier+=(quer-P.gier)*Math.min(1,dt*5);wagen.rotation.set(0,c.psi+Math.PI+P.gier,-Math.atan(st)*Math.cos(c.psi-c.tp));
+  wagen.position.set(c.x,h+.03,-c.y);const quer=Math.sign(c.alat)*Math.max(0,Math.abs(c.alat)/D.grip-7)*.012+(c.rut||0)*.26;P.gier+=(quer-P.gier)*Math.min(1,dt*5);wagen.rotation.set(0,c.psi+Math.PI+P.gier,-Math.atan(st)*Math.cos(c.psi-c.tp));
   P.roll+=(c.alat*.0042*wk-P.roll)*Math.min(1,dt*7);P.nick+=(c.along*.0036*wk-P.nick)*Math.min(1,dt*7);const u=F.t0+P.id;bau.rotation.set(-P.roll+un*Math.sin(u*37)*.012,0,-P.nick+un*Math.sin(u*29)*.008);bau.position.y=un*(Math.sin(u*41)*.03+Math.sin(u*67)*.02)*wk+(D.elektro?0:Math.sin(u*53)*.0025);
   const kr=Math.max(-.5,Math.min(.5,Math.atan(D.radstand*c.alat/Math.max(9,c.v*c.v))*1.25+(Math.abs(c.v)<3?c.st*.4:0)));if(P.w.leute?.length){P.kopf=(P.kopf||0)+(kr*1.3-(P.kopf||0))*Math.min(1,dt*6);kopfDrehen(bau,P.kopf,-P.nick*1.5)}for(const r of raeder){r.d.rotation.z+=c.v*dt/D.rad;if(r.vorn)r.p.rotation.y+=(kr-r.p.rotation.y)*Math.min(1,dt*10)}
   wagen.updateMatrixWorld(true);const lok=(x,y,z)=>A.set(x,y,z).applyMatrix4(wagen.matrixWorld),vor=Z.set(Math.cos(c.psi),0,-Math.sin(c.psi)).multiplyScalar(c.v),zu=()=>Math.random()-.5;
@@ -174,10 +181,10 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   // Bremslichter, Funken nach einem Anstoß, Reifenspuren: nur abgelesen, nichts davon wirkt aufs Fahren
   const v=Math.abs(c.v),rutscht=c.schlupf>.3&&!c.gras;P.w.licht.setze(!laeuft||(c.along<-3&&v>2),c.boAn,dt);
   if(c.stoss>2.5)for(let k=Math.min(16,4+c.stoss*1.5|0);k--;)puff(lok(zu()*3,.35+Math.random()*.5,(c.e>0?-1:1)*D.breite*.5),B.copy(vor).multiplyScalar(.6).add({x:zu()*7,y:1+Math.random()*4,z:zu()*7}),.25+Math.random()*.4,.03,1,0xffb050,2,{bremse:.8,fall:9.8});
-  const nassS=wet.Z.regen;const vorn=D.front&&c.last&&v<9,hx=(vorn?-1:1)*D.radstand/2;for(const q of[1,-1]){const r=lok(hx+(P.id?0:.03),0,q*D.breite*.43);spur.zieh(P.id*2+(q>0?1:0),r.x,r.y+.012,r.z,P.id?.24:.28,rutscht&&!nassS&&v>1.5?Math.min(.62,c.schlupf*.55):0)}
+  const nassS=wet.Z.regen;const vorn=D.front&&c.last&&v<9,hx=(vorn?-1:1)*D.radstand/2;for(const q of[1,-1]){const r=lok(hx+(P.id?0:.03),0,q*D.breite*.43);spur.zieh(P.id*2+(q>0?1:0),r.x,r.y+.012,r.z,P.id?.24:.28,rutscht&&!nassS&&v>1.5?Math.min(.62,c.schlupf*.55)*(wet.Z.winter&&mu<1?.5:1):0)}
   const nass=wet.Z.regen&&!imTunnel(c);if(nass&&v>9&&!c.gras){P.emit3=(P.emit3||0)+dt*(grobzeiger?16:46)*Math.min(1,v/40);while(P.emit3>1){P.emit3--;const s=Math.random()<.5?.85:-.85;puff(lok(D.radstand/2+.45,.22,s+zu()*.2),B.copy(vor).multiplyScalar(.62).add({x:zu()*1.6,y:.9+Math.random()*1.3,z:zu()*1.6}),.55+Math.random()*.5,1.7+v*.022,.20,0xc9d2da,0,{s:.3})}}
   if(wet.Z.winter&&v>7&&!imTunnel(c)){P.emit3=(P.emit3||0)+dt*(grobzeiger?11:32)*Math.min(1,v/40);while(P.emit3>1){P.emit3--;const s=Math.random()<.5?.85:-.85;puff(lok(D.radstand/2+.45,.15,s+zu()*.3),B.copy(vor).multiplyScalar(.5).add({x:zu()*1.8,y:.6+Math.random()*1.2,z:zu()*1.8}),.6+Math.random()*.6,1.5+v*.022,.30,0xeff4fa,0,{s:.3})}}
-  if((rutscht&&!nass)||(c.gras&&v>3)){P.emit2+=dt*(P===ego?70:38);while(P.emit2>1){P.emit2--;const s=Math.random()<.5?.88:-.88;if(c.gras){puff(lok(vorn?-1.27:1.6,.30,s),B.copy(vor).multiplyScalar(.52).add({x:zu()*1.6,y:.7+Math.random(),z:zu()*1.6}),1.2+Math.random()*.9,nass?2.2:4.2,nass?.4:.72,wet.Z.winter?0xeef3f9:nass?0x7a6c52:Math.random()<.6?0xc2ad86:0x98855f,0,{s:.6});if(Math.random()<.5)puff(lok(1.5,.12,s),B.copy(vor).multiplyScalar(.55).add({x:zu()*3,y:2+Math.random()*2.5,z:zu()*3}),.6,.02,.95,wet.Z.winter?0xdfe6ee:0x4a3d26,0,{s:.07,fall:9.8,bremse:.4})}
+  if((rutscht&&!nass&&!(mu<1&&wet.Z.winter))||(c.gras&&v>3)){P.emit2+=dt*(P===ego?70:38);while(P.emit2>1){P.emit2--;const s=Math.random()<.5?.88:-.88;if(c.gras){puff(lok(vorn?-1.27:1.6,.30,s),B.copy(vor).multiplyScalar(.52).add({x:zu()*1.6,y:.7+Math.random(),z:zu()*1.6}),1.2+Math.random()*.9,nass?2.2:4.2,nass?.4:.72,wet.Z.winter?0xeef3f9:nass?0x7a6c52:Math.random()<.6?0xc2ad86:0x98855f,0,{s:.6});if(Math.random()<.5)puff(lok(1.5,.12,s),B.copy(vor).multiplyScalar(.55).add({x:zu()*3,y:2+Math.random()*2.5,z:zu()*3}),.6,.02,.95,wet.Z.winter?0xdfe6ee:0x4a3d26,0,{s:.07,fall:9.8,bremse:.4})}
    else puff(lok(vorn?-1.27:1.5,.16,s),B.copy(vor).multiplyScalar(.36).add({x:zu()*1.2,y:.55+Math.random()*.6,z:zu()*1.2}),1.2+Math.random()*.7,2.9,.52*Math.min(1.4,c.schlupf),0xe9ebee,0,{s:.45})}}};
  // ---- Siegerehrung
  let still_=false,geistNeu=false,ehrNeu=false;const rangliste=()=>feld.slice().sort((a,b)=>a.ziel&&b.ziel?a.ziel-b.ziel:a.ziel?-1:b.ziel?1:fort(b)-fort(a));
@@ -185,7 +192,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  function ehrStart(){if(EH.an||!F.aktiv)return;if(!$('f-menu').hidden)menu(false);
   // Wer allein fährt, wartet nicht auf die Computerautos: Den Rest ihrer Fahrt rechnet das Spiel im Hintergrund zu Ende
   if(!F.zwei){still_=true;const e=performance.now()+350;for(let n=0;n<7200&&!feld.every(P=>P.ziel)&&(n%120||performance.now()<e);n++)takt();still_=false}
-  const r=rangliste(),land=!!zonen.length,t=$('e-tab'),erst=r[0].ziel;const zeile=(l,k,P)=>{const e=document.createElement('tr');if(P&&sicht.includes(P)&&sicht.length<feld.length)e.className='ich';l.forEach((x,i)=>{const c=document.createElement(k);c.textContent=x;if(i==1&&P){const p=document.createElement('i');p.style.background=FARBE[P.id];c.prepend(p)}e.append(c)});return e};
+  VK?.aus();const r=rangliste(),land=!!zonen.length,t=$('e-tab'),erst=r[0].ziel;const zeile=(l,k,P)=>{const e=document.createElement('tr');if(P&&sicht.includes(P)&&sicht.length<feld.length)e.className='ich';l.forEach((x,i)=>{const c=document.createElement(k);c.textContent=x;if(i==1&&P){const p=document.createElement('i');p.style.background=FARBE[P.id];c.prepend(p)}e.append(c)});return e};
   t.replaceChildren(zeile(['','Auto','Zeit','Spitze',...(land?['Blitzer','Kegel']:[])],'th'),...r.map((P,k)=>zeile([k+1,P.D.name,!P.ziel?'unterwegs':k&&erst?'+'+(P.ziel-erst).toFixed(1).replace('.',',')+' s':zeit(P.ziel),Math.round(P.zahl.v*3.6)+' km/h',...(land?[P.zahl.b||'–',P.zahl.k||'–']:[])],'td',P)));
   $('e-t').textContent=r[0].D.name.replace(/\.$/,'')+' gewinnt!';$('e-zeile').textContent=F.zwei?'':[ehrNeu&&'Neue Bestzeit!',geistNeu&&'Diese Fahrt ist jetzt dein Geisterauto.'].filter(Boolean).join(' ');$('e-rev').textContent=S.offen?'Revanche nach '+(F.zurueck?'Merkenfritz':'Ranstadt'):'Revanche';
   EH.zeige(S,S.offen?S.zielI+4:5,r,feld);document.body.classList.add('ehr');$('f-ehr').hidden=false;$('f-rev').hidden=true;$('f-kwahl').hidden=true;leer();GA.bild(0,ego.c,false);R.setScissorTest(false);R.setViewport(0,0,innerWidth,innerHeight);const m=motor.ton();if(m.V)EH.fanfare(m.A,m.V.druck);$('e-rev').focus({preventScroll:true})}
@@ -193,7 +200,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  $('e-rev').onclick=()=>$('f-rev').click();$('e-weg').onclick=()=>$('f-ende').click();
  F.bild=(dt,render=true)=>{
   const cw=innerWidth/innerHeight;if(F.pause)dt=0;F.t0+=dt;if(F.pult)for(const P of sicht){const r=F.pult.hole(P.id),vor=P.still||0;P.still=!r||r.alter>1200?vor+dt:0;if(P.still>1.2&&vor<=1.2&&laeuft&&!P.ziel&&P.pm!=2)dsage(P,`Handy von ${P.D.name} ist weg, der Autopilot übernimmt`,4);P.rad=r}
-  if(F.netz){for(const P of feld)if(P.art=='fern')fern(P,dt);const w=F.netz.wunsch();$('f-frage').hidden=w<0;if(w>=0)$('f-fragetext').textContent=NAME[w]+(naechste()!=!!F.zurueck?' möchte Revanche nach '+(F.zurueck?'Merkenfritz':'Ranstadt'):' möchte neu starten');const n=F.netz.abgelehnt();if(n>=0)dsage(ego,NAME[n]+' fährt lieber weiter',3)}
+  if(F.netz){lage_();for(const P of feld)if(P.art=='fern')fern(P,dt);const w=F.netz.wunsch();$('f-frage').hidden=w<0;if(w>=0)$('f-fragetext').textContent=NAME[w]+(naechste()!=!!F.zurueck?' möchte Revanche nach '+(F.zurueck?'Merkenfritz':'Ranstadt'):' möchte neu starten');const n=F.netz.abgelehnt();if(n>=0)dsage(ego,NAME[n]+' fährt lieber weiter',3)}
   if(EH.an){ehrBild(dt,render);return}
   if(!laeuft){const q=F.t0+3;W.userData.ampel(q<0?0:q>=3?0:Math.min(5,1+(q/.55|0)));if(F.t0>=0){laeuft=true;start=1;sauber=!auto&&!schuel.has(ego.id);selbstG=!auto;if(!F.zwei)geistAn();alleSagen('Los!',1.2)}}
   akk=Math.min(akk+dt,F.netz?.3:.1);while(akk>=H){akk-=H;takt()}
@@ -201,6 +208,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   if(!F.zwei){GA.bild(ego.ziel||rt,ego.c,laeuft,ego.Q.cam.position);if((gtakt-=dt)<=0){gtakt=.25;const d=laeuft&&!ego.ziel?GA.abstand(rt,runde()):null,t=(best?'Bestzeit '+zeit(best):'')+(d==null?'':(best?', ':'')+(Math.abs(d)<.05?'gleichauf mit dem Geist':`${Math.abs(d).toFixed(1).replace('.',',')} s ${d<0?'vor':'hinter'} dem Geist`));if(d!=null||gtext){gtext=d==null?'':t;$('f-best').textContent=t}}}
   {const u=W.userData.umwurf?.schritt(dt,feld);if(u&&sicht.includes(u[0])){klack(Math.min(1,.25+u[1]/30));if(sicht.length==1)u[0].Q.ruck=Math.max(u[0].Q.ruck,Math.min(.16,u[1]/160))}}
   W.userData.leben?.schritt(dt,feld.map(P=>P.c),ego.c,motor.ton());
+  if(VK?.an){VK.bild(dt,sicht.map(P=>P.Q.cam.position),wet.Z.nacht);for(const e of VK.rufe())if(Math.hypot(e.x-ego.c.x,e.y-ego.c.y)<90)hupe(e.q)}
   if(dt&&laeuft&&ego.art=='mensch'&&!ego.ziel&&dreht())lenk.rand(ego.c,S.at(S.wl,ego.c.i,ego.c.f),S.at(S.wr,ego.c.i,ego.c.f),dt);
   if(blitzaus>0&&(blitzaus-=dt||1/60)<=0)W.userData.blitzer?.forEach(f=>f(false));
   // Tempolimit anzeigen und rechtzeitig warnen
@@ -210,7 +218,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   for(const P of feld){if(sicht.includes(P)&&P.c.stoss>1.5){P.Q.ruck=Math.min(1,P.c.stoss/14);motor.rums(Math.min(1.2,.3+P.c.stoss/18))}P.c.stoss=0;P.Q.ruck*=Math.exp(-dt*6)}
   // Klang
   const c=ego.c,vv=Math.abs(c.v),V8=hauptauto(),vor=F.t0>-2.4;if(V8)motor.setze(laeuft?Math.min(7450*(V8.D.klang||1),V8.c.rpm*(V8.D.klang||1)):vor?2600+Math.sin(F.t0*9)*500:900,laeuft?V8.c.last:vor?1:0,false);else motor.setze(900,0,true);klang();
-  if(K){const t=motor.ton().A.currentTime,tu=imTunnel(c);setz(K.q,Math.min(.5,Math.max(...sicht.map(P=>P.c.gras?0:P.c.schlupf))*.42));setz(K.w,.22*(vv/65)**2);W.environmentIntensity+=((tu?.28:.95)-W.environmentIntensity)*Math.min(1,dt*5);setz(hall,tu?1.1:.1);setz(K.n,wet.Z.regen?(tu?.015:.10):0);setz(K.r,.25*Math.min(1,vv/40)+(c.gras?.8*Math.min(1,vv/15):0));
+  if(K){const t=motor.ton().A.currentTime,tu=imTunnel(c);setz(K.q,Math.min(.5,Math.max(...sicht.map(P=>P.c.gras?0:P.c.schlupf))*.42)*(mu<.65?.10:mu<1?.4:1));setz(K.w,.22*(vv/65)**2);W.environmentIntensity+=((tu?.28:.95)-W.environmentIntensity)*Math.min(1,dt*5);setz(hall,tu?1.1:.1);setz(K.n,wet.Z.regen?(tu?.015:.10):0);setz(K.r,.25*Math.min(1,vv/40)+(c.gras?.8*Math.min(1,vv/15):0));
    PP.forEach(P=>{const s=K.st[P.id];if(!feld.includes(P)||P===V8){s.g.gain.setTargetAtTime(0,t,.05);return}const k=sicht.indexOf(P);if(k>=0){s.setze(sicht.length>1?.62:1,sicht.length>1?(k/(sicht.length-1)*2-1)*.6:0,t);return}
     const ab=ego.Q.cam.position.distanceTo(P.w.wagen.position);A.copy(P.w.wagen.position).applyMatrix4(ego.Q.cam.matrixWorldInverse);s.setze(laeuft?1/(1+(ab/11)**1.7):.06,Math.max(-.8,Math.min(.8,A.x/9)),t)})}
   if(F.pause){motor.setze(900,0,!V8);still()}
@@ -220,17 +228,22 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
    const nm=namen.find(q=>c.i>=q[0]&&c.i<=q[1]);$('f-name').textContent=nm?nm[2]:!S.offen&&(c.i>S.n-60||c.i<50)?'Start und Ziel':''}
   else for(const P of sicht){if((P.dmsg-=dt)<=0)$('d-msg'+P.id).classList.remove('da');$('d-kmh'+P.id).textContent=Math.round(Math.abs(P.c.v)*3.6);$('d-gang'+P.id).textContent=gang(P);$('d-info'+P.id).textContent=`Platz ${rang.indexOf(P)+1}, `+(S.offen?rest(P):`Runde ${Math.max(1,Math.min(RUNDEN,1+Math.floor(P.ges/S.n)))} von ${RUNDEN}`)+(P.pm==2&&!P.ziel?', Autopilot':P.pm==1?', Fahrschüler':'');if(P.D.boost){boost($('d-bo'+P.id),P);$('d-'+P.id).classList.toggle('schub',P.c.boAn)}}
   document.body.classList.toggle('schub',!F.zwei&&c.boAn);if(msg>0&&(msg-=dt)<=0)$('f-msg').classList.remove('da');
-  kx.clearRect(0,0,300,300);kx.drawImage(kb,0,0);kx.lineWidth=3;for(const P of[...feld].reverse()){kx.fillStyle=FARBE[P.id];kx.strokeStyle=P.id?'#111':'#fff';kx.beginPath();kx.arc(X(P.c.x),Y(P.c.y),P===ego?10:8,0,7);kx.fill();kx.stroke()}
+  kx.clearRect(0,0,300,300);kx.drawImage(kb,0,0);if(VK?.an){kx.fillStyle='#ffcf6b';for(const p of VK.punkte())kx.fillRect(X(p[0])-3,Y(p[1])-3,6,6)}kx.lineWidth=3;for(const P of[...feld].reverse()){kx.fillStyle=FARBE[P.id];kx.strokeStyle=P.id?'#111':'#fff';kx.beginPath();kx.arc(X(P.c.x),Y(P.c.y),P===ego?10:8,0,7);kx.fill();kx.stroke()}
   {const g=!F.zwei&&GA.ort();if(g){kx.fillStyle='rgba(160,215,255,.85)';kx.strokeStyle='#fff';kx.beginPath();kx.arc(X(g[0]),Y(g[1]),7,0,7);kx.fill();kx.stroke()}}
   // Bilder: allein oder am eigenen Gerät ganzer Schirm, sonst geteilt
   const n=sicht.length,w=innerWidth,h=innerHeight,hoch=cw<1,vier=n==4,b=vier?w/2:n>1&&!hoch?w/n:w,k=vier?h/2:n>1&&hoch?h/n:h,en=W.environmentIntensity;
   sicht.forEach((P,i)=>{blickt(P,b/k,dt);if(!render)return;licht(P);verdeckt(P);const sl=P.w.sl??=P.w.wagen.getObjectByName('Band_laengs')||0;if(sl)sl.visible=km!=1&&km!=2;for(const q of feld)for(const o of q.w.leute??=['Fahrer_','Kopf_'].map(n=>q.w.wagen.getObjectByName(n+q.id)).filter(Boolean))o.visible=!(q===P&&km==1);if(n>1){const x=vier?i%2*b:hoch?0:i*b,y=vier?(i<2?k:0):hoch?h-(i+1)*k:0;W.environmentIntensity=imTunnel(P.c)?.28:.95;R.setScissorTest(true);R.setViewport(x,y,b,k);R.setScissor(x,y,b,k)}R.render(W,P.Q.cam)});W.environmentIntensity=en;verdeckt(ego,true)};
- F.wetter=(r,n,w)=>{wet.setze(r,n,w);PP.forEach(P=>verdeck(P.w.wagen,r||!!wz?.dachZu));wolke.hell(wet.helligkeit)};F.wetter(wz?.regen,wz?.nacht,wz?.winter);
+ // Wetter und Straße einstellen. An mehreren Geräten gilt für Glätte und Verkehr, was beim Auto mit der kleinsten Nummer eingestellt ist (1 glatt, 2 Regen, 4 Winter, 8 Verkehr)
+ let vorG=null;function lage_(){let[r,n,w]=wuW,gl=!!wz?.glatt,ve=!!wz?.verkehr;const b=F.netz?F.netz.bed():-1;if(b>=0){gl=!!(b&1);ve=!!(b&8);if(gl&&b&6){r=!!(b&2);w=!!(b&4)}else gl=false}
+  const m=gl?w?.5:r?.74:1:1,v=!!VK&&ve,k=[r,n,w,!!wz?.dachZu,m,v].join();if(k==bedK)return;const alt=bedK;bedK=k;wet.setze(r,n,w);PP.forEach(P=>verdeck(P.w.wagen,r||!!wz?.dachZu));wolke.hell(wet.helligkeit);
+  const mW=m!=mu,vW=v!=vkAn;mu=m;vkAn=v;for(const s of[S0,S1])if(s&&(mW||s.mu===undefined))haftung(s,m);
+  if(F.aktiv&&alt&&(mW||vW)){sauber=selbstG=false;if(vW)VK.start(S,v,nrR,F.zurueck?'Merkenfritz':'Ranstadt',Math.max(...feld.map(P=>P.c.i))+95);alleSagen(vW?v?'Gegenverkehr! Bleib auf deiner Seite':'Kein Gegenverkehr mehr':m<1?'Vorsicht, die Straße ist rutschig':'Die Straße ist wieder griffig',3)}}
+ F.wetter=(r,n,w)=>{wuW=[!!r,!!n,!!w];lage_();if(F.aktiv&&!F.netz&&vorG){if(wz?.glatt&&!vorG[0]&&mu==1)alleSagen('Rutschig wird es bei Regen oder im Winter',3);if(wz?.verkehr&&!vorG[1]&&!VK)alleSagen('Gegenverkehr gibt es nur auf Ranstadt–Merkenfritz',3)}vorG=[!!wz?.glatt,!!wz?.verkehr]};F.wetter(wz?.regen,wz?.nacht,wz?.winter);
  let gespart=false;F.sparsam=()=>{if(!gespart){gespart=true;W.userData.sparsam?.()}};
  // Tacho für die Handys: [km/h, Platz, im Ziel, Boost, Gang, Rütteln (1 Wiese, 2 Stoß)]
  F.fertig=()=>fertig();F.lage=()=>{const rang=feld.slice().sort((a,b)=>a.ziel&&b.ziel?a.ziel-b.ziel:a.ziel?-1:b.ziel?1:fort(b)-fort(a)),o={};for(const P of sicht)o[P.id]=[Math.round(Math.abs(P.c.v)*3.6),rang.indexOf(P)+1,P.ziel?1:0,Math.round(P.c.bo*50)/50,P.c.gang+1,P.Q.ruck>.25?2:P.c.gras&&Math.abs(P.c.v)>4?1:0];return o};// Fahrmodus vom Handy: 0 selbst, 1 Fahrschüler, 2 Autopilot
  F.modus=(id,m)=>{const P=PP[id];if(!F.aktiv||P.pm===m)return;P.pm=m;schuel[m==1?'add':'delete'](id);if(laeuft&&!P.ziel)dsage(P,P.D.name+[' lenkt selbst',' fährt mit Fahrlehrer',': Der Autopilot fährt'][m],2.5)};
- F.pruef={GA,EH,ehrStart,get S(){return S},richtung,W,PP,cam:PP[0].Q.cam,ich:()=>ego,feld:()=>feld,ges:o=>feld.forEach(P=>P.ges=o(P)),stand:()=>({rt,t0:F.t0,laeuft,auto,ges:feld.map(P=>[P.D.name,+P.ges.toFixed(1),+P.ziel.toFixed(2),+P.c.bo.toFixed(2)])}),kamera:i=>{km=i;PP.forEach(P=>P.Q.neu=true)},modus:(id,m)=>modus(PP[id],m),
+ F.pruef={GA,EH,VK,get mu(){return mu},bedT,ehrStart,get S(){return S},richtung,W,PP,cam:PP[0].Q.cam,ich:()=>ego,feld:()=>feld,ges:o=>feld.forEach(P=>P.ges=o(P)),stand:()=>({rt,t0:F.t0,laeuft,auto,ges:feld.map(P=>[P.D.name,+P.ges.toFixed(1),+P.ziel.toFixed(2),+P.c.bo.toFixed(2)])}),kamera:i=>{km=i;PP.forEach(P=>P.Q.neu=true)},modus:(id,m)=>modus(PP[id],m),
   setz:i=>{feld.forEach((P,k)=>{const j=(i+[0,4,-3,-7][k]+S.n)%S.n;P.c=neuesAuto(S,j,undefined,P.id);P.c.v=Math.min(P.D.vmax,S.v[j]);P.ges=j;P.z.quer=0;P.blitz=null;P.Q.neu=true;if(!P.D.elektro)while(P.c.gang<7&&P.c.v>GANG[P.c.gang])P.c.gang++});laeuft=true;start=2;F.t0=1;vorher=i;weit=100}};
  // Beim Streckenwechsel Speicher freigeben (die Autos selbst bleiben)
  F.weg=()=>{if(F.aktiv)F.ende();GA.weg();if(lenk)lenk.fahrt=null;ab.abort();wet.weg();quellen.forEach(q=>q.stop());hall?.disconnect();PP.forEach(P=>W.remove(P.w.wagen));W.environment?.dispose();W.userData.frei.forEach(f=>f());W.traverse(o=>{o.geometry?.dispose();for(const m of[o.material].flat())if(m&&m.map!=rauchTex){m.map?.dispose();m.normalMap?.dispose();m.roughnessMap?.dispose();m.dispose()}o.isInstancedMesh&&o.dispose()})};
