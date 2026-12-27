@@ -42,7 +42,7 @@ export function dorfkern({S,W,n,modern,PB,L,PO,dorf,nah,seite,FA,offen,steg,hoeh
   // Parkstreifen und Stellplätze nach dem Video
   for(const[a,b,s,,an]of STREIFEN)for(let i=a+2;i<b-2;i++){if(hash(i,s+77)>an||platz.has((i-1)+'_'+s))continue;platz.add(i+'_'+s);const q=S.punkt(i,.3,s*(R[s][i]+1.25));liste.push([q[0],q[1],S.at(S.h,i,.3)+.11,q[2]+(s>0?0:Math.PI)+(hash(i,3)-.5)*.05,i%7==3?4:art(i,s),i%7==3?[.80,.80,.78]:farbe(i,s)])}
   for(const[i0,e,s,m,typ,f]of STELLPLATZ)for(let k=0;k<m;k++){const i=i0+(k*3.4/S.ds|0),q=S.punkt(i,k*3.4/S.ds%1,s*(R[s][i]+e)),h=hoehe(q[0],q[1]);if(h!=null)liste.push([q[0],q[1],h+.05,q[2]+Math.PI/2+.35,typ,f])}
-  if(liste.length)for(const o of parker(liste,PB,modern)){o.castShadow=o.name!='Parker_glas';o.receiveShadow=true;o.frustumCulled=false;W.add(o)}W.userData.parker=liste.length}
+  if(liste.length)for(const o of parker(liste,PB,modern)){o.castShadow=o.name!='Parker_glas';o.receiveShadow=true;o.frustumCulled=false;W.add(o)}W.userData.parker=liste.length;W.userData.parkplatz=liste;W.userData.hof=(i,s)=>E[s][i]||0}
  // ---- Hängelampen am Seil quer über die Straße
  {const st=Math.max(4,Math.round(40/S.ds)),haengt=i=>HAENGT.some(q=>i>=q[0]&&i<q[1]),seil=L({color:0x24262a}),ka=L({color:0x9aa0a4}),gl=leu(L({color:0xf4f1e2}),1.2);W.userData.haengt=haengt;for(let i=st>>1;i<n-3;i+=st){if(!im(i)||!haengt(i))continue;const g=setze(ecke(i,0)),a=Math.min(12,FA[1][i]>40?R[1][i]+1:FA[1][i]),b=Math.min(12,FA[-1][i]>40?R[-1][i]+1:FA[-1][i]);
    // z zeigt nach rechts

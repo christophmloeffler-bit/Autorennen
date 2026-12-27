@@ -4,6 +4,9 @@
 const W=[1,1,1],CR=[1,.90,.70],GELB=[1,.80,.42],GOLD=[1,.55,.07],HB=[.42,.62,.95],BEIGE=[.72,.56,.36],ORA=[1,.50,.20];
 const O=[1.35,1.05,.90],B=[.27,.48,.62],S=[.17,.40,.62],R=[.55,.52,.52],SW=[.62,.55,.50],ST=[9,SW,1.1],ST2=[9,SW,2.6],ZI=[2,[1,.8,.7],2.6];
 export const HAUS={
+ // Konradsdorf: Schule mit flachen Dächern, Hofgut mit Scheunen, die alte Klosterkirche und die Propstei aus Bruchstein
+ 1328:{t:10,f:[1,.97,.90],h:7.4,g:.35,r:[.42,.44,.46]},1345:{t:10,f:[1,.86,.62],h:6.6,g:.35,r:[.42,.44,.46]},1346:{t:10,f:W,h:3.2,g:.3,r:[.42,.44,.46]},
+ 1339:{t:2,f:[1,.82,.72],h:5.4,g:5.2,r:O},1348:{t:8,f:[.30,.19,.12],h:6,g:5,r:R},1350:{t:0,f:W,h:5.4,r:O},1355:{t:8,f:[.62,.55,.46],h:4,r:O},1351:{t:9,f:[1.05,.95,.82],h:8.4,g:6.4,r:B},1358:{t:5,f:SW,h:9.6,g:4.6,r:B},1359:{t:3,f:[.72,.80,.72],h:4.4},1357:{t:10,f:CR,h:5.2,r:O},1360:{t:10,f:W,h:4.6,r:O},
  // Ranstadt
  799:{t:2,f:[.85,.8,.75],h:7.5,r:R},815:{t:2,f:[.85,.8,.75],h:6,r:R},823:{t:10,f:W,h:6.4,r:O},786:{t:10,f:W,h:6.4,r:R},849:{t:10,f:[1,.96,.92],h:6.4,r:S,s:[2,[.8,.5,.45],.9]},832:{t:10,f:W,h:5.6,r:R},856:{t:10,f:ORA,h:5.6,r:B},866:{t:10,f:[.86,.88,.92],h:5.6,r:S},884:{t:10,f:W,h:5,r:O},
  965:{t:10,f:HB,h:8.4,r:O},968:{t:10,f:W,h:5.6,r:B,s:[2,[.9,.8,.7],1]},1025:{t:10,f:W,h:5.6,r:B},1032:{t:10,f:W,h:5.6,r:B},1050:{t:10,f:W,h:3,r:B},1068:{t:3,f:W,h:3.4},
@@ -33,7 +36,13 @@ export const DAZU=[
  [3296,4,11,9,1,{t:4,f:W,h:5,r:S,s:[10,W,2.6]}],[3300,3,12,9,0,{t:10,f:CR,h:5.2,r:S,s:[8,[.14,.15,.17],1]}],[3305,3,10,9,0,{t:8,f:[.2,.13,.1],h:3.4,r:B}],[3310,2.5,13,8,0,{t:10,f:[1,.55,.22],h:6,r:R,s:[2,W,1.2]}],[3313,2.5,8,9,1,{t:2,f:[.5,.42,.4],h:6,r:B,s:ST}],[3316,2.5,12,9,0,{t:5,f:[.8,.75,.72],h:8,r:S}],[3322,2.5,14,9,0,{t:0,f:W,h:4.6,r:R,s:[8,W,2.4]}],
  [3295,-5,11,9,1,{t:10,f:W,h:5.4,r:B}],[3303,-3.5,11,9,0,{t:10,f:CR,h:6.6,r:B,s:ST}],[3307,-5,9,8,1,{t:10,f:[1,.88,.86],h:4.8,r:O}],[3312,-9,11,8,0,{t:8,f:[.26,.23,.20],h:3.6,r:S}],[3315,-3.5,9,8,1,{t:4,f:[.80,.84,.92],h:5.2,r:S,s:[2,[1.1,.95,.85],1]}],[3371,-2.2,10,6,0,{t:8,f:[.05,.36,.10],h:3,r:[.10,.42,.20],g:.35}],[3319,-5,9,8,1,{t:10,f:W,h:4.2,r:S,s:[2,[1.2,.8,.66],1.8]}],[3323,-4,8,7,1,{t:10,f:[1,.95,.80],h:4.6,r:O}],[3326,-4,8,7,0,{t:4,f:[.42,.30,.26],h:6.2,r:S}]];
 // Gelbe Wegweiser: [Streckenpunkt, geradeaus, rechts]
-export const WEISER=[[1081,['Lauterbach','Ortenberg'],['Büdingen']],[1458,['Lauterbach','Hirzenhain'],['Usenborn','Bergheim']],[676,['Lauterbach','Büdingen'],['Effolderbach']]];
+export const WEISER=[[1081,['Lauterbach','Ortenberg'],['Büdingen']],[1458,['Lauterbach','Hirzenhain'],['Usenborn','Bergheim']],[676,['Lauterbach','Büdingen'],['Effolderbach']],
+ // links ab nach Konradsdorf, kurz vor der Nidder
+ [821,['Lauterbach','Selters'],['Konradsdorf'],1]];
+// Weiden auf beiden Seiten vor Selters (Hinweis von Christoph): [von, bis]
+export const WEIDEN=[[775,956]];
+// Schulkinder an der Abzweigung nach Konradsdorf: [Streckenpunkt, Seite, Anzahl]
+export const KINDER=[[830,1,5],[837,1,6]];
 // Hohe Bäume am Straßenrand: [von, bis, Abstand, Seite, Höhe, Art] Art 1: Säuleneiche mit braunem Laub
 export const BAEUME=[[1352,1373,4,1,9.5,1],[1836,1846,3,1,14,0],
  // Hirzenhain: Einzelbäume am Parkstreifen, große Tanne, Fichten vor dem Bachübergang, rote Säuleneichen am Ortsausgang
@@ -60,6 +69,8 @@ export const RAND=[
  // Bergab nach Selters: erst Bäume auf beiden Seiten, dann freie Sicht ins Tal
  {a:590,b:622,s:1,pl:1,H:2,br:14,n:.9,h:[11,17],d:2.5,t:16,bu:1},{a:622,b:656,s:1,pl:1,H:0,n:.30,h:[6,9],d:5,t:24},{a:656,b:661,s:1,pl:0,H:0,n:.4,h:[15,18],d:3,t:3},{a:664,b:700,s:1,pl:0,H:4,br:16},{a:700,b:712,s:1,pl:0,H:3,br:14,n:.4,h:[9,13],d:4,t:6,bu:.6},
  {a:590,b:666,s:-1,pl:1,H:-3,br:26,n:.10,h:[11,16],d:2.5,t:5},{a:646,b:664,s:-1,pl:1,H:-3,br:26,bu:1.3},{a:716,b:726,s:-1,pl:0,H:-2,br:20,bu:1.4},{a:744,b:830,s:-1,pl:1,H:-2,br:24,bu:.35,n:.06,h:[8,12],d:3,t:8},{a:752,b:830,s:1,pl:1,H:0,n:.08,h:[8,13],d:3,t:14},
+ // Blick auf Konradsdorf und die Weiden vor Selters
+ {a:800,b:833,s:1,pl:1,H:0,frei:75},{a:836,b:866,s:1,pl:0,H:0,frei:34},{a:884,b:952,s:1,pl:0,H:0,frei:22},{a:838,b:870,s:-1,pl:0,H:0,frei:26},
  // Selters bis Ortenberg: Baumreihe links, bewaldeter Berg rechts
  {a:1113,b:1138,s:1,pl:0,H:0,n:1.1,h:[17,24],d:2.5,t:14,bu:.6},{a:1138,b:1338,s:1,pl:1,H:-1,br:20,n:.22,h:[11,17],d:3,t:16,bu:.25},{a:1137,b:1345,s:-1,pl:1,H:34,br:95,n:3.4,h:[12,19],d:2.5,t:75,bu:1.2},
  // Hinter Ortenberg: der Berg steht links direkt an der Straße
