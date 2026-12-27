@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {hash,zu} from './welt.js';
 import {makro} from './grafik.js';
+import {parker} from './parker.js';
 // Abschnitte mit Hängelampen am Seil über der Straße
 export const HAENGT=[[984,1100]];
 // Wo laut Videos Autos am Straßenrand stehen: [von, bis, Seite, Anteil]
@@ -24,28 +25,20 @@ export function dorfkern({S,W,n,modern,PB,L,PO,dorf,nah,seite,FA,offen,steg,hoeh
    if(vor>=0)for(const m of[0,1]){const a=vor+m,b=a+1,c=o+m,d=c+1;s>0?ix.push(a,b,c,b,d,c):ix.push(a,c,b,b,c,d)}vor=o}}
   if(ix.length)mesh(geo(p,ix,uv,col),makro(PB({map:asph,vertexColors:true,color:0xb3a998,roughness:.95,...PO(-1)}),{s:1/14,st:.5}))}
  // ---- Flickenteppich: Asphaltflicken mit Fugen, Leitungsgräben und Schachtdeckel. In der Engstelle dicht an dicht
- {const p=[],uv=[],ix=[],col=[],flick=(i,f,len,e0,e1,c,fuge)=>{const N=Math.max(1,Math.ceil(len/5)),o=p.length/3,jit=()=>(zu()-.5)*.16;let ok=true;const reihe=[];for(let k=0;k<=N;k++){const t=i+f+len/5*k/N,j=t|0;if(j>=n-2||j<1){ok=false;break}const g=t-j,lim=.10,a=Math.max(-S.wr[j]+lim,e0+jit()),b=Math.min(S.wl[j]-lim,e1+jit());if(b-a<.25){ok=false;break}reihe.push([j,g,a,b])}if(!ok)return;
+ {let nr=0;const p=[],uv=[],ix=[],col=[],flick=(i,f,len,e0,e1,c,fuge)=>{const N=Math.max(1,Math.ceil(len/5)),o=p.length/3,jit=()=>(zu()-.5)*.16;let ok=true;const reihe=[];for(let k=0;k<=N;k++){const t=i+f+len/5*k/N,j=t|0;if(j>=n-2||j<1){ok=false;break}const g=t-j,lim=.10,a=Math.max(-S.wr[j]+lim,e0+jit()),b=Math.min(S.wl[j]-lim,e1+jit());if(b-a<.25){ok=false;break}reihe.push([j,g,a,b])}if(!ok)return;const lag=nr++%6*.0012;/* überlappende Flicken liegen eine Spur höher, sonst flimmern sie */
    const setz=(L_,R_,y,c)=>{const o=p.length/3;reihe.forEach((q,k)=>{for(const e of[L_(q,k),R_(q,k)]){const v=S.punkt(q[0],q[1],e);p.push(v[0],S.at(S.h,q[0],q[1])+y,-v[1]);uv.push(v[0]/2.6,v[1]/2.6);col.push(...c)}if(k){const a=o+k*2-2;ix.push(a,a+2,a+1,a+1,a+2,a+3)}})};
-   if(fuge){const u=.055;setz(q=>q[2]-u,q=>q[3]+u,.0325,[.24,.24,.25])}setz(q=>q[2],q=>q[3],.0335,c)};
+   if(fuge){const u=.055;setz(q=>q[2]-u,q=>q[3]+u,.0326+lag,[.24,.24,.25])}setz(q=>q[2],q=>q[3],.0335+lag,c)};
   const ton=()=>{const v=zu(),t=v<.36?.66+zu()*.16:v<.74?.88+zu()*.14:1.10+zu()*.16;return[t,t*.99,t*.975]};
   for(let i=2;i<n-8;i++){const ort=im(i),e=eng.some(z=>i>=z.a-22&&i<z.b+4);let m=e?1.9:ort?.30:.04;for(;m>0;m--){if(zu()>=m)continue;const lang=zu()<(e?.30:.4),b=lang?.45+zu()*.5:.7+zu()*1.9,l=lang?9+zu()*24:.9+zu()*(e?5.5:4),W_=S.wl[i]+S.wr[i],x=-S.wr[i]+zu()*Math.max(.2,W_-b);flick(i,zu(),l,x,x+b,ton(),zu()<.8)}}
   // Schachtdeckel
-  for(let i=6;i<n-6;i++)if(im(i)&&hash(i,77)<.13){const e=(hash(i,5)-.5)*2.4,c=S.punkt(i,0,e),o=p.length/3,h=S.h[i];p.push(c[0],h+.0345,-c[1]);uv.push(0,0);col.push(.42,.40,.39);for(let k=0;k<12;k++){const a=k/12*6.2832,X=c[0]+Math.cos(a)*.34,Y=c[1]+Math.sin(a)*.34;p.push(X,S.h[i]+.0345,-Y);uv.push(X,Y);col.push(.3,.29,.28);ix.push(o,o+1+k,o+1+(k+1)%12)}}
+  for(let i=6;i<n-6;i++)if(im(i)&&hash(i,77)<.13){const e=(hash(i,5)-.5)*2.4,c=S.punkt(i,0,e),o=p.length/3,h=S.h[i];p.push(c[0],h+.0415,-c[1]);uv.push(0,0);col.push(.42,.40,.39);for(let k=0;k<12;k++){const a=k/12*6.2832,X=c[0]+Math.cos(a)*.34,Y=c[1]+Math.sin(a)*.34;p.push(X,S.h[i]+.0415,-Y);uv.push(X,Y);col.push(.3,.29,.28);ix.push(o,o+1+k,o+1+(k+1)%12)}}
   const m=makro(PB({map:asph,vertexColors:true,color:modern?0xd9d7d6:0xffffff,roughness:.95,...PO(3)}),{s:1/30,st:.3});m.userData.nass=1;m.side=T.DoubleSide;const g=geo(p,ix,uv,col),N=g.attributes.normal;for(let i=0;i<N.count;i++)N.setXYZ(i,0,1,0);mesh(g,m)}
- // ---- Parkende Autos, frei erfunden: Kleinwagen, Kombi, Transporter
- {const p=[],ix=[],col=[],F=[[.62,.63,.65],[.08,.08,.09],[.82,.82,.80],[.16,.22,.36],[.42,.06,.06],[.28,.30,.32],[.46,.50,.46],[.13,.24,.20]],GL=[.035,.045,.055],RU=[.03,.03,.032];
-  const flaeche=(P,c)=>{const o=p.length/3;for(const q of P){p.push(...q);col.push(...c)}for(let k=1;k<P.length-1;k++)ix.push(o,o+k,o+k+1)};
-  const auto=(x,y,h,psi,art,c)=>{const C=Math.cos(psi),N=Math.sin(psi),k=art==2?1.18:1,H=art==2?1.35:1,P=(a,z,b)=>[x+C*a*k-N*b,h+z*H,-(y+N*a*k+C*b)];
-   const unten=[[-2.02,.28],[-2.06,.62],[-1.92,.80],[-.98,.95],[1.98,.98],[2.05,.70],[2.02,.28]],oben=art==0?[[-1.02,.94],[-.38,1.42],[1.10,1.46],[1.86,.97]]:art==1?[[-1.02,.94],[-.38,1.42],[1.62,1.45],[2.0,.97]]:[[-1.45,.94],[-.95,1.55],[1.96,1.60],[2.0,.97]],b=.87,b1=.84,b2=art==2?.80:.64;
-   for(const s of[1,-1]){const Q=unten.map(q=>P(q[0],q[1],s*b));flaeche(s>0?Q.slice().reverse():Q,c);const O=oben.map((q,i)=>P(q[0],q[1],s*(i==0||i==3?b1:b2)));flaeche(s>0?O.slice().reverse():O,art==2?c:GL);if(art==2){const g=[[-1.30,.98],[-.92,1.44],[-.25,1.46],[-.25,.98]].map((q,i)=>P(q[0],q[1],s*(i==0||i==3?b1+.012:b2+.022)));flaeche(s>0?g.reverse():g,GL)}
-    for(const a of[-1.28,1.30]){const K=[];for(let t=0;t<10;t++){const w=t/10*6.2832;K.push(P(a+Math.cos(w)*.32/k,(.32+Math.sin(w)*.32)/H,s*(b+.015)))}flaeche(s>0?K.slice().reverse():K,RU);flaeche((s>0?K.slice().reverse():K).map((q,i,A)=>{const m=P(a,.32/H,s*(b+.03));return[m[0]+(q[0]-m[0])*.58,m[1]+(q[1]-m[1])*.58,m[2]+(q[2]-m[2])*.58]}),[.42,.43,.45])}
-    const l=(a,z,d,f)=>{const g=[P(a,z,s*.78),P(a,z,s*.45),P(a,z+.13,s*.45),P(a,z+.13,s*.78)];flaeche((s>0)==d?g:g.reverse(),f)};l(-2.075,.60,false,[.92,.92,.88]);l(2.065,.72,true,[.45,.02,.02])}
-   for(let i=0;i<unten.length-1;i++)flaeche([P(unten[i][0],unten[i][1],b),P(unten[i][0],unten[i][1],-b),P(unten[i+1][0],unten[i+1][1],-b),P(unten[i+1][0],unten[i+1][1],b)].reverse(),c);
-   for(let i=0;i<3;i++){const u=i==0?b1:b2,v=i==2?b1:b2;flaeche([P(oben[i][0],oben[i][1],u),P(oben[i][0],oben[i][1],-u),P(oben[i+1][0],oben[i+1][1],-v),P(oben[i+1][0],oben[i+1][1],v)].reverse(),i==1?c:GL)}};
-  const platz=new Set();for(const[a,b,s,an]of PARKT)for(let i=a;i<b;i++){if(!im(i)||zu_(i,s)||zu_(i-1,s)||zu_(i+1,s)||platz.has((i-1)+'_'+s)||hash(i,s+31)>an)continue;const e=R[s][i]+1.02;if(!E[s][i]||FA[s][i]<e+1.15||FA[s][i+1]<e+1.15||FA[s][Math.max(0,i-1)]<e+1.15)continue;platz.add(i+'_'+s);const q=S.punkt(i,.4,s*(e+hash(i,9)*.12)),t=hash(i,s+3);auto(q[0],q[1],S.at(S.h,i,.4)+.06,q[2]+(s>0?0:Math.PI),t<.55?0:t<.86?1:2,F[hash(i,s+19)*F.length|0])}
+ // ---- Parkende Autos (parker.js)
+ {const F=[[.55,.56,.58],[.045,.046,.05],[.78,.78,.76],[.045,.085,.20],[.33,.022,.02],[.16,.17,.185],[.30,.33,.30],[.03,.10,.075],[.62,.60,.54],[.05,.17,.30]],liste=[],art=(i,s)=>{const t=hash(i,s+3);return t<.24?0:t<.50?1:t<.70?2:t<.86?3:t<.91?4:5},farbe=(i,s)=>F[Math.min(F.length-1,hash(i,s+19)*F.length|0)];
+  const platz=new Set();for(const[a,b,s,an]of PARKT)for(let i=a;i<b;i++){if(!im(i)||zu_(i,s)||zu_(i-1,s)||zu_(i+1,s)||platz.has((i-1)+'_'+s)||platz.has(i+'_'+s)||hash(i,s+31)>an)continue;const e=R[s][i]+1.05;if(!E[s][i]||FA[s][i]<e+1.15||FA[s][i+1]<e+1.15||FA[s][Math.max(0,i-1)]<e+1.15)continue;platz.add(i+'_'+s);const q=S.punkt(i,.4,s*(e+hash(i,9)*.12));liste.push([q[0],q[1],S.at(S.h,i,.4)+.075,q[2]+(s>0?0:Math.PI),art(i,s),farbe(i,s)])}
   // einzelne Autos in den Höfen
-  for(let i=8;i<n-8;i++)for(const s of[1,-1]){if(!vorn(i,s)||zu_(i,s)||hash(i,s+41)>.10||platz.has(i+'_'+s)||platz.has((i-1)+'_'+s)||platz.has((i+1)+'_'+s))continue;const e=R[s][i]+1.5;if(!E[s][i]||FA[s][i]<e+1.3||FA[s][i+1]<e+1.3||FA[s][i-1]<e+1.3)continue;platz.add(i+'_'+s);const q=S.punkt(i,0,s*e);auto(q[0],q[1],S.h[i]+.05,q[2]+(hash(i,6)<.5?0:Math.PI)+(hash(i,8)-.5)*.12,hash(i,4)<.7?0:1,F[hash(i,s+23)*F.length|0])}
-  if(ix.length){const g0=geo(p,ix,null,col).toNonIndexed();g0.computeVertexNormals();const m=g0.attributes.position.count,I=new Uint32Array(m);for(let i=0;i<m;i++)I[i]=i;g0.setIndex(new T.BufferAttribute(I,1));const o=mesh(g0,PB({vertexColors:true,roughness:.34,metalness:.25,envMapIntensity:.9},true),true);o.material.side=T.DoubleSide;W.userData.parker=platz.size}}
+  for(let i=8;i<n-8;i++)for(const s of[1,-1]){if(!vorn(i,s)||zu_(i,s)||hash(i,s+41)>.10||platz.has(i+'_'+s)||platz.has((i-1)+'_'+s)||platz.has((i+1)+'_'+s))continue;const e=R[s][i]+1.5;if(!E[s][i]||FA[s][i]<e+1.3||FA[s][i+1]<e+1.3||FA[s][i-1]<e+1.3)continue;platz.add(i+'_'+s);const q=S.punkt(i,0,s*e);liste.push([q[0],q[1],S.h[i]+.065,q[2]+(hash(i,6)<.5?0:Math.PI)+(hash(i,8)-.5)*.12,art(i,s),farbe(i,s)])}
+  if(liste.length)for(const o of parker(liste,PB,modern)){o.castShadow=o.name!='Parker_glas';o.receiveShadow=true;o.frustumCulled=false;W.add(o)}W.userData.parker=liste.length}
  // ---- Hängelampen am Seil quer über die Straße
  {const st=Math.max(4,Math.round(40/S.ds)),haengt=i=>HAENGT.some(q=>i>=q[0]&&i<q[1]),seil=L({color:0x24262a}),ka=L({color:0x9aa0a4}),gl=leu(L({color:0xf4f1e2}),1.2);W.userData.haengt=haengt;for(let i=st>>1;i<n-3;i+=st){if(!im(i)||!haengt(i))continue;const g=setze(ecke(i,0)),a=Math.min(12,FA[1][i]>40?R[1][i]+1:FA[1][i]),b=Math.min(12,FA[-1][i]>40?R[-1][i]+1:FA[-1][i]);
    // z zeigt nach rechts
