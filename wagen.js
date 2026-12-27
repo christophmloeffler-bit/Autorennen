@@ -1,6 +1,7 @@
 // Die Modelle der Gegner laden und fahrbereit machen (Aufbau federt, Räder drehen und lenken)
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {auspacken} from './packer.js';
 const DATEI=[null,'rivale.json','claus.json','yvi.json','oc.json','anna.json','tina.json'],fertig=[];
 // Geburtstage [Tag, Monat]: Felix, Robin, Claus, Yvi, O.C., Anna, Tina. Nur an diesem Tag trägt das Auto eine rote Schleife (Yvis rotes Cabrio eine weiße).
 const GEBURTSTAG=[[10,2],[7,5],[26,12],[12,7],[9,1],[6,1],[19,7]];
@@ -37,12 +38,12 @@ export function dachstand(o,t){if(!o)return;const L=o.userData.dach??=(()=>{cons
   q.matrix.fromArray(q.userData.b).premultiply(DM);q.matrixWorldNeedsUpdate=true;q.visible=n=='Dach_C'||(n=='Dach_D'?t<.17:t<.985)}})}
 // Fahrerinnen und Fahrer der offenen Autos (fahrer.json). HALS: Drehpunkt des Kopfes je Auto
 const HALS={3:[.33,1.06,.33],4:[.49,1.02,.32],6:[.447,.92,.33]};let leuteDa=null;
-const holeLeute=()=>leuteDa??=fetch('fahrer.json').then(r=>r.json()).then(j=>new GLTFLoader().parseAsync(Uint8Array.from(atob(j[0]),c=>c.charCodeAt(0)).buffer,'')).then(g=>{g.scene.traverse(o=>{if(o.isMesh)o.material.fog=false});return g.scene}).catch(e=>{console.warn('Fahrer',e);leuteDa=null;return null});
+const holeLeute=()=>leuteDa??=fetch('fahrer.json').then(r=>r.json()).then(j=>new GLTFLoader().parseAsync(auspacken(j),'')).then(g=>{g.scene.traverse(o=>{if(o.isMesh)o.material.fog=false});return g.scene}).catch(e=>{console.warn('Fahrer',e);leuteDa=null;return null});
 // Kopf drehen (a: nach links/rechts, b: Nicken). Gibt false zurück, wenn niemand im Auto sitzt
 export function kopfDrehen(o,a,b=0){const u=o.userData;if(u.kopf===undefined)u.kopf=[3,4,6].find(i=>o.getObjectByName('Kopf_'+i))??0;if(!u.kopf)return false;const q=o.getObjectByName('Kopf_'+u.kopf),[x,y,z]=HALS[u.kopf];if(!q.userData.b){q.updateMatrix();q.userData.b=q.matrix.toArray()}q.matrixAutoUpdate=false;
  DM.makeTranslation(x,y,z).multiply(DR.makeRotationY(a)).multiply(DV.makeRotationZ(b)).multiply(DV.makeTranslation(-x,-y,-z));q.matrix.fromArray(q.userData.b).premultiply(DM);q.matrixWorldNeedsUpdate=true;return true}
 export const setzeAuto=(id,scene)=>{schmuecke(id,scene);fertig[id]=Promise.resolve(scene)};
-export function holeAuto(id){return fertig[id]??=(async()=>{const r=await fetch(DATEI[id]);if(!r.ok)throw Error(DATEI[id]);const s=atob((await r.json())[0]),leute=id in HALS?holeLeute():null,g=await new GLTFLoader().parseAsync(Uint8Array.from(s,c=>c.charCodeAt(0)).buffer,'');
+export function holeAuto(id){return fertig[id]??=(async()=>{const r=await fetch(DATEI[id]);if(!r.ok)throw Error(DATEI[id]);const s=auspacken(await r.json()),leute=id in HALS?holeLeute():null,g=await new GLTFLoader().parseAsync(s,'');
  g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material,N=m.name;m.fog=false;if(/Deko/.test(N)){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.depthWrite=false;m.side=T.FrontSide;o.renderOrder=4}if(/Glas/.test(N)){m.depthWrite=false;m.side=T.FrontSide;o.renderOrder=5}if(/LED|Rueck/.test(N))m.emissiveIntensity=N=='LED'?4:1.4;if(m.map)m.map.anisotropy=8});schmuecke(id,g.scene);if(leute){const q=await leute;for(const n of q?['Fahrer_','Kopf_']:[]){const p=q.getObjectByName(n+id);if(p)g.scene.add(p.clone())}}return g.scene})().catch(e=>{fertig[id]=undefined;throw e})}
 export function montiere(modell,schattenTex,sx,sz){const wagen=new T.Group(),bau=new T.Group(),k=modell.clone(),raeder=[],liste=[];wagen.rotation.order='YXZ';wagen.add(bau);k.position.set(0,0,0);k.traverse(o=>{if(/^Rad_\d$/.test(o.name))liste.push(o)});
  for(const o of liste){const p=new T.Group(),d=new T.Group();p.position.copy(o.position);o.position.set(0,0,0);o.removeFromParent();d.add(o);p.add(d);wagen.add(p);raeder.push({p,d,vorn:p.position.x<0})}

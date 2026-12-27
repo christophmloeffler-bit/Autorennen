@@ -16,7 +16,7 @@ export function umwurf({S,W,nah,hoehe,dorf,FA,modern}){
  let treffer=0;const X={dazu,get anzahl(){return D.length},get fliegt(){return fliegt.length},
   zurueck(){for(const o of D)if(o.auf){if(!o.s)aus(o);[o.x,o.y,o.z]=o.s0;o.q.copy(o.s0[3]);o.s=null;o.auf=false;ein(o);stell(o)}fliegt=[]},
   // Liefert die Wucht des kräftigsten Treffers je Auto: [auto, tempo]
-  schritt(dt,autos){if(!dt)return null;let laut=null;for(const P_ of autos){const c=P_.c,L=P_.D;if(Math.abs(c.v)<1.2)continue;const C=Math.cos(c.psi),N=Math.sin(c.psi),pruef=o=>{if(o.s?.pause>0)return;const dx=o.x-c.x,dy=-o.z-c.y,vor=dx*C+dy*N,quer=-dx*N+dy*C;if(Math.abs(vor)>L.laenge/2+o.r+.1||Math.abs(quer)>L.breite/2+o.r)return;if(o.y>P_.w.wagen.position.y+1.1)return;const w=stoss(o,c,L,vor,quer);if(!laut||w>laut[1])laut=[P_,w]};
+  schritt(dt,autos){if(!dt)return null;let laut=null;for(const P_ of autos){const c=P_.c,L=P_.D;if(Math.abs(c.v)<1.2)continue;const C=Math.cos(c.psi),N=Math.sin(c.psi),pruef=o=>{if(o.s?.pause>0)return;const dx=o.x-c.x,dy=-o.z-c.y,vor=dx*C+dy*N,quer=-dx*N+dy*C;if(Math.abs(vor)>L.laenge/2+o.r+.1||Math.abs(quer)>L.breite/2+o.r)return;if(o.y>P_.w.wagen.position.y+1.1)return;if(!o.auf&&P_.zahl)P_.zahl.k++;const w=stoss(o,c,L,vor,quer);if(!laut||w>laut[1])laut=[P_,w]};
     const a=Math.floor(c.x/Z),b=Math.floor(-c.y/Z);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const l=gitter.get((a+i)+'_'+(b+j));if(l?.length)for(const o of l.slice())pruef(o)}for(const o of fliegt)pruef(o)}
    if(!fliegt.length)return laut;
    dt=Math.min(dt,.05);for(const o of fliegt){const s=o.s;s.t+=dt;s.pause-=dt;s.vy-=9.81*dt;o.x+=s.vx*dt;o.y+=s.vy*dt;o.z+=s.vz*dt;const g=boden(o);
