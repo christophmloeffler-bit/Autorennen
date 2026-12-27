@@ -100,7 +100,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  // ---- Wer lenkt?
  const mensch=P=>{const o=P.T,C=P.c,dr=P===ego&&dreht(),br=+o.b||0,gas=o.x?1:+o.g||(dr&&lenk.auto&&!br?1:0);if(P.ziel){P.z.dt=H;return autopilot(S,C,{tempo:.75,kraft:.6,...zweikampf(S,C,naechster(S,C,andere(P)),P.z)})}
   if(F.zwei){P.hang=(gas||br)&&Math.abs(C.v)<1?P.hang+H:0;if(Math.cos(C.psi-C.tp)<-.3&&C.v>4&&P.dmsg<=0)dsage(P,'Andersrum!',1);if(P.hang>2.5){const bo=C.bo;Object.assign(C,neuesAuto(S,C.i,undefined,P.id),{bo});P.hang=0;dsage(P,'Weiter geht’s',1.2)}}
-  const inp={st:(o.l?1:0)-(o.r?1:0)||(dr?lenk.st():0),gas,br,boost:!!o.x,hilfe:true};return schuel.has(P.id)?lehrer(P,inp):inp};
+  const inp={st:(o.l?1:0)-(o.r?1:0)||(dr?lenk.st():0),gas,br,boost:!!o.x,hilfe:true,...(dr?lenk.art():{})};return schuel.has(P.id)?lehrer(P,inp):inp};
  // Fahrlehrer: bremst vor Kurven auf ein sicheres Tempo und lenkt mit, je näher am Rand, desto kräftiger
  const lehrer=(P,inp)=>{const c=P.c;if(c.v<-.2)return inp;const L=S.at(S.wl,c.i,c.f)-P.D.breite/2,Rr=S.at(S.wr,c.i,c.f)-P.D.breite/2,w=w360(c.psi-c.tp),v=Math.abs(c.v),g=naechster(S,c,andere(P)),ap=autopilot(S,c,{tempo:.86}),
    q=c.e+v*Math.sin(w)*.55,u=Math.max(q/Math.max(.4,L),-q/Math.max(.4,Rr)),t=Math.max(0,Math.min(1,(u-.35)/.5)),hart=Math.max(t*t*(3-2*t),Math.min(1,Math.abs(w)/.5),inp.st?.25:.45);

@@ -44,9 +44,9 @@ function wunsch(S,c,quer=0){const Ld=5.5+.42*Math.abs(c.v),q=c.i+c.f+Ld/S.ds,i=M
 export function autopilot(S,c,{tempo=1,quer=0,vmax=99,kraft=1}={}){const D=AUTOS[c.typ],km=kmaxi(c.v,c.gras,D.grip),vt=Math.min(vmax,S.at(S.v,c.i+1,c.f)*Math.sqrt(D.ki)*tempo*(1-Math.min(.14,Math.abs(quer)*.03))),d=vt-c.v;return{st:kl(wunsch(S,c,quer)/km,-1,1),gas:Math.min(kraft,d>.15?kl(d*.9,.15,1):0),br:d<-.5?kl(-d*.45,0,1):0,boost:!!D.boost&&kraft>.95&&d>5&&c.v>9&&(c.bo>.5||c.boAn)}}
 export function schritt(S,c,inp,dt){
  const D=AUTOS[c.typ];finde(S,c);const wl=S.at(S.wl,c.i,c.f),wr=S.at(S.wr,c.i,c.f);c.gras=c.e>wl+1.1||c.e<-wr-1.1;
- const lt=dt*(inp.hilfe?(D.elektro?6:4.5):12);c.st+=kl(inp.st-c.st,-lt,lt);
+ const lt=dt*(inp.hilfe?(D.elektro?6:4.5)*(inp.flott||1):12);c.st+=kl(inp.st-c.st,-lt,lt);
  const v=Math.abs(c.v),km=kmaxi(v,c.gras,D.grip)*(D.front&&inp.gas>.9&&v>4?.95:1);let k=c.st*km;
- if(inp.hilfe&&v>3)k=kl(k+.45*(1-.6*Math.abs(c.st))*kl(wunsch(S,c),-km,km),-km,km);
+ if(inp.hilfe&&v>3)k=kl(k+.45*(inp.helf??1)*(1-.6*Math.abs(c.st))*kl(wunsch(S,c),-km,km),-km,km);
  c.alat=v*v*k;c.psi=wi(c.psi+c.v*k*dt);
  // Boost: Vorrat 1..0. Ganz leer gefahren muss er erst wieder voll laden.
  const Bo=D.boost;c.boAn=!!(Bo&&inp.boost&&inp.gas>.05&&c.v>=0&&!c.boSperre&&c.bo>0);if(Bo){if(c.boAn){c.bo=Math.max(0,c.bo-dt/Bo.dauer);if(!c.bo)c.boSperre=true}else{c.bo=Math.min(1,c.bo+dt/Bo.laden);if(c.bo>=1)c.boSperre=false}}
