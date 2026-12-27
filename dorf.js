@@ -4,6 +4,7 @@ import * as T from 'three';
 import {hash,zu} from './welt.js';
 import {makro} from './grafik.js';
 import {parker} from './parker.js';
+import {STREIFEN,STELLPLATZ} from './orte.js';
 // Abschnitte mit Hängelampen am Seil über der Straße
 export const HAENGT=[[984,1100]];
 // Wo laut Videos Autos am Straßenrand stehen: [von, bis, Seite, Anteil]
@@ -38,6 +39,9 @@ export function dorfkern({S,W,n,modern,PB,L,PO,dorf,nah,seite,FA,offen,steg,hoeh
   const platz=new Set();for(const[a,b,s,an]of PARKT)for(let i=a;i<b;i++){if(!im(i)||zu_(i,s)||zu_(i-1,s)||zu_(i+1,s)||platz.has((i-1)+'_'+s)||platz.has(i+'_'+s)||hash(i,s+31)>an)continue;const e=R[s][i]+1.05;if(!E[s][i]||FA[s][i]<e+1.15||FA[s][i+1]<e+1.15||FA[s][Math.max(0,i-1)]<e+1.15)continue;platz.add(i+'_'+s);const q=S.punkt(i,.4,s*(e+hash(i,9)*.12));liste.push([q[0],q[1],S.at(S.h,i,.4)+.075,q[2]+(s>0?0:Math.PI),art(i,s),farbe(i,s)])}
   // einzelne Autos in den Höfen
   for(let i=8;i<n-8;i++)for(const s of[1,-1]){if(!vorn(i,s)||zu_(i,s)||hash(i,s+41)>.10||platz.has(i+'_'+s)||platz.has((i-1)+'_'+s)||platz.has((i+1)+'_'+s))continue;const e=R[s][i]+1.5;if(!E[s][i]||FA[s][i]<e+1.3||FA[s][i+1]<e+1.3||FA[s][i-1]<e+1.3)continue;platz.add(i+'_'+s);const q=S.punkt(i,0,s*e);liste.push([q[0],q[1],S.h[i]+.065,q[2]+(hash(i,6)<.5?0:Math.PI)+(hash(i,8)-.5)*.12,art(i,s),farbe(i,s)])}
+  // Parkstreifen und Stellplätze nach dem Video
+  for(const[a,b,s,,an]of STREIFEN)for(let i=a+2;i<b-2;i++){if(hash(i,s+77)>an||platz.has((i-1)+'_'+s))continue;platz.add(i+'_'+s);const q=S.punkt(i,.3,s*(R[s][i]+1.25));liste.push([q[0],q[1],S.at(S.h,i,.3)+.11,q[2]+(s>0?0:Math.PI)+(hash(i,3)-.5)*.05,i%7==3?4:art(i,s),i%7==3?[.80,.80,.78]:farbe(i,s)])}
+  for(const[i0,e,s,m,typ,f]of STELLPLATZ)for(let k=0;k<m;k++){const i=i0+(k*3.4/S.ds|0),q=S.punkt(i,k*3.4/S.ds%1,s*(R[s][i]+e)),h=hoehe(q[0],q[1]);if(h!=null)liste.push([q[0],q[1],h+.05,q[2]+Math.PI/2+.35,typ,f])}
   if(liste.length)for(const o of parker(liste,PB,modern)){o.castShadow=o.name!='Parker_glas';o.receiveShadow=true;o.frustumCulled=false;W.add(o)}W.userData.parker=liste.length}
  // ---- Hängelampen am Seil quer über die Straße
  {const st=Math.max(4,Math.round(40/S.ds)),haengt=i=>HAENGT.some(q=>i>=q[0]&&i<q[1]),seil=L({color:0x24262a}),ka=L({color:0x9aa0a4}),gl=leu(L({color:0xf4f1e2}),1.2);W.userData.haengt=haengt;for(let i=st>>1;i<n-3;i+=st){if(!im(i)||!haengt(i))continue;const g=setze(ecke(i,0)),a=Math.min(12,FA[1][i]>40?R[1][i]+1:FA[1][i]),b=Math.min(12,FA[-1][i]>40?R[-1][i]+1:FA[-1][i]);
