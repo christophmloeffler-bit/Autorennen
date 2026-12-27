@@ -3,10 +3,11 @@
 const kl=(v,a,b)=>Math.min(b,Math.max(a,v)),G=Math.PI/180;
 export function lenkung(){
  const $=id=>document.getElementById(id),grob=matchMedia('(pointer:coarse)').matches,DO=window.DeviceOrientationEvent,ruhig=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const L={moeglich:grob&&!!DO,an:false,auto:false,voll:22,reakt:1,helf:2,null:0,winkel:0,fahrt:null};
+ const L={moeglich:grob&&!!DO,an:false,auto:false,voll:22,reakt:1,helf:2,gross:false,null:0,winkel:0,fahrt:null};
+ const APP=['fullscreen','standalone'].some(m=>matchMedia(`(display-mode: ${m})`).matches)&&!document.fullscreenElement,GEHT=!APP&&!!screen.orientation?.lock&&!!document.documentElement.requestFullscreen&&document.fullscreenEnabled&&!/iP(hone|ad|od)/.test(navigator.userAgent);
  let hoert=false,daten=false,roh=0,letzte=0,frei=null,wach=null,vollbild=false,zitt=0;
- try{const o=JSON.parse(localStorage.getItem('robin-lenkung')||'{}');L.an=!!o.an&&L.moeglich;L.auto=!!o.auto;if(o.voll>=10&&o.voll<=48&&(o.v>1||o.voll!=32))L.voll=o.voll;if([0,1,2].includes(o.reakt))L.reakt=o.reakt;if([0,1,2].includes(o.helf))L.helf=o.helf;if(Math.abs(o.null)<=25)L.null=o.null}catch(e){}
- const merke=()=>{try{localStorage.setItem('robin-lenkung',JSON.stringify({v:2,an:L.an,auto:L.auto,voll:L.voll,reakt:L.reakt,helf:L.helf,null:L.null}))}catch(e){}};
+ try{const o=JSON.parse(localStorage.getItem('robin-lenkung')||'{}');L.an=!!o.an&&L.moeglich;L.auto=!!o.auto;L.gross=!!o.gross;if(o.voll>=10&&o.voll<=48&&(o.v>1||o.voll!=32))L.voll=o.voll;if([0,1,2].includes(o.reakt))L.reakt=o.reakt;if([0,1,2].includes(o.helf))L.helf=o.helf;if(Math.abs(o.null)<=25)L.null=o.null}catch(e){}
+ const merke=()=>{try{localStorage.setItem('robin-lenkung',JSON.stringify({v:2,an:L.an,auto:L.auto,gross:L.gross,voll:L.voll,reakt:L.reakt,helf:L.helf,null:L.null}))}catch(e){}};
  // Drehung des Bildschirms gegenüber der Senkrechten, in Grad, links positiv.
  // Gerechnet wird mit der Schwerkraft, nicht mit dem Kompass: Es gibt kein Wegdriften.
  const schirm=()=>typeof window.orientation=='number'?window.orientation:screen.orientation?.angle||0;
@@ -37,7 +38,10 @@ export function lenkung(){
    if(r!='granted'){zurueck(r=='zu'?'Diese Seite darf die Bewegungssensoren hier nicht benutzen. Es bleibt bei den Tasten.':'Ohne Erlaubnis für die Bewegungssensoren geht es nicht. Lade die Seite neu, wenn du es noch einmal versuchen möchtest.');return}frei=true}
   if(!L.an)return;hoere(true);zeige();setTimeout(()=>{if(L.an&&hoert&&!daten)zurueck('Von diesem Gerät kommen hier keine Bewegungsdaten an. Es bleibt bei den Tasten.')},2500)};
  // Android: Vollbild im Querformat festhalten, damit das Bild beim Lenken nicht umspringt. Wo das nicht geht, bleibt alles wie es ist.
- let versuche=0;const quer=async()=>{const d=document.documentElement;if(!screen.orientation?.lock||!d.requestFullscreen||!document.fullscreenEnabled||/iP(hone|ad|od)/.test(navigator.userAgent))return;try{if(!document.fullscreenElement){await d.requestFullscreen({navigationUI:'hide'});vollbild=true}await screen.orientation.lock('landscape')}catch(e){}};
+ let versuche=0;
+ // Im Browser nur auf Wunsch: Chrome blendet bei jedem Vollbild eine eigene Meldung mit der Adresse ein, die keine Seite abschalten oder ändern kann.
+ // Als App gestartet ist das Bild schon randlos, dort genügt es, das Querformat festzuhalten.
+ const quer=async()=>{const d=document.documentElement;if(APP){try{await screen.orientation?.lock?.('landscape');vollbild=true}catch(e){}return}if(!L.gross||!GEHT)return;try{if(!document.fullscreenElement){await d.requestFullscreen({navigationUI:'hide'});vollbild=true}await screen.orientation.lock('landscape')}catch(e){}};
  const wachbleiben=async a=>{try{if(a&&!wach&&navigator.wakeLock){wach=await navigator.wakeLock.request('screen');wach.onrelease=()=>{wach=null}}else if(!a){await wach?.release();wach=null}}catch(e){}};
  addEventListener('click',e=>{if(!L.an)return;if(e.target.closest?.('button:not(#k-tast)'))starte();if(e.target.closest?.('.probe,#w-los,#f-auto,#f-schul,[data-fahr],#f-weiter,[data-quer]'))quer()},true);
  const hoch=()=>innerHeight>innerWidth;
@@ -52,6 +56,8 @@ export function lenkung(){
  $('k-null').onclick=()=>{if(!daten)return;if(Math.abs(L.winkel)>25){zeige('Das ist zu schräg. Halte das Handy ungefähr gerade und tippe noch einmal.');return}L.null=L.winkel;merke();zeige('Gemerkt. So herum ist jetzt geradeaus.')};
  $('k-emp').oninput=e=>{L.voll=58-e.target.value;merke();zeige()};for(const n of['reakt','helf'])document.querySelectorAll(`[data-${n}]`).forEach(b=>b.onclick=()=>{L[n]=+b.dataset[n];merke();zeige()});
  $('k-werk').onclick=()=>{Object.assign(L,{voll:22,reakt:1,helf:2,null:0});merke();zeige('Alles steht wieder auf der Grundeinstellung.')};
+ if(GEHT){const w=$('k-werk'),z=document.createElement('div'),v=document.createElement('button');z.className='reihe';z.id='k-fuss';v.id='k-voll';v.textContent='Vollbild';w.before(z);z.append(v,w);const m=()=>v.setAttribute('aria-pressed',L.gross);m();
+  v.onclick=()=>{L.gross=!L.gross;merke();m();if(L.gross)quer();else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});zeige(L.gross?'Vollbild ist an. Der Browser zeigt dabei jedes Mal kurz seine eigene Meldung mit der Adresse, das kann das Spiel nicht abschalten.':'Vollbild ist aus. So erscheint auch keine Meldung vom Browser.')}}
  $('k-daumen').onclick=()=>{L.auto=false;merke();zeige();L.fahrt?.()};$('k-auto').onclick=()=>{L.auto=true;merke();zeige();L.fahrt?.()};
  $('k-zu').onclick=()=>{$('lenk').hidden=true};
  // Lenkwert -1..1, links positiv, mit kleiner Ruhezone in der Mitte

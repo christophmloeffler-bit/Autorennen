@@ -122,11 +122,21 @@ nav button:active,#autos button:active,.reihe button:active,#f-menu button:activ
 <div><p><label for="k-emp">Empfindlichkeit</label></p><input id="k-emp" type="range" min="10" max="48" step="1"><div id="k-skala"><span>ruhig</span><span id="k-grad"></span><span>direkt</span></div></div><div><p>Reaktion</p><div class="reihe drei"><button data-reakt="0" aria-pressed="false">Sanft</button><button data-reakt="1" aria-pressed="false">Normal</button><button data-reakt="2" aria-pressed="false">Schnell</button></div></div><div><p>Lenkhilfe</p><div class="reihe drei"><button data-helf="2" aria-pressed="false">Viel</button><button data-helf="1" aria-pressed="false">Wenig</button><button data-helf="0" aria-pressed="false">Aus</button></div></div>
 <div id="k-gas"><p>Gas</p><div class="reihe"><button id="k-daumen" aria-pressed="true">Mit dem Daumen</button><button id="k-auto" aria-pressed="false">Von selbst</button></div></div><button id="k-werk">Grundeinstellung</button></div>
 <button id="k-zu">Fertig</button></div></section>
-<script type="importmap">{"imports":{"./lenk.js":"./lenk.js?v=ebb5b23c","./pult.js":"./pult.js?v=ebb5b23c","./raum.js":"./raum.js?v=ebb5b23c"}}</script>
+<script type="importmap">{"imports":{"./lenk.js":"./lenk.js?v=8a33c863","./pult.js":"./pult.js?v=8a33c863","./raum.js":"./raum.js?v=8a33c863"}}</script>
 <script type="module">
 // Das Handy ist nur Lenkrad: kein 3D, keine großen Dateien
-import {lenkung} from './lenk.js';import {raum,renn,beitreten} from './raum.js';import {handy} from './pult.js';
-const lenk=lenkung(),H=handy({dienst:raum,lenk,verbinden:c=>beitreten(c),lage:()=>renn,einstellungen:()=>document.querySelector('[data-lenk]').onclick(),ende:()=>{location.href='./'}});
-renn.wechsel=()=>H.male();window.pruef={lenk,handy:H,renn};
-const nimm=()=>{const m=/^#([A-Za-z0-9]{6})$/.exec(location.hash);if(m){H.wert(m[1].toUpperCase());beitreten(m[1])}};nimm();addEventListener('hashchange',nimm);H.male();
+import {lenkung} from './lenk.js';import {raum,renn,beitreten,trenne} from './raum.js';import {handy} from './pult.js';
+const lenk=lenkung(),H=handy({dienst:raum,lenk,verbinden:c=>{mal=0;code=c;beitreten(c)},trennen:()=>trenne(),lage:()=>renn,einstellungen:()=>document.querySelector('[data-lenk]').onclick(),ende:()=>{location.replace('./index.html')}});
+// Reißt die Verbindung ab, zum Beispiel weil das Handy kurz aus war, verbindet es sich von selbst neu
+let mal=0,code='',war=false,uhr=0;const nochmal=()=>{clearTimeout(uhr);if(H.beendet||renn.code||renn.laeuft||!code||mal>2)return;mal++;beitreten(code)};
+renn.wechsel=()=>{if(renn.code){code=renn.code;war=true;mal=0}else if(war&&!renn.laeuft&&!H.beendet){clearTimeout(uhr);if(mal<3)uhr=setTimeout(nochmal,mal?3000:800)}H.male()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&war&&!renn.code){mal=0;nochmal()}});
+// Die Zurück-Taste führt nicht mehr aus dem Lenkrad heraus ins Spiel, das auf dem Handy davor offen war
+let anker='',gesetzt=false;addEventListener('click',()=>{if(!gesetzt){gesetzt=true;anker=location.hash;history.pushState({lenkrad:1},'')}},true);
+addEventListener('popstate',()=>{if(location.hash!=anker||!gesetzt)return;if(H.zurueck())history.pushState({lenkrad:1},'');else{gesetzt=false;history.back()}});
+// Nur ein Lenkrad je Handy: Wird der Code noch einmal gescannt, gibt das ältere Fenster ab
+try{const k=new BroadcastChannel('robin-lenkrad');k.onmessage=()=>H.beenden('Das Lenkrad ist auf diesem Handy in einem anderen Fenster offen. Dieses hier kannst du schließen.');k.postMessage(1)}catch(e){}
+addEventListener('pagehide',()=>{clearTimeout(uhr);war=false;trenne()});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+window.pruef={lenk,handy:H,renn,raum};
+const nimm=()=>{const m=/^#([A-Za-z0-9]{6})$/.exec(location.hash);if(m){anker=location.hash;code=m[1];mal=0;H.wert(m[1].toUpperCase());beitreten(m[1])}};nimm();addEventListener('hashchange',nimm);H.male();
 </script></body></html>

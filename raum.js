@@ -11,6 +11,8 @@ const sag=t=>{renn.text=t;renn.wechsel()};
 const ok=x=>x&&typeof x=='object'&&!Array.isArray(x)&&JSON.stringify(x).length<4000;
 const raus=(c,m)=>{if(c?.open)try{c.send(m)}catch(e){}};
 const anAlle=(m,ausser)=>gaeste.forEach((g,id)=>id!=ausser&&raus(g.c,m));
+// Schneller Weg fürs Lenken: eigener Kanal ohne Wiederholung. Ein verlorenes Paket hält so nie die folgenden auf.
+let D=[];const flott=c=>{try{const d=c.peerConnection.createDataChannel('flott',{negotiated:true,id:90,ordered:false,maxRetransmits:0});d.onmessage=e=>{if(typeof e.data!='string'||e.data.length>200)return;let a;try{a=JSON.parse(e.data)}catch(x){return}if(!Array.isArray(a)||a.length>12||!a.every(v=>typeof v=='number'&&isFinite(v)))return;const g=gaeste.get(c.peer);if(!g||g.c!=c)return;g.t=Date.now();D.forEach(h=>h(c.peer,a))};c.flott=d}catch(e){}};
 export function trenne(text=''){versuch++;clearInterval(uhr);const p=peer;peer=chef=null;gaeste.clear();alle.clear();ich='';renn.code='';renn.laeuft=renn.gastgeber=false;renn.text=text;try{p?.destroy()}catch(e){}lage(false);feuer()}
 function takt(){clearInterval(uhr);let n=0;uhr=setInterval(()=>{const puls=++n%30==0;
   if(schmutzig||puls){schmutzig=false;const m={k:'p',id:ich,pr:P};renn.gastgeber?anAlle(m):raus(chef,m)}
@@ -29,7 +31,7 @@ export async function eroeffne(mal=0){trenne();const v=versuch,code=neuerCode();
  p.on('disconnected',()=>setTimeout(()=>{if(v==versuch&&offen&&!p.destroyed&&p.disconnected)p.reconnect()},3000));
  p.on('error',e=>{if(v!=versuch||offen)return;if(e.type=='unavailable-id'&&mal<4)eroeffne(mal+1);else trenne(FEHLT)});
  p.on('connection',c=>{c.on('open',()=>{if(v!=versuch)return;if(gaeste.size>=MAX){raus(c,{k:'voll'});setTimeout(()=>c.close(),500);return}
-   gaeste.set(c.peer,{c,t:Date.now()});alle.set(c.peer,eintrag(c.peer,{}));alle.forEach((e,id)=>id!=c.peer&&raus(c,{k:'p',id,pr:e.presence}));feuer()});
+   gaeste.set(c.peer,{c,t:Date.now()});flott(c);alle.set(c.peer,eintrag(c.peer,{}));alle.forEach((e,id)=>id!=c.peer&&raus(c,{k:'p',id,pr:e.presence}));feuer()});
   // Die Kennung kommt immer aus der Verbindung, nie aus der Nachricht
   c.on('data',m=>{const g=gaeste.get(c.peer);if(!g||g.c!=c||!m||m.k!='p'||!ok(m.pr))return;g.t=Date.now();alle.set(c.peer,eintrag(c.peer,m.pr));anAlle({k:'p',id:c.peer,pr:m.pr},c.peer);feuer()});
   c.on('close',()=>{if(gaeste.get(c.peer)?.c==c)weg(c.peer)})})}
@@ -40,10 +42,12 @@ export async function beitreten(roh){const code=saeubere(roh);trenne();if(code.l
  setTimeout(()=>{if(v==versuch&&!offen)trenne('Die Geräte finden nicht zueinander. Nehmt am besten alle dasselbe WLAN und versucht es noch einmal.')},20000);
  p.on('error',e=>{if(v!=versuch||offen)return;trenne(e.type=='peer-unavailable'?'Zu diesem Code gibt es kein offenes Rennen. Stimmt der Code, und ist das Spiel beim Gastgeber noch offen?':FEHLT)});
  p.on('open',id=>{if(v!=versuch||chef)return;const c=chef=p.connect(VOR+code,{reliable:true,serialization:'json'});
-  c.on('open',()=>{if(v!=versuch)return;zuletzt=Date.now();renn.code=code;schmutzig=true;bereit(id,true)});
+  c.on('open',()=>{if(v!=versuch)return;zuletzt=Date.now();flott(c);renn.code=code;schmutzig=true;bereit(id,true)});
   c.on('data',m=>{if(v!=versuch||!m)return;zuletzt=Date.now();if(m.k=='voll'){trenne('Dieses Rennen ist schon voll.');return}
    if(typeof m.id!='string'||m.id==ich)return;if(m.k=='w')alle.delete(m.id);else if(m.k=='p'&&ok(m.pr)&&(alle.has(m.id)||alle.size<=MAX))alle.set(m.id,eintrag(m.id,m.pr));else return;feuer()});
   c.on('close',()=>{if(v==versuch)trenne('Der Gastgeber hat das Rennen verlassen.')})})}
 export const raum={peers:()=>[...alle.values()],
  presence(q){P={...P};for(const k in q)q[k]===null?delete P[k]:P[k]=q[k];if(ich){alle.set(ich,eintrag(ich,P));schmutzig=true;setTimeout(feuer)}return Promise.resolve()},
- onPeers(h){H.push(h);setTimeout(feuer)},onConnection(h){V.push(h);setTimeout(()=>h(offen))}};
+ onPeers(h){H.push(h);setTimeout(feuer)},onDirekt(h){D.push(h)},
+ // Nur vom Gast zum Gastgeber. false: Kanal nicht da, dann geht es über den Live-Raum
+ direkt(a){const d=chef?.flott;if(!offen||d?.readyState!='open')return false;if(d.bufferedAmount<600)try{d.send(JSON.stringify(a))}catch(e){return false}return true},onConnection(h){V.push(h);setTimeout(()=>h(offen))}};
