@@ -52,7 +52,7 @@ export function verkehr({W,PB,modern}){
  // ---- Ablauf
  let S=null,F=[],an=false,nr=0,zeit=0,ev=[];const spur=(i,B)=>{const j=Math.floor(i),w=S.at(S.wl,j,i-j);return Math.min(w*.62,w-B/2-.12)},ort=i=>S.namen.some(q=>i>=q[0]&&i<q[1]);
  const plan=()=>{let z=(nr*7919+977)>>>0;const zu=()=>{z=(z+0x6D2B79F5)|0;let t=Math.imul(z^z>>>15,1|z);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};F=[];const eng=S.zonen.filter(q=>q.schmal);let k=0;
-  for(let i=S.start+125+zu()*40;i<S.zielI+1500;i+=150+zu()*125,k++){const w=zu(),art=k==1?'trecker':k==3?'bus':w<.60?'auto':w<.72?'van':w<.87?'bus':'trecker';let j=i;for(const q of eng)if(j>q.a-24&&j<q.b+16){j=q.b+16;i=j}F.push({nr:k,art,...SORTE[art],i:j,f:0,u:0,e:0,tempo:SORTE[art].v*(.92+zu()*.16),steht:0,hup:0,ruf:0,modell:zu(),k:null})}
+  for(let i=S.start+(S.namen[0][2]=='Ranstadt'?182:125)+zu()*40;i<S.zielI+1500;i+=150+zu()*125,k++){const w=zu(),art=k==1?'trecker':k==3?'bus':w<.60?'auto':w<.72?'van':w<.87?'bus':'trecker';let j=i;for(const q of eng)if(j>q.a-24&&j<q.b+16){j=q.b+16;i=j}F.push({nr:k,art,...SORTE[art],i:j,f:0,u:0,e:0,tempo:SORTE[art].v*(.92+zu()*.16),steht:0,hup:0,ruf:0,modell:zu(),k:null})}
   for(const q of F){q.u=soll(q);q.e=spur(q.i,q.B)}};
  const soll=q=>{const i=Math.round(q.i),k=Math.max(...[-4,-8,-1,0].map(d=>Math.abs(S.at(S.k,Math.min(S.n-1,Math.max(0,i+d)),0))));return Math.min(q.tempo,ort(i)||ort(i-12)?13.4:99,Math.sqrt(4.2/Math.max(k,1e-4)))};
  const X={get an(){return an},get liste(){return F},models:vorrat,

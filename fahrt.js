@@ -14,7 +14,7 @@ const NAMEN=[[60,100,'Haug-Haken'],[105,212,'Mercedes-Arena'],[312,345,'Ford-Kur
 // Kamera je Auto: Abstand, Höhe, Cockpit und Motorhaube als [x, y, z, Blickhöhe in 13 m]
 const BLICK=[{ab:7.6,h:2.75,cockpit:[-.12,1.60,.38,.75],haube:[-1.80,1.86,0,.9]},{ab:7.6,h:2.35,cockpit:[.12,.98,.24,.55],haube:[-.95,1.02,0,.55]},{ab:6.7,h:2.3,cockpit:[.14,1.14,.34,.62],haube:[-1.02,1.10,0,.6]},{ab:6.7,h:2.3,cockpit:[.06,1.17,.33,.66],haube:[-1.02,1.17,0,.62]},{ab:7.0,h:2.2,cockpit:[.34,1.13,.32,.66],haube:[-.80,1.12,0,.60]},{ab:7.5,h:2.45,cockpit:[.20,1.20,.35,.62],haube:[-1.12,1.17,0,.62]},{ab:6.9,h:2.2,cockpit:[.33,1.045,.33,.62],haube:[-.98,1.02,0,.58]},{ab:7.0,h:2.2,cockpit:[.33,1.045,.33,.62],haube:[-.98,1.06,0,.58]}];
 export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schattenTex,motor,wetter:wz}){
- const S0=strecke(await(await fetch({monaco:'monaco.json',land:'land.json'}[ort]||'strecke.json')).json()),grobzeiger=matchMedia('(pointer:coarse)').matches,ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const S0=strecke(await(await fetch({monaco:'monaco.json',land:'land.json'}[ort]||'strecke.json',{cache:'no-cache'})).json()),grobzeiger=matchMedia('(pointer:coarse)').matches,ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
  // Nürburgring und Monaco: alle Autos fahren mit Rennabstimmung, auf der Landstraße mit der Straßenabstimmung
  const renn=ort!='land';abstimmung(renn);if(renn)renntempo(S0);
  let S=S0;S.titel={monaco:'MONACO',land:'RANSTADT – MERKENFRITZ'}[ort]||'NÜRBURGRING';let I0,namen,zonen,WEG,tv;const ab=new AbortController(),sig={signal:ab.signal};
@@ -23,7 +23,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  const S1=S.offen?gegenrichtung(S0):null;for(const S of[S0,S1])for(const z of S?.zonen||[])if(z.schmal)for(let i=z.a-14;i<=z.b+4;i++){const f=Math.max(0,Math.min(1,(i-z.a+14)/12,(z.b+4-i)/4));S.rl[i]+=(2.15-S.rl[i])*f;S.rr[i]+=(2.15-S.rr[i])*f}
  // Fahrtrichtung: hin (Ranstadt – Merkenfritz) oder zurück. Die Welt bleibt stehen, nur die Streckendaten wechseln.
  const richtung=zurueck=>{S=zurueck&&S1?S1:S0;I0=S.offen?S.start:S.n;namen=S.namen||NAMEN;zonen=S.zonen||[];WEG=S.offen?S.zielI-S.start:(S.eng?3:2)*S.n;
-  tv=[];for(let i=S.eng?6:20;i<S.n;i+=S.eng?21:58){const drin=S.tunnel&&i>=S.tunnel[0]-1&&i<=S.tunnel[1];let m=0;for(let q=-8;q<30;q++){const k=S.k[(i+q+S.n)%S.n];m+=k}const s=m>0?-1:1,e=s*((s>0?S.rl:S.rr)[i]+(drin?-1:S.eng?.7:3.2)),p=S.punkt(i,0,e);tv.push([p[0],S.h[i]+(S.eng&&!drin?5.4:4.6),-p[1],i])}};richtung(false);
+  tv=[];for(let i=S.eng?6:20;i<S.n;i+=S.eng?21:58){const drin=S.tunnel&&i>=S.tunnel[0]-1&&i<=S.tunnel[1];let m=0;for(let q=-8;q<30;q++){const k=S.k[(i+q+S.n)%S.n];m+=k}const s=m>0?-1:1,e=s*((s>0?S.rl:S.rr)[i]+(drin?-1:S.eng||S.offen?.7:3.2)),p=S.punkt(i,0,e);tv.push([p[0],S.h[i]+(S.eng&&!drin?5.4:4.6),-p[1],i])}};richtung(false);
  // Teilt sich ein Material Einzelstücke und Reihen, stellt three es in jedem Bild zweimal um. Die Reihen bekommen deshalb ein eigenes
  {const e=new Set(),d=new Map();W.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!Array.isArray(o.material))e.add(o.material)});W.traverse(o=>{const m=o.material;if(o.isInstancedMesh&&e.has(m)&&!Object.hasOwn(m,'onBeforeCompile')){if(!d.has(m))d.set(m,m.clone());o.material=d.get(m)}})}
  // Alles, was fest in der Landschaft steht, braucht seine Lage nur einmal auszurechnen
@@ -93,7 +93,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  // ---- Start und Ende. opt: {modus:'solo'|'duell'|'netz', ego, ids, manuell, netz}
  // Geisterauto: Kennung aus Strecke, Richtung, Auto und Fahrmodus. selbstG: diese Fahrt ist bisher ganz selbst gefahren
  // Seit die Blitzerstrafe vom Tempo abhängt, zählen Bestzeit und Geisterauto auf der Landstraße neu
- const ortK=ort=='land'?'land2':ort;let selbstG=false,gart='',gtext='',gtakt=0;const geistAn=neu=>{const k=ortK+(F.zurueck?'-rueck':'')+bedT()+'-'+ego.id+(schuel.has(ego.id)?'-schule':'');if(neu||k!=gart){gart=k;GA.start(S,ego,k,mitGeist)}},
+ const ortK=ort=='land'?'land3':ort;let selbstG=false,gart='',gtext='',gtakt=0;const geistAn=neu=>{const k=ortK+(F.zurueck?'-rueck':'')+bedT()+'-'+ego.id+(schuel.has(ego.id)?'-schule':'');if(neu||k!=gart){gart=k;GA.start(S,ego,k,mitGeist)}},
   runde=()=>{const c=ego.c;return S.offen?fort(ego):c.i+c.f-(c.i>S.n/2&&weit<S.n/2?S.n:0)};
  F.geist=a=>{mitGeist=a;try{localStorage.setItem('robin-geisterauto',a?1:0)}catch(e){}if(!F.aktiv||F.zwei)return;GA.schalte(ego,a);gtext='';if(laeuft)sage(!a?'Ohne Geisterauto':GA.da?'Das Geisterauto fährt mit':'Noch kein Geisterauto. Fahr einmal selbst ins Ziel.',2.6)};
  let BW=innerWidth,BH=innerHeight,ptakt=0,ktakt=0;

@@ -4,12 +4,12 @@ import * as T from 'three';
 import {hash,zu} from './welt.js';
 import {makro} from './grafik.js';
 import {parker} from './parker.js';
-import {STREIFEN,STELLPLATZ} from './orte.js';
+import {STREIFEN,STELLPLATZ,V} from './orte.js';
 import {BIS} from './ranstadt.js';
 // Abschnitte mit Hängelampen am Seil über der Straße
-export const HAENGT=[[984,1100]];
+export const HAENGT=[[984+V,1100+V]];
 // Wo laut Videos Autos am Straßenrand stehen: [von, bis, Seite, Anteil]
-const PARKT=[[1798,1812,-1,.8],[2080,2092,-1,.6],[2172,2188,-1,1],[2172,2182,1,.5],[2946,2952,1,.6],[2958,2992,-1,.75],[3288,3322,-1,.9],[1372,1450,1,.35],[1372,1450,-1,.3],[1016,1100,1,.25]];
+const PARKT=[[1798,1812,-1,.8],[2080,2092,-1,.6],[2172,2188,-1,1],[2172,2182,1,.5],[2946,2952,1,.6],[2958,2992,-1,.75],[3288,3322,-1,.9],[1372,1450,1,.35],[1372,1450,-1,.3],[1016,1100,1,.25]].map(([a,b,...r])=>[a+V,b+V,...r]);
 export function dorfkern({autos,S,W,n,modern,PB,L,PO,dorf,nah,seite,FA,offen,steg,hoehe,eck,G,asph,kopf,belegt,frei,box,setze,ecke,leu,bildtex,dun,vorn}){
  const im=i=>i>=0&&i<n-1&&!!dorf(i),R={1:S.rl,'-1':S.rr},w_={1:S.wl,'-1':S.wr},zu_=(i,s)=>offen.has(i+'_'+s)||steg.has(i+'_'+s),eng=S.zonen.filter(z=>z.schmal),schmal=i=>eng.some(z=>i>=z.a&&i<z.b);
  const mesh=(g,m,sch)=>{const o=new T.Mesh(g,m);o.castShadow=!!sch;o.receiveShadow=true;o.frustumCulled=false;W.add(o);return o},geo=(p,ix,uv,col,N)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));if(uv)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));if(col)g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();return g};
