@@ -3,28 +3,41 @@
 // Monaco (monaco.json): Verlauf aus bacinger/f1-circuits, MIT, github.com/bacinger/f1-circuits. Höhen, Breiten und Stadt nachempfunden.
 const PI2=Math.PI*2,kl=(x,a,b)=>x<a?a:x>b?b:x,wi=a=>{a%=PI2;return a>Math.PI?a-PI2:a<-Math.PI?a+PI2:a};
 // ---- Die Autos. Hier lassen sich alle Werte leicht ändern.
-// kw/t: Leistung je Tonne, amax: Zugkraft in m/s², vmax in m/s, grip: Haftung, rad/radstand/laenge/breite in m
+// kw/t: Leistung je Tonne, amax: Zugkraft in m/s², vmax in m/s, grip: Haftung (ki: wie viel davon der Autopilot nutzt), brems: Bremskraft in m/s², rad/radstand/laenge/breite in m
+// Die Werte gelten für die Landstraße. renn: Rennabstimmung für Nürburgring und Monaco, mit mehr Leistung, Haftung und Bremskraft. Über alles gerechnet sind die acht Autos fast gleich schnell, nur auf unterschiedliche Art.
 export const AUTOS=[
- {name:'Felix',info:'schwarzer Pickup',kwt:197,amax:7.4,vmax:63.5,grip:1,ki:1,rad:.5,radstand:3.25,laenge:4.9,breite:2.06},
- {name:'Robin',info:'oranger Rennwagen',kwt:197,amax:7.4,vmax:63.5,grip:1,ki:1,rad:.355,radstand:2.72,laenge:4.6,breite:1.98,ton:'robin'},
+ // Felix: Pickup mit V12, zieht aus dem Stand am kräftigsten, dafür weniger Endtempo und schwächere Bremsen
+ {name:'Felix',info:'schwarzer Pickup',kwt:205,amax:8.6,vmax:62.5,grip:1.03,ki:1.03,brems:10.1,rad:.5,radstand:3.25,laenge:4.9,breite:2.06,
+  renn:{kwt:280,amax:9.6,vmax:71.5,grip:1.15,ki:1.15,brems:11.8}},
+ // Robin: Rennwagen, beste Bremsen und viel Haftung
+ {name:'Robin',info:'oranger Rennwagen',kwt:187,amax:7.4,vmax:64.5,grip:1.07,ki:1.05,brems:11.6,rad:.355,radstand:2.72,laenge:4.6,breite:1.98,ton:'robin',
+  renn:{kwt:290,amax:8.3,vmax:74,grip:1.21,ki:1.18,brems:13.6}},
  // Claus: elektrischer Fronttriebler nach Datenblatt: 170 kW, 1.730 kg, 0-100 km/h in 5,9 s, 200 km/h, ein Gang.
- // Weniger Leistung als die V12-Autos, dafür mehr Haftung in Kurven (Spielbalance).
- {name:'Claus',info:'Elektro-Flitzer mit Boost',kwt:170/1.73,amax:5.35,vmax:200/3.6,grip:1.22,ki:1.22,rad:.325,radstand:2.56,laenge:3.9,breite:1.8,elektro:true,front:true,ton:'claus',
-  boost:{dauer:6,laden:18,kw:190/170,extra:1.45,zug:1.3}},
- // Yvi: leichtes Cabrio mit Turbomotor, zieht aus dem Stand am kräftigsten; der Boost ist hier zusätzlicher Ladedruck
- {name:'Yvi',info:'rotes Turbo-Cabrio',kwt:190,amax:7.9,vmax:62,grip:1.05,ki:1.04,rad:.33,radstand:2.49,laenge:3.85,breite:1.82,klang:1.22,
-  boost:{dauer:4,laden:18,kw:1.15,extra:1.25,zug:1.12}},
- // O.C.: klassischer Roadster mit großem V8, ohne Boost, dafür mehr Leistung und das höchste Endtempo
- {name:'O.C.',info:'dunkelblauer Retro-Roadster',kwt:212,amax:7.7,vmax:67,grip:1.02,ki:1.01,rad:.335,radstand:2.53,laenge:4.1,breite:1.86,klang:.9},
- // Anna: großer Sportkombi mit V8-Biturbo, schwerer im Antritt, dafür hohes Endtempo und ruhige Straßenlage
- {name:'Anna',info:'dunkelgrüner Sportkombi',kwt:197,amax:7.4,vmax:65,grip:1.03,ki:1.02,rad:.355,radstand:2.94,laenge:4.85,breite:1.87,klang:.84},
- // Tina: elektrisches Coupé-Cabrio mit Klappdach, ein Gang, voller Zug aus dem Stand, kurzer Boost
- {name:'Tina',info:'silbernes Elektro-Cabrio',kwt:178,amax:6.9,vmax:61.5,grip:1.05,ki:1.04,rad:.35,radstand:2.68,laenge:4.35,breite:1.91,elektro:true,ton:'claus',
-  boost:{dauer:4,laden:18,kw:1.12,extra:1.25,zug:1.12}},
+ // Am wenigsten Leistung, dafür die beste Haftung und der stärkste und häufigste Boost
+ {name:'Claus',info:'Elektro-Flitzer mit Boost',kwt:170/1.73,amax:5.35,vmax:200/3.6,grip:1.22,ki:1.22,brems:10.8,rad:.325,radstand:2.56,laenge:3.9,breite:1.8,elektro:true,front:true,ton:'claus',
+  boost:{dauer:7,laden:10,kw:1.85,extra:1.45,zug:1.35,vmax:1.12},renn:{kwt:152,amax:7,vmax:67,grip:1.30,ki:1.25,brems:12.8,boost:{dauer:6,laden:15,kw:1.3,extra:1.4,zug:1.25,vmax:1.08}}},
+ // Yvi: leichtes Cabrio mit Turbomotor, sehr flink; der Boost ist zusätzlicher Ladedruck
+ {name:'Yvi',info:'rotes Turbo-Cabrio',kwt:191,amax:7.9,vmax:62,grip:1.05,ki:1.04,brems:10.8,rad:.33,radstand:2.49,laenge:3.85,breite:1.82,klang:1.22,
+  boost:{dauer:4,laden:18,kw:1.15,extra:1.25,zug:1.12},renn:{kwt:250,amax:9.1,vmax:71,grip:1.16,ki:1.145,brems:12.5}},
+ // O.C.: klassischer Roadster mit großem V8, ohne Boost, dafür die meiste Leistung und das höchste Endtempo, braucht in Kurven Gefühl
+ {name:'O.C.',info:'dunkelblauer Retro-Roadster',kwt:228,amax:7.8,vmax:68.5,grip:1.02,ki:1.02,brems:10.4,rad:.335,radstand:2.53,laenge:4.1,breite:1.86,klang:.9,
+  renn:{kwt:325,amax:8.7,vmax:78.5,grip:1.14,ki:1.14,brems:12}},
+ // Anna: großer Sportkombi mit V8-Biturbo, kann alles gut: hohes Endtempo, ruhige Straßenlage, gute Bremsen
+ {name:'Anna',info:'dunkelgrüner Sportkombi',kwt:197,amax:7.5,vmax:66,grip:1.045,ki:1.04,brems:11.1,rad:.355,radstand:2.94,laenge:4.85,breite:1.87,klang:.84,
+  renn:{kwt:305,amax:8.4,vmax:75.5,grip:1.17,ki:1.165,brems:12.9}},
+ // Tina: elektrisches Coupé-Cabrio mit Klappdach, ein Gang, voller Zug ohne Schaltpause, kurzer Boost
+ {name:'Tina',info:'silbernes Elektro-Cabrio',kwt:197,amax:7.1,vmax:61.5,grip:1.05,ki:1.04,brems:10.8,rad:.35,radstand:2.68,laenge:4.35,breite:1.91,elektro:true,ton:'claus',
+  boost:{dauer:4,laden:18,kw:1.12,extra:1.25,zug:1.12},renn:{kwt:243,amax:8.4,vmax:71,grip:1.16,ki:1.145,brems:12.5}},
  // Pati: flacher Straßentuner mit Turbo, klebt gut in Kurven, kurzer Boost aus der Lachgasflasche
- {name:'Pati',info:'grüner Straßentuner',kwt:189,amax:7.6,vmax:63,grip:1.06,ki:1.04,rad:.34,radstand:2.62,laenge:4.45,breite:1.93,klang:1.12,
-  boost:{dauer:4,laden:18,kw:1.15,extra:1.25,zug:1.12}}]; // kw: 190 statt 170 kW, extra/zug: Spielzuschlag, damit man ihn deutlich spürt
+ {name:'Pati',info:'grüner Straßentuner',kwt:182,amax:7.6,vmax:63,grip:1.06,ki:1.04,brems:11,rad:.34,radstand:2.62,laenge:4.45,breite:1.93,klang:1.12,
+  boost:{dauer:4,laden:18,kw:1.15,extra:1.25,zug:1.12},renn:{kwt:252,amax:8.9,vmax:73,grip:1.18,ki:1.15,brems:12.8}}]; // Boost: kw mal extra ist die Mehrleistung, zug die zusätzliche Zugkraft
 export const GANG=[1,2,3,4,5,6,7,8].map(g=>g*28/3.6);
+// Zwischen Landstraße und Rennabstimmung umschalten. Gilt für alle Autos, die Gänge werden für das höhere Endtempo länger
+const STRASSE=AUTOS.map(D=>{const o={};for(const k in D.renn)o[k]=D[k];return o});
+export function abstimmung(renn){AUTOS.forEach((D,i)=>Object.assign(D,renn?D.renn:STRASSE[i]));for(let g=0;g<8;g++)GANG[g]=(g+1)*(renn?32:28)/3.6}
+// Tempo auf der Ideallinie für die Rennabstimmung: so schnell, wie Kurven und Bremsen es zulassen. Auf den Geraden begrenzt nur das Auto selbst
+export function renntempo(S,max=80){const n=S.n,ix=i=>(i%n+n)%n,kr=S.lx.map((_,i)=>{const a=ix(i-1),b=ix(i+1),x1=S.lx[i]-S.lx[a],y1=S.ly[i]-S.ly[a],x2=S.lx[b]-S.lx[i],y2=S.ly[b]-S.ly[i];return Math.abs(wi(Math.atan2(y2,x2)-Math.atan2(y1,x1)))/((Math.hypot(x1,y1)+Math.hypot(x2,y2))/2||1)}),
+  g=kr.map((k,i)=>(kr[ix(i-1)]+2*k+kr[ix(i+1)])/4),v=g.map((k,i)=>Math.max(S.v[i],Math.min(max,Math.sqrt(10.6/Math.max(k,1e-5)))));for(let r=2;r--;)for(let i=n-1;i>=0;i--)v[i]=Math.min(v[i],Math.sqrt(v[ix(i+1)]**2+2*7.4*S.ds));S.v=v;S.v0=undefined;return S}
 export function strecke(S){
  S.n=S.x.length;S.ds=S.L/S.n;const n=S.n;
  S.at=(a,i,f)=>{i=((i%n)+n)%n;return a[i]+(a[(i+1)%n]-a[i])*f};
@@ -66,8 +79,8 @@ export function schritt(S,c,inp,dt){
  const Bo=D.boost;c.boAn=!!(Bo&&inp.boost&&inp.gas>.05&&c.v>=0&&!c.boSperre&&c.bo>0);if(Bo){if(c.boAn){c.bo=Math.max(0,c.bo-dt/Bo.dauer);if(!c.bo)c.boSperre=true}else{c.bo=Math.min(1,c.bo+dt/Bo.laden);if(c.bo>=1)c.boSperre=false}}
  // Antrieb: Zugkraft bei niedrigem Tempo, darüber begrenzt die Leistung
  let a=0;if(c.schalt>0)c.schalt-=dt;
- const vm=D.vmax*(c.boAn?1.05:1),gas=c.schalt>0||v>vm?0:inp.gas;a+=gas*(c.v<0?6:Math.min(D.amax*(c.boAn?Bo.zug:1),mu<1?9.4*mu:99,D.kwt*(c.boAn?Bo.kw*Bo.extra:1)/Math.max(v,1)));
- if(inp.br){if(c.v>.4)a-=inp.br*(c.gras?6*Math.sqrt(mu):10.5*mu);else a-=inp.br*(c.v>-7?4:0)}
+ const vm=D.vmax*(c.boAn?Bo.vmax||1.05:1),gas=c.schalt>0||v>vm?0:inp.gas;a+=gas*(c.v<0?6:Math.min(D.amax*(c.boAn?Bo.zug:1),mu<1?9.4*mu:99,D.kwt*(c.boAn?Bo.kw*Bo.extra:1)/Math.max(v,1)));
+ if(inp.br){if(c.v>.4)a-=inp.br*(c.gras?6*Math.sqrt(mu):D.brems*mu);else a-=inp.br*(c.v>-7?4:0)}
  const wid=5.2e-4*v*v+(gas||inp.br?0:.9)+(c.gras?1.6+.10*v:0)+Math.max(0,Math.abs(c.alat)/(D.grip*mu)-10.5)*.45*mu+(mu<1?Math.abs(c.rut||0)**1.5*(3+.10*v)+(c.gras?.14*v:0):0); // quer rutschen und tiefe Wiese kosten Tempo
  a-=Math.sign(c.v)*Math.min(wid,v/dt);a-=9.81*Math.sin(Math.atan((S.at(S.h,c.i+1,0)-S.at(S.h,c.i,0))/S.ds))*Math.cos(c.psi-c.tp)*(v>.3||gas?1:0);
  c.v+=a*dt;if(!gas&&!inp.br&&Math.abs(c.v)<.12)c.v=0;c.along+=(a-c.along)*Math.min(1,dt*8);
