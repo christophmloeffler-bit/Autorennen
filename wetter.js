@@ -35,7 +35,7 @@ ${/Standard|Physical/.test(m.type)?'roughnessFactor=mix(roughnessFactor,.82,gs);
 for(int i=0;i<8;i++){vec2 gd=gW.xz-gSW[i].xy;float gl=length(gd),gc=dot(gd/max(gl,.1),gSW[i].zw);irradiance+=vec3(1.,.93,.80)*4.6*smoothstep(.86,.985,gc)*smoothstep(1.,9.,gl)*exp(-gl/42.)*smoothstep(.35,.8,gO.y)*step(.5,dot(gSW[i].zw,gSW[i].zw));}
 ${F?`vec3 gV=normalize(gW-cameraPosition),gS=reflect(gV,gO);if(gS.y>.02){vec2 gZ=gU+vec2(gS.x,-gS.z)/gS.y*8.4*gB.zw;float gQ=texture2D(gK,gZ).r;float gA=pow(clamp((gQ-.30)*2.1,0.,1.),2.);totalEmissiveRadiance+=gF*gA*(.05+.95*pow(1.-max(dot(-gV,gO),0.),4.))*.9*(.35+.65*gP);}`:''}}`);
    if(N&&d.fenster)f=f.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-{vec4 gG=texture2D(map,vMapUv);float gl=dot(gG.rgb,vec3(.25,.5,.25)),gm=smoothstep(.24,.12,gl)*step(gG.r*1.05,gG.b+.002);vec2 gc=floor(vMapUv*4.);
+{vec4 gG=texture2D(map,vMapUv);float gl=dot(gG.rgb,vec3(.25,.5,.25)),gm=smoothstep(.24,.12,gl)*step(gG.r*1.05,gG.b+.002)${Array.isArray(d.fenster)?`*step(${d.fenster[0].toFixed(5)},vMapUv.y)*step(vMapUv.y,${d.fenster[1].toFixed(5)})`:''};vec2 gc=floor(vMapUv*4.);
 #ifdef USE_COLOR
 float gh=fract(sin(dot(gc,vec2(12.98,78.23))+dot(vColor.rgb,vec3(91.7,47.3,63.1)))*4375.85);
 #else
@@ -44,7 +44,7 @@ float gh=fract(sin(dot(gc,vec2(12.98,78.23)))*4375.85);
 totalEmissiveRadiance+=mix(vec3(1.,.66,.30),vec3(.85,.9,1.),step(.86,gh))*gm*smoothstep(.55,.62,gh)*(.5+gh*.8);}`);
    if(N&&d.leucht)f=f.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*${d.leucht.toFixed(2)};`);
    h.fragmentShader=f};
-  const ks=k0==T.Material.prototype.customProgramCacheKey?()=>alt.toString():key;m.customProgramCacheKey=()=>ks()+(Z.nacht?'N':'')+(Z.regen&&d.nass?'R':'')+(Z.winter&&!d.auto&&!d.blatt&&!d.eis?'W'+(d.strasse||''):'')+(Z.nacht?(d.fenster?'f':'')+(d.leucht||''):'')};
+  const ks=k0==T.Material.prototype.customProgramCacheKey?()=>alt.toString():key;m.customProgramCacheKey=()=>ks()+(Z.nacht?'N':'')+(Z.regen&&d.nass?'R':'')+(Z.winter&&!d.auto&&!d.blatt&&!d.eis?'W'+(d.strasse||''):'')+(Z.nacht?(d.fenster?Array.isArray(d.fenster)?'g':'f':'')+(d.leucht||''):'')};
  // ---- Regen: Streifen in einem Würfel, der mit jeder Kamera mitwandert
  let regen=null;const vk=new T.Vector3();const baueRegen=()=>{const c=hoch?5200:1700,q=new T.InstancedBufferGeometry(),b=new T.PlaneGeometry(1,1);q.index=b.index;q.setAttribute('position',b.attributes.position);const o=new Float32Array(c*4);for(let i=0;i<c*4;i++)o[i]=zu();q.setAttribute('iO',new T.InstancedBufferAttribute(o,4));q.instanceCount=c;
   const m=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{t:g.gT,v:{value:new T.Vector3()},hell:{value:1}},vertexShader:`attribute vec4 iO;uniform float t;uniform vec3 v;varying float a;varying vec2 q;

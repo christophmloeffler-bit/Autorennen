@@ -61,6 +61,8 @@ export const BAUSTELLE=[166,246];
 // pl: Leitplanke (1 einfach, 2 doppelt), H: Hang in m (minus: fällt ab), br: Breite des Hangs, n: Bäume je 5 m, h: Baumhöhe, d: Abstand hinter der Planke, t: Tiefe des Waldes, bu: Büsche je 5 m, mauer: Betonsockel unter der Planke
 // ort: im Dorf 1 offen oder nur Planke, 2 Bruchsteinmauer, 3 Hecke. frei: so weit neben der Straße wächst kein weiterer Baum
 export const RAND=[
+ // Ranstadt nach den Fotos: offene Gehwege und Höfe, Leitplanke nur an der Kurve über dem Markt
+ {a:0,b:112,s:1,pl:0,H:0,ort:1,frei:16},{a:112,b:125,s:1,pl:1,H:0,ort:1,frei:14},{a:0,b:126,s:-1,pl:0,H:0,ort:1,frei:16},
  // Ranstadt hinauf: links Planke, Hecke und große Bäume, rechts Baustelle am Hang
  {a:138,b:200,s:1,pl:1,H:0,n:.30,h:[13,20],d:3,t:12,bu:.9},{a:204,b:262,s:1,pl:1,H:0,n:.55,h:[12,20],d:3,t:22,bu:1.1},
  {a:142,b:200,s:-1,pl:0,H:8,br:34,n:.22,h:[8,15],d:14,t:24,bu:.5,bd:9},{a:200,b:262,s:-1,pl:0,H:13,br:36,n:1.0,h:[9,16],d:9,t:26,bu:1.0,bd:7},

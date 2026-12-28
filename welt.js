@@ -66,7 +66,7 @@ export function basis(S,modern,R){
  // Banner einzeln, damit die Schrift richtig herum steht
  const bmat=new T.MeshLambertMaterial({map:banner,side:T.DoubleSide}),leu=(m,k)=>{m.userData.leucht=k;return m},bg=[],kasten=new T.Object3D();
  const gerade=(i,l=7)=>{for(let q=0;q<=l;q++)if(Math.abs(S.k[(i+q)%n])>.0016)return false;return true};
- {const pos=[],uv=[],ix=[];let c=0;for(const[s,r]of[[1,rl],[-1,rr]])for(let i=0;i<n;i+=2)if(!im(i)&&gerade(i,2)&&(S.land?(i>S.start+4&&i<S.start+22)||(i>S.zielI-24&&i<S.zielI-3):i<60||i>n-70||hash(i>>4,s+5)>.45)){const a=pk(i,r(i)+s*.35),b=pk((i+2)%n,r((i+2)%n)+s*.35),ha=S.h[i]+1.0,hb=S.h[(i+2)%n]+1.0,f=(i>>3)%5,o=pos.length/3;
+ {const pos=[],uv=[],ix=[];let c=0;for(const[s,r]of[[1,rl],[-1,rr]])for(let i=0;i<n;i+=2)if(!im(i)&&gerade(i,2)&&(S.land?i>S.zielI-24&&i<S.zielI-3:i<60||i>n-70||hash(i>>4,s+5)>.45)){const a=pk(i,r(i)+s*.35),b=pk((i+2)%n,r((i+2)%n)+s*.35),ha=S.h[i]+1.0,hb=S.h[(i+2)%n]+1.0,f=(i>>3)%5,o=pos.length/3;
    // von der Strecke aus gelesen: links läuft in Fahrtrichtung, rechts dagegen
    pos.push(a[0],ha,-a[1],b[0],hb,-b[1],b[0],hb+1.15,-b[1],a[0],ha+1.15,-a[1]);const q=s>0?[0,1]:[1,0],v0=1-(f+1)/5+.004,v1=1-f/5-.004;uv.push(q[0],v0,q[1],v0,q[1],v1,q[0],v1);ix.push(o,o+1,o+2,o,o+2,o+3)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();const m=new T.Mesh(g,bmat);m.frustumCulled=false;m.castShadow=modern;m.receiveShadow=true;W.add(m)}

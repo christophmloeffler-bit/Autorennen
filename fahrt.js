@@ -18,7 +18,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  // Nürburgring und Monaco: alle Autos fahren mit Rennabstimmung, auf der Landstraße mit der Straßenabstimmung
  const renn=ort!='land';abstimmung(renn);if(renn)renntempo(S0);
  let S=S0;S.titel={monaco:'MONACO',land:'RANSTADT – MERKENFRITZ'}[ort]||'NÜRBURGRING';let I0,namen,zonen,WEG,tv;const ab=new AbortController(),sig={signal:ab.signal};
- const [W,...modelle]=await Promise.all([ort=='land'?import('./land.js').then(m=>m.baueLand(S,!grobzeiger,R)):ort=='monaco'?import('./monaco.js').then(m=>m.baueMonaco(S,!grobzeiger,R)):baueWelt(S,!grobzeiger,R),holeAuto(0),holeAuto(1),holeAuto(2),holeAuto(3),holeAuto(4),holeAuto(5),holeAuto(6),holeAuto(7)]);W.environment=umgebung(R,W);W.environmentIntensity=.95;
+ const [W,...modelle]=await Promise.all([ort=='land'?import('./land.js').then(async m=>m.baueLand(S,!grobzeiger,R,await m.ladeFoto())):ort=='monaco'?import('./monaco.js').then(m=>m.baueMonaco(S,!grobzeiger,R)):baueWelt(S,!grobzeiger,R),holeAuto(0),holeAuto(1),holeAuto(2),holeAuto(3),holeAuto(4),holeAuto(5),holeAuto(6),holeAuto(7)]);W.environment=umgebung(R,W);W.environmentIntensity=.95;
  // Enge Ortsdurchfahrt: Hier reicht der Platz nur für ein Auto. Die Bordsteine wirken dort wie eine Leitplanke.
  const S1=S.offen?gegenrichtung(S0):null;for(const S of[S0,S1])for(const z of S?.zonen||[])if(z.schmal)for(let i=z.a-14;i<=z.b+4;i++){const f=Math.max(0,Math.min(1,(i-z.a+14)/12,(z.b+4-i)/4));S.rl[i]+=(2.15-S.rl[i])*f;S.rr[i]+=(2.15-S.rr[i])*f}
  // Fahrtrichtung: hin (Ranstadt – Merkenfritz) oder zurück. Die Welt bleibt stehen, nur die Streckendaten wechseln.
