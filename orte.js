@@ -80,7 +80,7 @@ export const RAND=[
  // Hinter Ortenberg: der Berg steht links direkt an der Straße
  {a:1530,b:1600,s:1,pl:1,H:52,br:120,n:5.5,h:[13,20],d:3,t:95,bu:1.0},{a:1558,b:1600,s:-1,pl:0,H:0,n:.28,h:[12,16],d:2.5,t:2},
  // Eckartsborn
- {a:1742,b:1786,s:1,pl:1,H:14,br:46,n:1.6,h:[10,17],d:4,t:40,bu:.8},{a:1851,b:1962,s:1,pl:0,H:11,br:32,n:1.2,h:[9,16],d:2.5,t:30,bu:1.3},{a:1851,b:1962,s:-1,pl:0,H:-3,br:20,n:.40,h:[11,18],d:3,t:14,bu:.9},
+ {a:1600,b:1636,s:1,pl:1,H:24,br:80,n:2.4,h:[11,17],d:8,t:60,bu:1.0,bd:7},{a:1636,b:1642,s:1,pl:1,H:0},{a:1650,b:1668,s:-1,pl:1,H:0,frei:12},{a:1668,b:1740,s:-1,pl:0,H:0,frei:55},{a:1644,b:1736,s:1,pl:0,H:0,frei:22},{a:1742,b:1786,s:1,pl:1,H:14,br:46,n:1.6,h:[10,17],d:8,t:40,bu:.8,bd:7},{a:1851,b:1962,s:1,pl:0,H:11,br:32,n:1.2,h:[9,16],d:8,t:30,bu:1.3,bd:7},{a:1980,b:2034,s:1,pl:0,H:0,n:.35,h:[11,17],d:8.5,t:20,bu:.3,bd:7.5},{a:1851,b:1962,s:-1,pl:0,H:-3,br:20,n:.40,h:[11,18],d:3,t:14,bu:.9},
  // Hinter Lißberg
  {a:2209,b:2262,s:-1,pl:1,H:-6,br:30,n:.17,h:[12,18],d:2.4,t:12,bu:.45,ort:1,frei:90},{a:2216,b:2262,s:1,pl:0,H:13,br:34,n:1.3,h:[15,22],d:3,t:34,bu:1.2},
  // Lißberg bis Hirzenhain: Hochwald auf beiden Seiten, links steiler Hang
