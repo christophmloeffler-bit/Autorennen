@@ -2,6 +2,7 @@
 // Vogelschwärme, Störche, Rauch aus den Schornsteinen, Kirchenglocken. Nur Bild und Ton: Alles steht außerhalb der Fahrbahnbegrenzung,
 // nichts davon wirkt auf das Fahren, und jedes Gerät rechnet für sich. Bewegt wird fast alles im Grafikprogramm.
 import * as T from 'three';
+import {zu as zu_} from './ton.js';
 import {hash} from './welt.js';
 import {STREIFEN,WEIDEN,KINDER} from './orte.js';
 const G2=6.28318,WEISS=new T.Color(1,1,1);
@@ -161,7 +162,13 @@ vec2 gDreh(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(v.x*c-v.y*s,v.x*s
  const ton=(dt,A,V,ich)=>{if(!A||!V||A.state!='running')return;if(!kl)kl={b:glocke(A)};
    const t=A.currentTime,C=Math.cos(ich.psi),N=Math.sin(ich.psi),seit=(x,y)=>{const dx=x-ich.x,dy=y-ich.y,l=Math.hypot(dx,dy)||1;return Math.max(-.8,Math.min(.8,(dx*N-dy*C)/l*Math.min(1,l/12)))};
    for(const u of turm){const l=Math.hypot(u.x-ich.x,u.y-ich.y);if(l>430){u.n=[0,0];continue}const v=.50/(1+(l/150)**1.8)*Math.min(1,(430-l)/90);[[1,1.32],[.749,1.67]].forEach(([f,te],k)=>{if(!u.n[k]||u.n[k]<t-.3)u.n[k]=t+.05+k*.45;while(u.n[k]<t+.10){const s=A.createBufferSource(),g=A.createGain(),p=A.createStereoPanner?.();s.buffer=kl.b;s.playbackRate.value=u.f*f;g.gain.value=v*(k?1:.8);s.connect(g);if(p){p.pan.value=seit(u.x,u.y)*.8;g.connect(p);p.connect(V.druck)}else g.connect(V.druck);s.start(u.n[k]);s.onended=()=>{g.disconnect();p?.disconnect()};u.n[k]+=te*(.985+Math.random()*.03)}})}};
- W.userData.frei.push(()=>{for(const d of tiefen.values())d.dispose()});
+ // Jubel vom Straßenrand: Je näher eine Zuschauergruppe und je größer sie ist, desto lauter
+ const reihen=[...leute.reduce((K,p)=>{const k=p.i/12|0,q=K.get(k)||K.set(k,{x:0,y:0,n:0}).get(k);q.x+=p.x;q.y-=p.z;q.n++;return K},new Map()).values()].map(q=>({x:q.x/q.n,y:q.y/q.n,n:q.n}));let mg=null,mt=0;
+ const mengeStill=()=>{if(!mg)return;zu_(mg.g.gain,0,mg.A.currentTime,.12);if(mg.da&&mg.A.currentTime>mg.ab){mg.da=false;mg.p.disconnect()}};
+ const rufen=(dt,A,V,ich)=>{if(!V?.menge||A.state!='running'||(mt-=dt)>0)return;mt=.08;const t=A.currentTime,C=Math.cos(ich.psi),N=Math.sin(ich.psi);let v=0,w=0;for(const q of reihen){const dx=q.x-ich.x,dy=q.y-ich.y,l=dx*dx+dy*dy;if(l>8100)continue;const k=Math.min(1.6,q.n/4)*.17/(1+l/260);v+=k;w+=k*(dx*N-dy*C)/(Math.sqrt(l)+4)}
+   if(v<.012){mengeStill();return}if(!mg){const s=A.createBufferSource(),g=A.createGain(),p=A.createStereoPanner?.()||A.createGain();s.buffer=V.menge;s.loop=true;g.gain.value=0;s.connect(g);g.connect(p);s.start();mg={A,s,g,p,da:false,ab:0}}
+   if(!mg.da){mg.da=true;mg.p.connect(V.druck)}mg.ab=t+1;zu_(mg.g.gain,Math.min(.34,v),t,.18);if(mg.p.pan)zu_(mg.p.pan,Math.max(-.7,Math.min(.7,w/v)),t,.15)};
+ W.userData.frei.push(()=>{for(const d of tiefen.values())d.dispose();try{mg?.s.stop();mg?.p.disconnect()}catch(e){}});
  let winter=false,spar=false;const X={leute,kuehe,herden,schwarm,gruppen,rauch,uT,
   winter(a){winter=a;uW.value=a?1:0},sparsam(){spar=true},
   // Neues Rennen: Die Krähen sitzen wieder
@@ -169,6 +176,6 @@ vec2 gDreh(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(v.x*c-v.y*s,v.x*s
   // orte: bis zu vier Stellen, nach denen sich alle umdrehen [x,y]. ich: Ohr des Spielers
   schritt(dt,orte,ich,t){uT.value+=dt;orte.forEach((o,i)=>{if(i<4)uA.value[i].set(o.x,-o.y,0,0)});for(let i=orte.length;i<4;i++)uA.value[i].set(1e6,1e6,0,0);uR.value.copy(W.fog.color).lerp(WEISS,.45);
    if(dt)for(const r of schwarm)if(r.sitzt&&orte.some(o=>Math.hypot(o.x-r.x,o.y+r.z)<48)){r.sitzt=false;const a=r.o.geometry.attributes.iS;a.array.fill(uT.value);a.needsUpdate=true}
-   if(dt&&ich&&t)ton(dt,t.A,t.V,ich)},
+   if(dt&&ich&&t){ton(dt,t.A,t.V,ich);rufen(dt,t.A,t.V,ich)}},still:mengeStill,
   folge(p){for(const r of gruppen){const w=(spar?.6:1)*r.weit+r.r;r.o.visible=!(r.sommer&&winter)&&!(spar&&r.rauch)&&(r.x-p.x)**2+(r.z-p.z)**2<w*w}}};
  return W.userData.leben=X}

@@ -12,6 +12,10 @@ export function endstufe(A){const druck=A.createDynamicsCompressor(),g=A.createG
  druck.threshold.value=-14;druck.knee.value=12;druck.ratio.value=4;druck.attack.value=.01;druck.release.value=.25;
  for(let i=0;i<4097;i++){const x=(i-2048)/2048*2,a=Math.abs(x);k[i]=Math.sign(x)*(a<.6?a:.6+.36*Math.tanh((a-.6)/.36))}
  w.curve=k;g.gain.value=.42;/* die Kurve reicht bis zum Doppelten, deshalb hier halbiert */druck.connect(g);g.connect(w);w.connect(A.destination);return druck}
+// Jubel und Applaus (jubel.mp3): einmal am Stück fürs Ziel, dazu eine nahtlose Runde für die Zuschauer am Straßenrand
+export const ladeJubel=fetch('jubel.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+export function menge(A,b){const R=b.sampleRate,L=R*3.6|0,X=R*.7|0,o=R*.8|0,m=A.createBuffer(1,L,R),d=m.getChannelData(0),l=b.getChannelData(0),r=b.getChannelData(b.numberOfChannels-1);if(b.length<o+L+X)return null;
+ for(let i=0;i<L;i++){d[i]=(l[o+i]+r[o+i])*.5;if(i<X){const f=i/X*Math.PI/2;d[i]=d[i]*Math.sin(f)+(l[o+L+i]+r[o+L+i])*.5*Math.cos(f)}}return m}
 const lauf=(A,buf,q,ziel)=>{const s=A.createBufferSource(),v=A.createGain();s.buffer=buf;s.loop=true;s.loopStart=q.von;s.loopEnd=q.bis;v.gain.value=0;s.connect(v);v.connect(ziel);s.start(0,q.von);return{s,v}};
 // art: 'robin' (Drehzahl) oder 'claus' (Tempo). ziel: Knoten, in den der Ton geht. g regelt die Gesamtlautstärke.
 export function eigenerTon(art,A,buf,ziel){const g=A.createGain(),tp=A.createBiquadFilter();g.gain.value=0;tp.type='lowpass';tp.frequency.value=2500;tp.Q.value=.5;try{tp.frequency.automationRate='k-rate'}catch(e){}tp.connect(g);g.connect(ziel);

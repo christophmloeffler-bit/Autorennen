@@ -2,9 +2,9 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {auspacken} from './packer.js';
-const DATEI=[null,'rivale.json','claus.json','yvi.json','oc.json','anna.json','tina.json'],fertig=[];
-// Geburtstage [Tag, Monat]: Felix, Robin, Claus, Yvi, O.C., Anna, Tina. Nur an diesem Tag trägt das Auto eine rote Schleife (Yvis rotes Cabrio eine weiße).
-const GEBURTSTAG=[[10,2],[7,5],[26,12],[12,7],[9,1],[6,1],[19,7]];
+const DATEI=[null,'rivale.json','claus.json','yvi.json','oc.json','anna.json','tina.json','pati.json'],fertig=[];
+// Geburtstage [Tag, Monat]: Felix, Robin, Claus, Yvi, O.C., Anna, Tina, Pati. Nur an diesem Tag trägt das Auto eine rote Schleife (Yvis rotes Cabrio eine weiße).
+const GEBURTSTAG=[[10,2],[7,5],[26,12],[12,7],[9,1],[6,1],[19,7],[10,11]];
 function schmuecke(id,scene){const h=new Date(),[t,m]=GEBURTSTAG[id]||[];if(h.getDate()!=t||h.getMonth()+1!=m||scene.getObjectByName('Schleife'))return scene;
  try{const g=new T.Group();g.name='Schleife';const rot=new T.MeshStandardMaterial({name:'Schleifenband',color:id==3?0xf3efe6:0xd0061c,roughness:.32,metalness:.08,side:T.DoubleSide,fog:false,envMapIntensity:1.1});
  scene.updateMatrixWorld(true);const inv=scene.matrixWorld.clone().invert(),ziele=[];scene.traverse(o=>{if(!o.isMesh||/Deko/.test(o.material.name))return;for(let p=o;p;p=p.parent)if(/^Rad_/.test(p.name))return;ziele.push(o)});
@@ -85,7 +85,7 @@ export function verschmelze(w,zelle=.035,schatten=zelle,nahe=0){const W=w.wagen;
  const traeger=new Map(),raeder=new Map(),tafel=[],nr=new Map(),umriss=[],L=[],merke=m=>{if(!nr.has(m)){nr.set(m,tafel.length);tafel.push(m)}};
  W.traverse(o=>{if(!o.isMesh)return;let f=w.bau,rad=null,schleife=false;for(let p=o;p&&p!==W;p=p.parent){if(/^Rad_\d$/.test(p.name))rad=p;else if(DACH.test(p.name)||LEUTE.test(p.name))f=p;if(p.name=='Schleife')schleife=true}if(schleife)return;
   const dach=DACH.test(f.name);if(o.castShadow&&!dach&&o.geometry.index){umriss.push(o);o.castShadow=false}
-  if(rad){(raeder.get(rad)||raeder.set(rad,[]).get(rad)).push(o);return}if(!eben(o)||f===o)return;merke(o.material);(traeger.get(f)||traeger.set(f,[]).get(f)).push(o)});
+  if(rad){(raeder.get(rad)||raeder.set(rad,[]).get(rad)).push(o);return}if(!eben(o)||f===o){/* Lack mit Bild bleibt ein eigenes Netz, bekommt aber auch eine einfache Fassung für die Ferne */if(o.isMesh&&!OHNE.test(o.material.name)&&o.geometry.index?.count>9000){const g=vereinfache(o,zelle);if(g!==o.geometry)L.push([o,o.geometry,g,1])}return}merke(o.material);(traeger.get(f)||traeger.set(f,[]).get(f)).push(o)});
  // Räder: gleiche Teile an allen vier Rädern?
  const R=w.raeder.map(r=>({r,o:r.d.children[0]})),R0=raeder.get(R[0]?.o)||[],gleich=R.length==4&&R.every(q=>{const l=raeder.get(q.o)||[];return l.length==R0.length&&l.every((o,i)=>o.geometry===R0[i].geometry&&o.material===R0[i].material)});
  if(gleich)for(const o of R0)if(eben(o))merke(o.material);
@@ -100,4 +100,4 @@ export function verschmelze(w,zelle=.035,schatten=zelle,nahe=0){const W=w.wagen;
   // Kurz bevor das Bild entsteht: Lage der vier Räder aus Lenkung und Drehung
   A.updateMatrixWorld=function(k){if(W.visible){R.forEach(({r,o},i)=>{r.p.updateMatrix();r.d.updateMatrix();A.setMatrixAt(i,M.multiplyMatrices(r.p.matrix,r.d.matrix).multiply(o.matrix))});A.instanceMatrix.needsUpdate=true}T.Object3D.prototype.updateMatrixWorld.call(this,k)};for(const o of netze)W.add(o)}
  if(w.umriss)W.add(w.umriss);W.traverse(o=>{for(const m of[o.material].flat())if(m?.transparent&&m.side==T.DoubleSide)m.forceSinglePass=true});
- let an=false;const f=a=>{if(a==an)return;an=a;for(const[o,v,g]of L)o.geometry=a?g:v};f.zahl=[0,0];for(const[,v,g]of L){f.zahl[0]+=v.index.count/3;f.zahl[1]+=g.index.count/3}f.zahl[2]=w.umriss?w.umriss.geometry.index.count/3:0;w.farben=()=>S.farben();w.weg=()=>{for(const[o,v,g]of L){v.dispose();g.dispose();o.material.dispose()}w.umriss?.geometry.dispose()};return f}
+ let an=false;const f=a=>{if(a==an)return;an=a;for(const[o,v,g]of L)o.geometry=a?g:v};f.zahl=[0,0];for(const[,v,g]of L){f.zahl[0]+=v.index.count/3;f.zahl[1]+=g.index.count/3}f.zahl[2]=w.umriss?w.umriss.geometry.index.count/3:0;w.farben=()=>S.farben();w.weg=()=>{for(const[o,v,g,ganz]of L){if(!ganz)v.dispose();g.dispose();if(!ganz)o.material.dispose()}w.umriss?.geometry.dispose()};return f}

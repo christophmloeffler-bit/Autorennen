@@ -1,7 +1,7 @@
 // Rennen an mehreren Geräten: jedes Gerät rechnet sein eigenes Auto und schickt dessen Zustand über den Live-Raum der Seite.
 // Alles Empfangene wird als Zahl geprüft und nie als Text eingesetzt.
 // N Autos zur Auswahl, höchstens VOLL davon fahren gleichzeitig
-const N=7,VOLL=4,LAENGE=18,zahl=x=>typeof x=='number'&&isFinite(x),jetzt=()=>performance.now(),alleCars=[...Array(N).keys()];
+const N=8,VOLL=4,LAENGE=18,zahl=x=>typeof x=='number'&&isFinite(x),jetzt=()=>performance.now(),alleCars=[...Array(N).keys()];
 import {raum as dienst} from './raum.js';
 export function netzwerk({status,starte,imRennen}){
  const ich={car:-1,ort:'',w:0,bereit:0,da:0,alt:0,nein:0,ri:0,be:0},part=alleCars.map(()=>null),letzt=alleCars.map(()=>null),rtt=alleCars.map(()=>120),neinG=alleCars.map(()=>null);
