@@ -123,7 +123,7 @@ export function wald(W,R,liste,hoch){const weit=hoch?150:62,G=[fichte(hoch?25:15
  let rt2=null;const winter=a=>{if(a&&!rt2){rt2=abbild(R,[{g:G[0],b:br[0]},{g:G[1],b:br[1]}],KAHL());W.userData.frei.push(()=>rt2.dispose())}nahM.map=a?KAHL():PFLANZEN();fernM.map=a?rt2.texture:rt.texture;nahM.needsUpdate=fernM.needsUpdate=true};
  // breite Kronen: Bildbreite in Baumhöhen = .5/b
  const fg=[0,1].map(k=>{const w=.25/br[k],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-w,0,0,w,0,0,w,1,0,-w,1,0],3));g.setAttribute('uv',new T.Float32BufferAttribute([k/2+.002,0,k/2+.498,0,k/2+.498,1,k/2+.002,1],2));g.setAttribute('normal',new T.Float32BufferAttribute([0,1,.0,0,1,0,0,1,0,0,1,0],3));g.setIndex([0,1,2,0,2,3]);return g});
- const kach=new Map(),raster=new Map(),M=new T.Matrix4(),Q=new T.Quaternion(),U=new T.Vector3(0,1,0),V=new T.Vector3(),K=new T.Vector3(),F=new T.Color();for(const b of liste){const a=b.art+'_'+Math.floor(b.x/320)+'_'+Math.floor(b.z/320),r=Math.floor(b.x/30)+'_'+Math.floor(b.z/30);(kach.get(a)||kach.set(a,[]).get(a)).push(b);(raster.get(r)||raster.set(r,[]).get(r)).push(b);b.w=zu()*6.28}
+ const kach=new Map(),raster=new Map(),M=new T.Matrix4(),Q=new T.Quaternion(),U=new T.Vector3(0,1,0),V=new T.Vector3(),K=new T.Vector3(),F=new T.Color();for(const b of liste){const a=b.art+'_'+Math.floor(b.x/900)+'_'+Math.floor(b.z/900),r=Math.floor(b.x/30)+'_'+Math.floor(b.z/30);(kach.get(a)||kach.set(a,[]).get(a)).push(b);(raster.get(r)||raster.set(r,[]).get(r)).push(b);b.w=zu()*6.28}
  for(const[a,l]of kach){const m=new T.InstancedMesh(fg[+a[0]],fernM,l.length);l.forEach((b,i)=>{m.setMatrixAt(i,M.compose(V.set(b.x,b.y,b.z),Q.identity(),K.set(b.h*(b.b||1),b.h,b.h*(b.b||1))));m.setColorAt(i,F.setRGB(...b.f))});m.computeBoundingSphere();W.add(m)}
  const max=hoch?420:155,nm=G.map(g=>{const m=new T.InstancedMesh(g,nahM,max);m.setColorAt(0,F);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.instanceColor.setUsage(T.DynamicDrawUsage);m.castShadow=true;m.receiveShadow=false;m.frustumCulled=false;m.count=0;W.add(m);return m});let lx=1e9,lz=1e9;
  W.userData.frei.push(()=>rt.dispose());
@@ -195,4 +195,4 @@ export function zerteile(W,S,nah=1300){const n=S.x.length,wm=new Map(),wo=(x,z)=
   const weit=o.userData.weit||0;for(const[m,s]of neu){m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow;m.matrixAutoUpdate=false;W.add(m);if(!weit)teile.push([m,s.center,s.radius+(o.isInstancedMesh?nah*.54:nah)])}
   for(const s of strasse)if(s.mesh===o)s.mesh={get material(){return neu[0][0].material},set material(a){for(const[m]of neu)m.material=a}};
   o.removeFromParent()}
- return p=>{for(const[m,c,r]of teile)m.visible=Math.hypot(c.x-p.x,c.z-p.z)<r}}
+ let ax=1e9,az=1e9;return p=>{const ux=p.x-ax,uz=p.z-az;if(ux*ux+uz*uz<36)return;ax=p.x;az=p.z;for(let i=0;i<teile.length;i++){const t=teile[i],x=t[1].x-ax,z=t[1].z-az;t[0].visible=x*x+z*z<t[2]*t[2]}}}

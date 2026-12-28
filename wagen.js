@@ -40,7 +40,8 @@ export function dachstand(o,t){if(!o)return;const L=o.userData.dach??=(()=>{cons
 const HALS={3:[.33,1.06,.33],4:[.49,1.02,.32],6:[.447,.92,.33]};let leuteDa=null;
 const holeLeute=()=>leuteDa??=fetch('fahrer.json').then(r=>r.json()).then(j=>new GLTFLoader().parseAsync(auspacken(j),'')).then(g=>{g.scene.traverse(o=>{if(o.isMesh)o.material.fog=false});return g.scene}).catch(e=>{console.warn('Fahrer',e);leuteDa=null;return null});
 // Kopf drehen (a: nach links/rechts, b: Nicken). Gibt false zurück, wenn niemand im Auto sitzt
-export function kopfDrehen(o,a,b=0){const u=o.userData;if(u.kopf===undefined)u.kopf=[3,4,6].find(i=>o.getObjectByName('Kopf_'+i))??0;if(!u.kopf)return false;const q=o.getObjectByName('Kopf_'+u.kopf),[x,y,z]=HALS[u.kopf];if(!q.userData.b){q.updateMatrix();q.userData.b=q.matrix.toArray()}q.matrixAutoUpdate=false;
+const KOPF=new WeakMap();
+export function kopfDrehen(o,a,b=0){const u=o.userData;if(u.kopf===undefined)u.kopf=[3,4,6].find(i=>o.getObjectByName('Kopf_'+i))??0;if(!u.kopf)return false;let q=KOPF.get(o);if(!q)KOPF.set(o,q=o.getObjectByName('Kopf_'+u.kopf));const [x,y,z]=HALS[u.kopf];if(!q.userData.b){q.updateMatrix();q.userData.b=q.matrix.toArray()}q.matrixAutoUpdate=false;
  DM.makeTranslation(x,y,z).multiply(DR.makeRotationY(a)).multiply(DV.makeRotationZ(b)).multiply(DV.makeTranslation(-x,-y,-z));q.matrix.fromArray(q.userData.b).premultiply(DM);q.matrixWorldNeedsUpdate=true;return true}
 export const setzeAuto=(id,scene)=>{schmuecke(id,scene);fertig[id]=Promise.resolve(scene)};
 export function holeAuto(id){return fertig[id]??=(async()=>{const r=await fetch(DATEI[id]);if(!r.ok)throw Error(DATEI[id]);const s=auspacken(await r.json()),leute=id in HALS?holeLeute():null,g=await new GLTFLoader().parseAsync(s,'');
@@ -51,10 +52,52 @@ export function montiere(modell,schattenTex,sx,sz){const wagen=new T.Group(),bau
  const ks=new T.Mesh(new T.PlaneGeometry(sx,sz),new T.MeshBasicMaterial({map:schattenTex,transparent:true,depthWrite:false,opacity:.75,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-16}));ks.rotation.x=-Math.PI/2;ks.position.y=.06;ks.renderOrder=2;wagen.add(ks);return{wagen,bau,raeder}}
 // Vereinfachtes Modell für die Ferne: Punkte, die dicht beieinander liegen, werden zusammengelegt. Es teilt sich alle Daten mit dem Original.
 const einfach=new WeakMap();
-function vereinfache(o,zelle){const g=o.geometry;if(einfach.has(g))return einfach.get(g);const P=g.attributes.position,I=g.index;if(!I||I.count<900){einfach.set(g,g);return g}
+function vereinfache(o,zelle){const g=o.geometry,E=einfach.get(g)||einfach.set(g,new Map()).get(g);if(E.has(zelle))return E.get(zelle);const P=g.attributes.position,I=g.index;if(!zelle||!I||I.count<900){E.set(zelle,g);return g}
  const s=new T.Vector3().setFromMatrixScale(o.matrixWorld),n=P.count,rep=new Uint32Array(n),K=new Map(),kx=s.x/zelle,ky=s.y/zelle,kz=s.z/zelle;
  for(let i=0;i<n;i++){const k=(Math.round(P.getX(i)*kx)+512)+(Math.round(P.getY(i)*ky)+512)*1024+(Math.round(P.getZ(i)*kz)+512)*1048576,r=K.get(k);if(r===undefined){K.set(k,i);rep[i]=i}else rep[i]=r}
  const A=[],da=new Set();for(let i=0;i<I.count;i+=3){const a=rep[I.getX(i)],b=rep[I.getX(i+1)],c=rep[I.getX(i+2)];if(a==b||b==c||a==c)continue;const m=Math.min(a,b,c),q=a==m?[a,b,c]:b==m?[b,c,a]:[c,a,b],k=q[0]*4294967+q[1]*2053+q[2];if(da.has(k))continue;da.add(k);A.push(a,b,c)}
- const l=new T.BufferGeometry();for(const k in g.attributes)l.setAttribute(k,g.attributes[k]);l.setIndex(new T.BufferAttribute(n>65535?new Uint32Array(A):new Uint16Array(A),1));l.boundingSphere=g.boundingSphere;l.boundingBox=g.boundingBox;einfach.set(g,l);return l}
+ const l=new T.BufferGeometry();for(const k in g.attributes)l.setAttribute(k,g.attributes[k]);l.setIndex(new T.BufferAttribute(n>65535?new Uint32Array(A):new Uint16Array(A),1));l.boundingSphere=g.boundingSphere;l.boundingBox=g.boundingBox;E.set(zelle,l);return l}
 // w: montiertes Auto. Liefert einen Schalter: true zeigt das einfache Modell
 export function fernstufe(w,feinheit=.035){const L=[];w.wagen.updateMatrixWorld(true);let vor=0,nach=0;w.wagen.traverse(o=>{if(!o.isMesh||!o.geometry.index||/Deko|Glas|Schleife/.test(o.material.name))return;let rad=false;for(let p=o;p;p=p.parent)if(/^(Rad|Kopf|Fahrer)_/.test(p.name))rad=true;const v=o.geometry,g=vereinfache(o,rad?feinheit*.45:feinheit);vor+=v.index.count/3;nach+=g.index.count/3;if(g!==v)L.push([o,v,g])});let an=false;const f=a=>{if(a==an)return;an=a;for(const[o,v,g]of L)o.geometry=a?g:v};f.zahl=[vor,nach];return f}
+// ---- Ein Auto zum Fahren verschmelzen
+// Jedes Auto besteht aus rund 50 Teilen, die sich nur in Farbe und Glanz unterscheiden. Einzeln gezeichnet kostet das am Handy den größten Teil der Rechenzeit.
+// Hier werden sie zu einem Netz je beweglichem Teil: Aufbau, Räder (viermal dasselbe), Kopf, Dachteile. Farbe und Glanz stehen in einer kleinen Tabelle.
+function blech(tafel){const n=tafel.length,U={uFa:{value:tafel.map(()=>new T.Vector4())},uGl:{value:tafel.map(()=>new T.Vector4())},uKl:{value:tafel.map(()=>new T.Vector2())}};
+ const farben=(nur)=>tafel.forEach((m,i)=>{if(nur&&m.name!='Ruecklicht')return;const e=m.emissive,s=m.emissiveIntensity;U.uGl.value[i].set(e.r*s,e.g*s,e.b*s,m.metalness);if(nur)return;U.uFa.value[i].set(m.color.r,m.color.g,m.color.b,m.roughness);U.uKl.value[i].set(m.clearcoat||0,m.clearcoatRoughness||0)});farben();
+ const neu=()=>{const m=new T.MeshPhysicalMaterial({name:'Blech',clearcoat:1,side:T.DoubleSide,fog:false});m.onBeforeCompile=h=>{Object.assign(h.uniforms,U);
+  h.vertexShader=h.vertexShader.replace('#include <common>',`#include <common>\nattribute float aK;uniform vec4 uFa[${n}];uniform vec4 uGl[${n}];uniform vec2 uKl[${n}];varying vec4 vFa,vGl;varying vec2 vKl;`).replace('#include <begin_vertex>','#include <begin_vertex>\nint kI=int(aK+.5);vFa=uFa[kI];vGl=uGl[kI];vKl=uKl[kI];');
+  h.fragmentShader=h.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vFa,vGl;varying vec2 vKl;').replace('#include <color_fragment>','diffuseColor.rgb*=vFa.rgb;').replace('#include <roughnessmap_fragment>','float roughnessFactor=vFa.a;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vGl.a;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance=vGl.rgb;')
+   .replace('#include <lights_physical_fragment>',T.ShaderChunk.lights_physical_fragment.replace('material.clearcoat = clearcoat;','material.clearcoat = vKl.x;').replace('material.clearcoatRoughness = clearcoatRoughness;','material.clearcoatRoughness = vKl.y;'))};
+  m.customProgramCacheKey=()=>'blech'+n;return m};return{neu,farben}}
+// liste: Netze, inv: macht aus Weltpunkten Punkte des Trägers. nr: Platz des Materials in der Tabelle. knapp: nur die einfache Fassung mit den nötigen Punkten
+function vereint(liste,inv,nr,zelle,knapp,nahe=0){const Q=liste.map(o=>{const g=o.geometry,f=vereinfache(o,zelle);return{o,g,f,I:vereinfache(o,nahe).index,J:f.index}}),M=new T.Matrix4(),N=new T.Matrix3(),V=new T.Vector3();let v=0,n=0,m=0;
+ for(const q of Q){if(knapp){q.karte=new Map();for(let i=0;i<q.J.count;i++){const k=q.J.getX(i);if(!q.karte.has(k))q.karte.set(k,q.karte.size)}q.z=q.karte.size}else q.z=q.g.attributes.position.count;q.ab=v;v+=q.z;n+=q.I.count;m+=q.J.count}
+ const P=new Float32Array(v*3),R=new Int16Array(v*4),K=knapp?null:new Uint8Array(v*4),I=knapp?null:new Uint32Array(n),J=new Uint32Array(m);let a=0,b=0;
+ for(const q of Q){M.multiplyMatrices(inv,q.o.matrixWorld);N.getNormalMatrix(M);const p=q.g.attributes.position,r=q.g.attributes.normal,um=M.determinant()<0,k=knapp?0:nr.get(q.o.material);
+  const punkt=(i,z)=>{V.fromBufferAttribute(p,i).applyMatrix4(M).toArray(P,z*3);V.fromBufferAttribute(r,i).applyMatrix3(N).normalize();R[z*4]=V.x*32767;R[z*4+1]=V.y*32767;R[z*4+2]=V.z*32767;if(K)K[z*4]=k};
+  const leg=(X,Y,o,wo)=>{for(let i=0;i<X.count;i+=3){const x=wo(X.getX(i)),y=wo(X.getX(i+1)),z=wo(X.getX(i+2));Y[o++]=x;Y[o++]=um?z:y;Y[o++]=um?y:z}return o};
+  if(knapp){for(const[i,z]of q.karte)punkt(i,q.ab+z);b=leg(q.J,J,b,i=>q.ab+q.karte.get(i))}else{for(let i=0;i<q.z;i++)punkt(i,q.ab+i);a=leg(q.I,I,a,i=>q.ab+i);b=leg(q.J,J,b,i=>q.ab+i)}}
+ const aP=new T.BufferAttribute(P,3),aR=new T.BufferAttribute(R,4,true),aK=K&&new T.BufferAttribute(K,4),bau=ix=>{const g=new T.BufferGeometry();g.setAttribute('position',aP);g.setAttribute('normal',aR);if(aK)g.setAttribute('aK',aK);g.setIndex(new T.BufferAttribute(v>65535?ix:new Uint16Array(ix),1));return g},fern=bau(J),nah=knapp?fern:bau(I);
+ nah.computeBoundingSphere();fern.boundingSphere=nah.boundingSphere;return{nah,fern}}
+const DACH=/^(Dach|Verdeck)_/,LEUTE=/^(Kopf|Fahrer)_/,OHNE=/Glas|Deko|Linse|Schleifenband|Kennzeichen/;
+// w: montiertes Auto. Liefert einen Schalter: true zeigt die einfache Fassung für die Ferne
+export function verschmelze(w,zelle=.035,schatten=zelle,nahe=0){const W=w.wagen;W.updateMatrixWorld(true);const eben=o=>{const m=o.material;return m.isMeshStandardMaterial&&!m.map&&!m.normalMap&&!m.roughnessMap&&!m.metalnessMap&&!m.emissiveMap&&!m.transparent&&!o.renderOrder&&!OHNE.test(m.name)&&o.geometry.index&&o.geometry.attributes.normal};
+ const traeger=new Map(),raeder=new Map(),tafel=[],nr=new Map(),umriss=[],L=[],merke=m=>{if(!nr.has(m)){nr.set(m,tafel.length);tafel.push(m)}};
+ W.traverse(o=>{if(!o.isMesh)return;let f=w.bau,rad=null,schleife=false;for(let p=o;p&&p!==W;p=p.parent){if(/^Rad_\d$/.test(p.name))rad=p;else if(DACH.test(p.name)||LEUTE.test(p.name))f=p;if(p.name=='Schleife')schleife=true}if(schleife)return;
+  const dach=DACH.test(f.name);if(o.castShadow&&!dach&&o.geometry.index){umriss.push(o);o.castShadow=false}
+  if(rad){(raeder.get(rad)||raeder.set(rad,[]).get(rad)).push(o);return}if(!eben(o)||f===o)return;merke(o.material);(traeger.get(f)||traeger.set(f,[]).get(f)).push(o)});
+ // Räder: gleiche Teile an allen vier Rädern?
+ const R=w.raeder.map(r=>({r,o:r.d.children[0]})),R0=raeder.get(R[0]?.o)||[],gleich=R.length==4&&R.every(q=>{const l=raeder.get(q.o)||[];return l.length==R0.length&&l.every((o,i)=>o.geometry===R0[i].geometry&&o.material===R0[i].material)});
+ if(gleich)for(const o of R0)if(eben(o))merke(o.material);
+ const S=blech(tafel),stoff=S.neu(),inv=new T.Matrix4();
+ // Schattenkörper: ein einfaches Netz für das ganze Auto. Es ist nur sichtbar, während die Schatten berechnet werden
+ if(umriss.length){const g=vereint(umriss,inv.copy(W.matrixWorld).invert(),null,schatten,true).fern,o=w.umriss=new T.Mesh(g,new T.MeshBasicMaterial({name:'Umriss',side:T.DoubleSide}));o.castShadow=true;o.visible=false;o.userData.umriss=1}
+ for(const[f,l]of traeger){const g=vereint(l,inv.copy(f.matrixWorld).invert(),nr,zelle,false,LEUTE.test(f.name)?0:nahe),o=new T.Mesh(g.nah,stoff);o.name='Blech';o.castShadow=DACH.test(f.name);if(f===w.bau)o.onBeforeRender=()=>S.farben(true);L.push([o,g.nah,g.fern]);l.forEach(q=>q.removeFromParent());f.add(o)}
+ if(gleich&&R0.length){const o0=R[0].o,basis=inv.copy(o0.matrixWorld).invert(),glatt=R0.filter(eben),rest=R0.filter(o=>!eben(o)),netze=[],M=new T.Matrix4(),kugel=new T.Sphere(new T.Vector3(0,.4,0),3.4);
+  const dazu=(g,m,fern)=>{const o=new T.InstancedMesh(g,m,4);o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.boundingSphere=kugel;o.name='Blech';netze.push(o);if(fern)L.push([o,g,fern])};
+  if(glatt.length){const g=vereint(glatt,basis,nr,zelle*.45,false,nahe);dazu(g.nah,S.neu(),g.fern)}for(const o of rest){const g=o.geometry.clone();g.applyMatrix4(new T.Matrix4().multiplyMatrices(basis,o.matrixWorld));dazu(g,o.material.clone())}
+  R.forEach(q=>{q.o.updateMatrix();q.r.p.removeFromParent()});const A=netze[0];for(const o of netze)if(o!==A)o.instanceMatrix=A.instanceMatrix;
+  // Kurz bevor das Bild entsteht: Lage der vier Räder aus Lenkung und Drehung
+  A.updateMatrixWorld=function(k){if(W.visible){R.forEach(({r,o},i)=>{r.p.updateMatrix();r.d.updateMatrix();A.setMatrixAt(i,M.multiplyMatrices(r.p.matrix,r.d.matrix).multiply(o.matrix))});A.instanceMatrix.needsUpdate=true}T.Object3D.prototype.updateMatrixWorld.call(this,k)};for(const o of netze)W.add(o)}
+ if(w.umriss)W.add(w.umriss);W.traverse(o=>{for(const m of[o.material].flat())if(m?.transparent&&m.side==T.DoubleSide)m.forceSinglePass=true});
+ let an=false;const f=a=>{if(a==an)return;an=a;for(const[o,v,g]of L)o.geometry=a?g:v};f.zahl=[0,0];for(const[,v,g]of L){f.zahl[0]+=v.index.count/3;f.zahl[1]+=g.index.count/3}f.zahl[2]=w.umriss?w.umriss.geometry.index.count/3:0;w.farben=()=>S.farben();w.weg=()=>{for(const[o,v,g]of L){v.dispose();g.dispose();o.material.dispose()}w.umriss?.geometry.dispose()};return f}

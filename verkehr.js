@@ -59,7 +59,7 @@ export function verkehr({W,PB,modern}){
   start(S_,a,n,ziel='Ranstadt',ab=0){S=S_;an=!!a;nr=n|0;ev=[];zeit=0;schild(ziel);for(const k of vorrat){k.frei=true;for(const t of k.teile)t.visible=false}F=[];if(an){plan();F=F.filter(q=>q.i>ab)}},
   aus(){an=false;F=[];for(const k of vorrat){k.frei=true;for(const t of k.teile)t.visible=false}},
   // Ein Rechenschritt. feld: Rennautos, eigen: die davon, die dieses Gerät rechnet
-  takt(dt,feld,eigen){if(!an)return;zeit+=dt;const ds=S.ds,n=S.n;
+  takt(dt,feld,eigen){if(!an)return;zeit+=dt;const ds=S.ds,n=S.n;for(const q of F){q.i0=q.i;q.e0=q.e}
    for(let m=0;m<F.length;m++){const q=F[m];if(q.weg)continue;let v=soll(q);
     // wer noch hinter dem Streckenende wartet, fährt erst los, wenn dort niemand ist
     if(q.i>n-9){if(q.i<n-7+q.u*dt/ds&&feld.some(P=>P.c.i>n-150))v=0;else if(q.i>n-6){q.i-=q.u*dt/ds;continue}}
@@ -86,10 +86,10 @@ export function verkehr({W,PB,modern}){
       if(d>0&&a.e>grenz+.2&&t<1.7*w)vmax=Math.min(vmax,Math.max(5,v-(a.e-grenz)*5))}}
    P.vq=(P.vq||0)+kl(ziel-(P.vq||0),-5.5*dt,2.4*dt);if(Math.abs(P.vq)<1e-3&&!ziel)P.vq=0;a.aus=P.vq;return P.m=an||P.vq?{q:P.vq,vmax,nah}:null},
   // Stellt die Wagen ins Bild. augen: Kamerapositionen
-  bild(dt,augen,nacht){const weit=modern?430:270;if(!an)return;const p=[];for(const q of F){q.nahe=1e9;if(q.weg||q.i>S.n-8)continue;const c=S.punkt(Math.floor(q.i),q.i%1,q.e);q.x=c[0];q.y=c[1];for(const a of augen)q.nahe=Math.min(q.nahe,Math.hypot(a.x-c[0],a.z+c[1]));if(q.nahe<weit)p.push(q)}
+  bild(dt,augen,nacht,a=1){const weit=modern?430:270;if(!an)return;const p=[];for(const q of F){q.nahe=1e9;if(q.weg||q.i>S.n-8)continue;/* zwischen zwei Rechenschritten angleichen */const w=q.i0===undefined||Math.abs(q.i-q.i0)>1?1:a;q.ib=q.i0===undefined?q.i:q.i-(q.i-q.i0)*(1-w);q.eb=q.e0===undefined?q.e:q.e-(q.e-q.e0)*(1-w);const c=S.punkt(Math.floor(q.ib),q.ib%1,q.eb);q.x=c[0];q.y=c[1];for(const a of augen)q.nahe=Math.min(q.nahe,Math.hypot(a.x-c[0],a.z+c[1]));if(q.nahe<weit)p.push(q)}
    for(const q of F)if(q.k&&(q.weg||q.nahe>=weit+15)){q.k.frei=true;for(const t of q.k.teile)t.visible=false;q.k=null}
    p.sort((a,b)=>a.nahe-b.nahe);for(const q of p){if(!q.k){const l=vorrat.filter(k=>k.frei&&k.art==q.art);if(!l.length)continue;q.k=l[Math.floor(q.modell*l.length)];q.k.frei=false}
-    const T_=q.k.teile,ab=T_.length>1?[-2.55,2.55]:[0];T_.forEach((t,k)=>{const j=q.i+ab[k]/S.ds,i=Math.floor(j),f=j-i,c=S.punkt(i,f,q.e),h=S.at(S.h,i,f),l=(q.L/2-(T_.length>1?2.4:.6))/S.ds,a=Math.floor(j-l),b=Math.floor(j+l),st=(S.at(S.h,b,j+l-b)-S.at(S.h,a,j-l-a))/(2*l*S.ds),pa=S.punkt(a,j-l-a,q.e),pb=S.punkt(b,j+l-b,q.e);
+    const T_=q.k.teile,ab=T_.length>1?[-2.55,2.55]:[0];T_.forEach((t,k)=>{const j=q.ib+ab[k]/S.ds,i=Math.floor(j),f=j-i,c=S.punkt(i,f,q.eb),h=S.at(S.h,i,f),l=(q.L/2-(T_.length>1?2.4:.6))/S.ds,a=Math.floor(j-l),b=Math.floor(j+l),st=(S.at(S.h,b,j+l-b)-S.at(S.h,a,j-l-a))/(2*l*S.ds),pa=S.punkt(a,j-l-a,q.eb),pb=S.punkt(b,j+l-b,q.eb);
      t.visible=true;t.position.set((pa[0]+pb[0])/2*.5+c[0]*.5,h+.045,-((pa[1]+pb[1])/2*.5+c[1]*.5));t.rotation.set(0,Math.atan2(pb[1]-pa[1],pb[0]-pa[0]),Math.atan(st))});
     const hell=(nacht?1.9:.62)*(q.blink>0&&Math.sin(q.blink*26)>-.2?1.9:1);for(const s of q.k.licht)s.scale.setScalar(hell);const w=q.steht>0&&(zeit*2.4)%1<.5;for(const s of q.k.warn){s.visible=w;s.scale.setScalar(.8)}}},
   // Hupen seit dem letzten Bild
