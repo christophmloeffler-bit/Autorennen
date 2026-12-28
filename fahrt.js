@@ -9,7 +9,7 @@ import {geist} from './geist.js';
 import {ehrung} from './ehrung.js';
 import {eigenerTon,zu as stell} from './ton.js';
 import {umgebung,teilchen,spuren,lichter,zeit as blattzeit} from './grafik.js';
-const $=i=>document.getElementById(i),zeit=t=>`${t/60|0}:${(t%60).toFixed(1).padStart(4,'0').replace('.',',')}`,NAME=AUTOS.map(a=>a.name),FARBE=['#15171a','#ff8a1c','#c9d0d8','#ff1f2b','#2f6bff','#17a08c','#ff7a9a','#9b5cff'];
+const $=i=>document.getElementById(i),zeit=t=>`${t/60|0}:${(t%60).toFixed(1).padStart(4,'0').replace('.',',')}`,NAME=AUTOS.map(a=>a.name),FARBE=['#15171a','#ff8a1c','#c9d0d8','#ff1f2b','#2f6bff','#17a08c','#ff7a9a','#5fe04a'];
 const NAMEN=[[60,100,'Haug-Haken'],[105,212,'Mercedes-Arena'],[312,345,'Ford-Kurve'],[425,470,'Dunlop-Kehre'],[512,572,'Michael-Schumacher-S'],[675,708,'Warsteiner-Kurve'],[760,795,'Advan-Bogen'],[866,894,'NGK-Schikane'],[915,955,'Coca-Cola-Kurve']];
 // Kamera je Auto: Abstand, Höhe, Cockpit und Motorhaube als [x, y, z, Blickhöhe in 13 m]
 const BLICK=[{ab:7.6,h:2.75,cockpit:[-.12,1.60,.38,.75],haube:[-1.80,1.86,0,.9]},{ab:7.6,h:2.35,cockpit:[.12,.98,.24,.55],haube:[-.95,1.02,0,.55]},{ab:6.7,h:2.3,cockpit:[.14,1.14,.34,.62],haube:[-1.02,1.10,0,.6]},{ab:6.7,h:2.3,cockpit:[.06,1.17,.33,.66],haube:[-1.02,1.17,0,.62]},{ab:7.0,h:2.2,cockpit:[.34,1.13,.32,.66],haube:[-.80,1.12,0,.60]},{ab:7.5,h:2.45,cockpit:[.20,1.20,.35,.62],haube:[-1.12,1.17,0,.62]},{ab:6.9,h:2.2,cockpit:[.33,1.045,.33,.62],haube:[-.98,1.02,0,.58]},{ab:7.0,h:2.2,cockpit:[.33,1.045,.33,.62],haube:[-.98,1.06,0,.58]}];

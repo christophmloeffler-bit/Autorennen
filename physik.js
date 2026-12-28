@@ -22,7 +22,7 @@ export const AUTOS=[
  {name:'Tina',info:'silbernes Elektro-Cabrio',kwt:178,amax:6.9,vmax:61.5,grip:1.05,ki:1.04,rad:.35,radstand:2.68,laenge:4.35,breite:1.91,elektro:true,ton:'claus',
   boost:{dauer:4,laden:18,kw:1.12,extra:1.25,zug:1.12}},
  // Pati: flacher Straßentuner mit Turbo, klebt gut in Kurven, kurzer Boost aus der Lachgasflasche
- {name:'Pati',info:'violett-türkiser Straßentuner',kwt:189,amax:7.6,vmax:63,grip:1.06,ki:1.04,rad:.34,radstand:2.62,laenge:4.45,breite:1.93,klang:1.12,
+ {name:'Pati',info:'grüner Straßentuner',kwt:189,amax:7.6,vmax:63,grip:1.06,ki:1.04,rad:.34,radstand:2.62,laenge:4.45,breite:1.93,klang:1.12,
   boost:{dauer:4,laden:18,kw:1.15,extra:1.25,zug:1.12}}]; // kw: 190 statt 170 kW, extra/zug: Spielzuschlag, damit man ihn deutlich spürt
 export const GANG=[1,2,3,4,5,6,7,8].map(g=>g*28/3.6);
 export function strecke(S){
