@@ -111,7 +111,8 @@ export function beruehrung(S,a,b){const Da=AUTOS[a.typ],Db=AUTOS[b.typ],d=abstan
  const[v,h]=d>0?[a,b]:[b,a],r=h.v-v.v;h.x-=Math.cos(h.tp)*l;h.y-=Math.sin(h.tp)*l;if(r>0){h.v-=r*.7;v.v+=r*.45}return Math.max(0,r)}
 
 // Spannung im Rennen: vor = Vorsprung eines Gegners in Metern, nr = 0 oder 1. Fährt der Autopilot, wechseln sich alle vorne ab.
-export function regie(S,vor,t,auto,nr=0){const m=S.eng?0:.015;if(!auto){const e=vor-(nr?-9:13);return{g:{tempo:.965-kl(e*.0016,-m-.015,.16),kraft:1-kl(e*.006,0,.4)},c:{}}}
+export function regie(S,vor,t,auto,nr=0){if(S.park)return{g:{},c:{}}; // Monza: niemand wartet auf den anderen, jedes Auto fährt, was es kann
+ const m=S.eng?0:.015;if(!auto){const e=vor-(nr?-9:13);return{g:{tempo:.965-kl(e*.0016,-m-.015,.16),kraft:1-kl(e*.006,0,.4)},c:{}}}
  const e=vor-24*Math.cos(t*PI2/75+nr*2.3),z=e>0?e:-e,k={tempo:1-kl(z*.005,0,.09),kraft:1-kl(z*.02,0,.4)};return e>0?{g:k,c:{}}:{g:{},c:k}}
 
 // Unter mehreren Gegnern zählt der, der einem am nächsten ist (neben oder vor einem)
