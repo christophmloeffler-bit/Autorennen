@@ -37,7 +37,7 @@ ${F?`vec3 gV=normalize(gW-cameraPosition),gS=reflect(gV,gO);if(gS.y>.02){vec2 gZ
    if(N&&d.fenster)f=f.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 {vec4 gG=texture2D(map,vMapUv);float gl=dot(gG.rgb,vec3(.25,.5,.25)),gm=smoothstep(.24,.12,gl)*step(gG.r*1.05,gG.b+.002)${Array.isArray(d.fenster)?`*step(${d.fenster[0].toFixed(5)},vMapUv.y)*step(vMapUv.y,${d.fenster[1].toFixed(5)})`:''};vec2 gc=floor(vMapUv*4.);
 #ifdef USE_COLOR
-float gh=fract(sin(dot(gc,vec2(12.98,78.23))+dot(vColor.rgb,vec3(91.7,47.3,63.1)))*4375.85);
+float gh=fract(sin(dot(gc,vec2(12.98,78.23))+dot(floor(vColor.rgb*50.+.5)*.02,vec3(91.7,47.3,63.1)))*4375.85);
 #else
 float gh=fract(sin(dot(gc,vec2(12.98,78.23)))*4375.85);
 #endif

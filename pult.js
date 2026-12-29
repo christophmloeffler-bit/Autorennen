@@ -1,7 +1,7 @@
 // Ein gemeinsamer Bildschirm, gelenkt wird mit den Handys.
 // schirm(): der PC sammelt die Eingaben ein und schickt Tacho und Platz zurück. handy(): Lenkrad, Pedale und Autowahl auf dem Handy.
 // Beide reden über den Live-Raum (raum.js oder den von Claude). Alles Empfangene wird als Zahl geprüft und nie als Text eingesetzt.
-const N=8,VOLL=4,NAMEN=['Felix','Robin','Claus','Yvi','O.C.','Anna','Tina','Pati'],FARBE=['#2a2c31','#f07a1e','#c9ccd2','#d3151b','#1c2f66','#0f5a50','#aeb4bb','#1f9a45'],BOOST=[2,3,6,7];
+const N=8,VOLL=4,NAMEN=['Felix','Robin','Claus','Yvi','O.C.','Anna','Tina','Pati'],FARBE=['#2a2c31','#67b80c','#c9ccd2','#d3151b','#1c2f66','#0f5a50','#aeb4bb','#7b3fd6'],BOOST=[2,3,6,7];
 const zahl=x=>typeof x=='number'&&isFinite(x),kl=(v,a,b)=>Math.min(b,Math.max(a,v)),jetzt=()=>performance.now(),auto=c=>Number.isInteger(c)&&c>=0&&c<N;
 // ---- Bildschirm
 export function schirm(dienst,{melde,start}){

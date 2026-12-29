@@ -4,13 +4,15 @@
 const N=8,VOLL=4,LAENGE=18,zahl=x=>typeof x=='number'&&isFinite(x),jetzt=()=>performance.now(),alleCars=[...Array(N).keys()];
 import {raum as dienst} from './raum.js';
 export function netzwerk({status,starte,imRennen}){
- const ich={car:-1,ort:'',w:0,bereit:0,da:0,alt:0,nein:0,ri:0,be:0},part=alleCars.map(()=>null),letzt=alleCars.map(()=>null),rtt=alleCars.map(()=>120),neinG=alleCars.map(()=>null);
+ const ich={car:-1,ort:'',w:0,bereit:0,da:0,alt:0,nein:0,ri:0,be:0,sr:0},part=alleCars.map(()=>null),letzt=alleCars.map(()=>null),rtt=alleCars.map(()=>120),neinG=alleCars.map(()=>null);
  let abk=0,abg=-1,abed=0,raum=null,zustand='aus',laden=false,mein='',mit=[];
  const melde=()=>status(bild()),senden=p=>{Object.assign(ich,p);raum?.presence(p).catch(()=>{});melde()};
  const da=()=>part.filter(Boolean),pr=c=>part[c]?.presence;
- const ort=()=>{let o=ich.ort,w=ich.w;for(const p of da()){const q=p.presence;if(zahl(q.w)&&q.w>w&&(q.ort=='monaco'||q.ort=='nuerburgring'||q.ort=='land')){w=q.w;o=q.ort}}return o};
+ const ort=()=>{let o=ich.ort,w=ich.w;for(const p of da()){const q=p.presence;if(zahl(q.w)&&q.w>w&&(q.ort=='monaco'||q.ort=='nuerburgring'||q.ort=='land')){w=q.w;o=q.ort}}return o},
+  // Startort der Landstraße: gehört zur zuletzt gewählten Strecke
+  richt=()=>{let r=ich.sr,w=ich.w;for(const p of da()){const q=p.presence;if(zahl(q.w)&&q.w>w&&(q.ort=='monaco'||q.ort=='nuerburgring'||q.ort=='land')){w=q.w;r=q.sr}}return r==1?1:0};
  const fremde=()=>raum?raum.peers().filter(p=>!p.sameTab&&p.kind!='agent'&&p.peer!=mein):[],belegt=()=>alleCars.map(c=>fremde().some(p=>p.presence.car===c));
- const bild=()=>({zustand,car:ich.car,ort:ort(),bereit:!!ich.bereit,laden,belegt:belegt(),voll:belegt().filter(Boolean).length>=VOLL,da:part.map(Boolean),bereitA:part.map(p=>!!p?.presence.bereit)});
+ const bild=()=>({zustand,car:ich.car,ort:ort(),ri:richt(),bereit:!!ich.bereit,laden,belegt:belegt(),voll:belegt().filter(Boolean).length>=VOLL,da:part.map(Boolean),bereitA:part.map(p=>!!p?.presence.bereit)});
  function pruefe(){const P=fremde();
   // Haben zwei Geräte dasselbe Auto gewählt, behält es das mit der kleineren Kennung
   if(ich.car>=0&&P.some(p=>p.presence.car===ich.car&&p.peer<mein)){senden({car:-1,bereit:0});return}
@@ -23,7 +25,7 @@ export function netzwerk({status,starte,imRennen}){
     // Ein Neustart im Rennen braucht die Zustimmung aller. Ein Nein beendet die Anfrage.
     if(neinG[c]!==null&&zahl(p.nein)&&p.nein!==neinG[c]&&imRennen()&&ich.bereit&&ich.da<=ich.alt){abg=c;clearTimeout(abk);part[c]=neu;senden({bereit:0})}neinG[c]=zahl(p.nein)?p.nein:0}
    part[c]=neu}
-  melde();ablauf()}
+  if(ich.bereit&&!imRennen()&&ich.ri!=richt())senden({ri:richt()});melde();ablauf()}
  async function ablauf(){if(laden||ich.car<0)return;const P=da();
   if(ich.bereit&&P.length&&P.every(p=>p.presence.bereit||p.presence.da>ich.alt&&p.presence.da>(p.presence.alt||0))&&ich.da<=ich.alt&&ort()){
    const n=Math.max(ich.alt,...P.map(p=>zahl(p.presence.alt)?p.presence.alt:0),...P.map(p=>zahl(p.presence.da)?p.presence.da-1:0))+1;mit=alleCars.filter(c=>c==ich.car||part[c]);laden=true;melde();
@@ -42,4 +44,4 @@ export function netzwerk({status,starte,imRennen}){
  async function verbinde(){if(raum||zustand=='sucht')return;zustand='sucht';melde();let r=null;r=dienst;
   if(!r){zustand='fehlt';melde();return}raum=r;const kaputt=()=>{zustand='fehlt';part.fill(null);melde()};
   r.onPeers(c=>{const s=c.peers.find(p=>p.sameTab);if(s)mein=s.peer;pruefe()},kaputt);r.onConnection(v=>{zustand=v?'da':'sucht';melde()},kaputt);r.presence(ich).catch(()=>{})}
- return{verbinde,bild,bedingung:b=>{if(b!==ich.be)senden({be:b})},auto:c=>{const b=belegt();if(!b[c]&&(ich.car==c||b.filter(Boolean).length<VOLL)){senden({car:ich.car==c?-1:c,bereit:0});pruefe()}},strecke:o=>senden({ort:o,w:Math.max(ich.w,...da().map(p=>zahl(p.presence.w)?p.presence.w:0))+1}),bereit:()=>{senden({bereit:ich.bereit?0:1,ri:0});ablauf()},verlasse:()=>senden({car:-1,bereit:0})}}
+ return{verbinde,bild,bedingung:b=>{if(b!==ich.be)senden({be:b})},auto:c=>{const b=belegt();if(!b[c]&&(ich.car==c||b.filter(Boolean).length<VOLL)){senden({car:ich.car==c?-1:c,bereit:0});pruefe()}},strecke:(o,r)=>{senden({ort:o,sr:r?1:0,w:Math.max(ich.w,...da().map(p=>zahl(p.presence.w)?p.presence.w:0))+1});if(ich.bereit&&ich.ri!=richt())senden({ri:richt()})},bereit:()=>{senden({bereit:ich.bereit?0:1,ri:richt()});ablauf()},verlasse:()=>senden({car:-1,bereit:0})}}

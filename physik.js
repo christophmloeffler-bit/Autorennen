@@ -9,9 +9,11 @@ export const AUTOS=[
  // Felix: Pickup mit V12, zieht aus dem Stand am kräftigsten, dafür weniger Endtempo und schwächere Bremsen
  {name:'Felix',info:'schwarzer Pickup',kwt:205,amax:8.6,vmax:62.5,grip:1.03,ki:1.03,brems:10.1,rad:.5,radstand:3.25,laenge:4.9,breite:2.06,
   renn:{kwt:280,amax:9.6,vmax:71.5,grip:1.15,ki:1.15,brems:11.8}},
- // Robin: Rennwagen, beste Bremsen und viel Haftung
- {name:'Robin',info:'oranger Rennwagen',kwt:187,amax:7.4,vmax:64.5,grip:1.07,ki:1.05,brems:11.6,rad:.355,radstand:2.72,laenge:4.6,breite:1.98,ton:'robin',
-  renn:{kwt:290,amax:8.3,vmax:74,grip:1.21,ki:1.18,brems:13.6}},
+ // Robin: giftgrüner Supersportwagen mit V12-Saugmotor. Schlüpfrig und mit sehr langen Gängen läuft er auf den Rennstrecken bis 350 km/h.
+ // Dafür kommt er schlechter aus engen Kurven, muss früher bremsen und haftet weniger. Auf der Landstraße liegt er wieder auf dem Niveau der anderen.
+ // cw: Luftwiderstand (sonst 5.2e-4), stufe: km/h je Gang (sonst 28 auf der Landstraße und 32 auf der Rennstrecke)
+ {name:'Robin',info:'giftgrüner Supersportwagen',kwt:200,amax:7.0,vmax:68.2,grip:1.06,ki:1.03,brems:10.9,cw:4.6e-4,stufe:31.5,rad:.35,radstand:2.74,laenge:4.6,breite:2.0,ton:'robin',
+  renn:{kwt:700,amax:8.4,vmax:97.4,grip:1.12,ki:1.09,brems:11.6,cw:3e-4,stufe:45}},
  // Claus: elektrischer Fronttriebler nach Datenblatt: 170 kW, 1.730 kg, 0-100 km/h in 5,9 s, 200 km/h, ein Gang.
  // Am wenigsten Leistung, dafür die beste Haftung und der stärkste und häufigste Boost
  {name:'Claus',info:'Elektro-Flitzer mit Boost',kwt:170/1.73,amax:5.35,vmax:200/3.6,grip:1.22,ki:1.22,brems:10.8,rad:.325,radstand:2.56,laenge:3.9,breite:1.8,elektro:true,front:true,ton:'claus',
@@ -34,9 +36,9 @@ export const AUTOS=[
 export const GANG=[1,2,3,4,5,6,7,8].map(g=>g*28/3.6);
 // Zwischen Landstraße und Rennabstimmung umschalten. Gilt für alle Autos, die Gänge werden für das höhere Endtempo länger
 const STRASSE=AUTOS.map(D=>{const o={};for(const k in D.renn)o[k]=D[k];return o});
-export function abstimmung(renn){AUTOS.forEach((D,i)=>Object.assign(D,renn?D.renn:STRASSE[i]));for(let g=0;g<8;g++)GANG[g]=(g+1)*(renn?32:28)/3.6}
+export function abstimmung(renn){AUTOS.forEach((D,i)=>{Object.assign(D,renn?D.renn:STRASSE[i]);D.gaenge=D.stufe?GANG.map((_,g)=>(g+1)*D.stufe/3.6):GANG});for(let g=0;g<8;g++)GANG[g]=(g+1)*(renn?32:28)/3.6}
 // Tempo auf der Ideallinie für die Rennabstimmung: so schnell, wie Kurven und Bremsen es zulassen. Auf den Geraden begrenzt nur das Auto selbst
-export function renntempo(S,max=80){const n=S.n,ix=i=>(i%n+n)%n,kr=S.lx.map((_,i)=>{const a=ix(i-1),b=ix(i+1),x1=S.lx[i]-S.lx[a],y1=S.ly[i]-S.ly[a],x2=S.lx[b]-S.lx[i],y2=S.ly[b]-S.ly[i];return Math.abs(wi(Math.atan2(y2,x2)-Math.atan2(y1,x1)))/((Math.hypot(x1,y1)+Math.hypot(x2,y2))/2||1)}),
+export function renntempo(S,max=100){const n=S.n,ix=i=>(i%n+n)%n,kr=S.lx.map((_,i)=>{const a=ix(i-1),b=ix(i+1),x1=S.lx[i]-S.lx[a],y1=S.ly[i]-S.ly[a],x2=S.lx[b]-S.lx[i],y2=S.ly[b]-S.ly[i];return Math.abs(wi(Math.atan2(y2,x2)-Math.atan2(y1,x1)))/((Math.hypot(x1,y1)+Math.hypot(x2,y2))/2||1)}),
   g=kr.map((k,i)=>(kr[ix(i-1)]+2*k+kr[ix(i+1)])/4),v=g.map((k,i)=>Math.max(S.v[i],Math.min(max,Math.sqrt(10.6/Math.max(k,1e-5)))));for(let r=2;r--;)for(let i=n-1;i>=0;i--)v[i]=Math.min(v[i],Math.sqrt(v[ix(i+1)]**2+2*7.4*S.ds));S.v=v;S.v0=undefined;return S}
 export function strecke(S){
  S.n=S.x.length;S.ds=S.L/S.n;const n=S.n;
@@ -81,7 +83,7 @@ export function schritt(S,c,inp,dt){
  let a=0;if(c.schalt>0)c.schalt-=dt;
  const vm=D.vmax*(c.boAn?Bo.vmax||1.05:1),gas=c.schalt>0||v>vm?0:inp.gas;a+=gas*(c.v<0?6:Math.min(D.amax*(c.boAn?Bo.zug:1),mu<1?9.4*mu:99,D.kwt*(c.boAn?Bo.kw*Bo.extra:1)/Math.max(v,1)));
  if(inp.br){if(c.v>.4)a-=inp.br*(c.gras?6*Math.sqrt(mu):D.brems*mu);else a-=inp.br*(c.v>-7?4:0)}
- const wid=5.2e-4*v*v+(gas||inp.br?0:.9)+(c.gras?1.6+.10*v:0)+Math.max(0,Math.abs(c.alat)/(D.grip*mu)-10.5)*.45*mu+(mu<1?Math.abs(c.rut||0)**1.5*(3+.10*v)+(c.gras?.14*v:0):0); // quer rutschen und tiefe Wiese kosten Tempo
+ const wid=(D.cw||5.2e-4)*v*v+(gas||inp.br?0:.9)+(c.gras?1.6+.10*v:0)+Math.max(0,Math.abs(c.alat)/(D.grip*mu)-10.5)*.45*mu+(mu<1?Math.abs(c.rut||0)**1.5*(3+.10*v)+(c.gras?.14*v:0):0); // quer rutschen und tiefe Wiese kosten Tempo
  a-=Math.sign(c.v)*Math.min(wid,v/dt);a-=9.81*Math.sin(Math.atan((S.at(S.h,c.i+1,0)-S.at(S.h,c.i,0))/S.ds))*Math.cos(c.psi-c.tp)*(v>.3||gas?1:0);
  c.v+=a*dt;if(!gas&&!inp.br&&Math.abs(c.v)<.12)c.v=0;c.along+=(a-c.along)*Math.min(1,dt*8);
  c.schlupf=Math.max(0,Math.abs(c.alat)/(D.grip*mu)-9.8)/3+(inp.br>.85&&v>8?.35:0)+(gas>.9&&v<(mu<1?13:7)&&v>.5?.7:0)+(mu<1?Math.abs(c.rut)*.5:0);
@@ -91,8 +93,8 @@ export function schritt(S,c,inp,dt){
  if(ue){c.x+=Math.sin(c.tp)*ue;c.y-=Math.cos(c.tp)*ue;const w=wi(c.psi-c.tp),rein=Math.sin(w)*Math.sign(ue)*Math.sign(c.v||1);if(rein>0){c.stoss=Math.max(c.stoss,rein*v);const vor=Math.cos(w)>=0;c.psi=wi(c.tp+(vor?0:Math.PI)+(vor?1:-1)*-Math.sign(ue)*.05*Math.sign(c.v||1));c.v*=1-.75*rein-.02}c.e-=ue}
  // Getriebe
  if(D.elektro){c.gang=0;c.rpm=v/D.vmax*9000;c.last=gas>.05?1:0;return c}
- const g=GANG[c.gang],r=v/g*7300;if(c.schalt<=0){if(r>7050&&c.gang<GANG.length-1&&gas){c.gang++;c.schalt=.08}else if(c.gang>0&&v/GANG[c.gang-1]*7300<(inp.br?6300:gas>.8?5200:3600)){c.gang--;if(v>3)c.schalt=.04}}
- c.rpm=Math.max(v<5&&gas?2600+v*250:900,v/GANG[c.gang]*7300);c.last=gas>.05?1:0;return c}
+ const GA=D.gaenge||GANG,g=GA[c.gang],r=v/g*7300;if(c.schalt<=0){if(r>7050&&c.gang<GA.length-1&&gas){c.gang++;c.schalt=.08}else if(c.gang>0&&v/GA[c.gang-1]*7300<(inp.br?6300:gas>.8?5200:3600)){c.gang--;if(v>3)c.schalt=.04}}
+ c.rpm=Math.max(v<5&&gas?2600+v*250:900,v/GA[c.gang]*7300);c.last=gas>.05?1:0;return c}
 
 // Abstand von a zu b entlang der Strecke in Metern (positiv: a liegt vorn)
 export function abstand(S,a,b){let d=a.i+a.f-b.i-b.f;if(d>S.n/2)d-=S.n;if(d<-S.n/2)d+=S.n;return d*S.ds}

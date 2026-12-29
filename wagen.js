@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {auspacken} from './packer.js';
-const DATEI=[null,'rivale.json','claus.json','yvi.json','oc.json','anna.json','tina.json','pati.json'],fertig=[];
+const DATEI=[null,'robin.json','claus.json','yvi.json','oc.json','anna.json','tina.json','pati.json'],fertig=[];
 // Geburtstage [Tag, Monat]: Felix, Robin, Claus, Yvi, O.C., Anna, Tina, Pati. Nur an diesem Tag trägt das Auto eine rote Schleife (Yvis rotes Cabrio eine weiße).
 const GEBURTSTAG=[[10,2],[7,5],[26,12],[12,7],[9,1],[6,1],[19,7],[10,11]];
 function schmuecke(id,scene){const h=new Date(),[t,m]=GEBURTSTAG[id]||[];if(h.getDate()!=t||h.getMonth()+1!=m||scene.getObjectByName('Schleife'))return scene;

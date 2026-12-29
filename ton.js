@@ -19,9 +19,12 @@ export function menge(A,b){const R=b.sampleRate,L=R*3.6|0,X=R*.7|0,o=R*.8|0,m=A.
 const lauf=(A,buf,q,ziel)=>{const s=A.createBufferSource(),v=A.createGain();s.buffer=buf;s.loop=true;s.loopStart=q.von;s.loopEnd=q.bis;v.gain.value=0;s.connect(v);v.connect(ziel);s.start(0,q.von);return{s,v}};
 // art: 'robin' (Drehzahl) oder 'claus' (Tempo). ziel: Knoten, in den der Ton geht. g regelt die Gesamtlautstärke.
 export function eigenerTon(art,A,buf,ziel){const g=A.createGain(),tp=A.createBiquadFilter();g.gain.value=0;tp.type='lowpass';tp.frequency.value=2500;tp.Q.value=.5;try{tp.frequency.automationRate='k-rate'}catch(e){}tp.connect(g);g.connect(ziel);
- if(art=='robin'){const h=lauf(A,buf,HOCH,tp),n=lauf(A,buf,TIEF,tp);let r=900,ta=0;
-  return{g,quellen:[h.s,n.s],setze(v,rpm,last,t){r+=(Math.max(700,Math.min(8000,rpm))-r)*(1-Math.exp(-Math.min(.2,Math.max(0,t-ta))*26));ta=t;const m=kl((Math.log(r)-Math.log(2500))/(Math.log(4300)-Math.log(2500)));
-   zu(h.s.playbackRate,r/HOCH.mitte,t,.05);zu(n.s.playbackRate,r/TIEF.mitte,t,.05);zu(h.v.gain,Math.sqrt(m),t,.05);zu(n.v.gain,Math.sqrt(1-m),t,.05);
-   zu(tp.frequency,(last?3200:1300)+r*(last?1.1:.35),t,.07);zu(g.gain,v*(last?1:.66)*(.5+.5*kl(r/5000)),t,.06)}}}
+ if(art=='robin'){const h=lauf(A,buf,HOCH,tp),n=lauf(A,buf,TIEF,tp),
+   // V12 mit hoher Drehzahl: Ab der Mitte kommt eine Stimme dazu, die eine Quinte höher singt, unten ein kräftiger Bauch
+   hp=A.createBiquadFilter(),bauch=A.createBiquadFilter();hp.type='highpass';hp.frequency.value=700;hp.Q.value=.7;hp.connect(tp);bauch.type='lowshelf';bauch.frequency.value=190;bauch.gain.value=2;tp.disconnect();tp.connect(bauch);bauch.connect(g);
+   const x=lauf(A,buf,HOCH,hp);let r=900,ta=0;
+  return{g,quellen:[h.s,n.s,x.s],setze(v,rpm,last,t){r+=(Math.max(700,Math.min(8000,rpm))-r)*(1-Math.exp(-Math.min(.2,Math.max(0,t-ta))*26));ta=t;const m=kl((Math.log(r)-Math.log(2500))/(Math.log(4300)-Math.log(2500)));
+   zu(h.s.playbackRate,r/HOCH.mitte,t,.05);zu(n.s.playbackRate,r/TIEF.mitte,t,.05);zu(h.v.gain,Math.sqrt(m),t,.05);zu(n.v.gain,Math.sqrt(1-m),t,.05);{const o=kl((r-3300)/3700);zu(x.s.playbackRate,r/HOCH.mitte*1.5,t,.05);zu(x.v.gain,o*(last?1.25:.5),t,.06)}
+   zu(tp.frequency,(last?3600:1500)+r*(last?1.45:.45),t,.07);zu(g.gain,v*(last?.96:.62)*(.5+.5*kl(r/5000)),t,.06)}}}
  const s=lauf(A,buf,GROLL,tp);s.v.gain.value=1;
  return{g,quellen:[s.s],setze(v,tempo,last,t,boost){const u=kl(tempo/56);/* nah an der Originalhöhe bleiben, sonst wird es dünn */zu(s.s.playbackRate,(.84+u*.34)*(boost?1.12:1)*(last?1.03:1),t,.10);zu(tp.frequency,1500+u*2500+(boost?1500:0),t,.08);zu(g.gain,v*(.62+u*.38+(last?.28:0)+(boost?.25:0)),t,.07)}}}
