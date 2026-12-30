@@ -1,6 +1,7 @@
 // Ein gemeinsamer Bildschirm, gelenkt wird mit den Handys.
 // schirm(): der PC sammelt die Eingaben ein und schickt Tacho und Platz zurück. handy(): Lenkrad, Pedale und Autowahl auf dem Handy.
 // Beide reden über den Live-Raum (raum.js oder den von Claude). Alles Empfangene wird als Zahl geprüft und nie als Text eingesetzt.
+import {abgleich} from './liste.js';
 const N=8,VOLL=4,NAMEN=['Felix','Robin','Claus','Yvi','O.C.','Anna','Tina','Pati'],FARBE=['#2a2c31','#67b80c','#c9ccd2','#d3151b','#1c2f66','#0f5a50','#aeb4bb','#7b3fd6'],BOOST=[2,3,6,7];
 const zahl=x=>typeof x=='number'&&isFinite(x),kl=(v,a,b)=>Math.min(b,Math.max(a,v)),jetzt=()=>performance.now(),auto=c=>Number.isInteger(c)&&c>=0&&c<N;
 // ---- Bildschirm
@@ -19,7 +20,7 @@ export function schirm(dienst,{melde,start}){
    // Startwunsch vom Handy
    const d=druck.get(p.peer);if(zahl(q.ps)){if(d!==undefined&&q.ps>d&&auto(q.pc))setTimeout(start);druck.set(p.peer,q.ps)}}
   if([...wer.keys()].join()!=vor||P.length!=zahl_){zahl_=P.length;melde()}};let zahl_=0;
- dienst.onPeers(pruefe);dienst.onDirekt?.((peer,i)=>{if(!an)return;for(const[c,p]of wer)if(p.peer===peer){nimm(c,peer,i);const m=puls.get(peer);if(m)m.t=jetzt();return}});
+ abgleich(dienst);dienst.onPeers(pruefe);dienst.onDirekt?.((peer,i)=>{if(!an)return;for(const[c,p]of wer)if(p.peer===peer){nimm(c,peer,i);const m=puls.get(peer);if(m)m.t=jetzt();return}});
  const H={an(a){if(a==an)return;an=a;wer.clear();dienst.presence(a?{pu:2,z:0,be:[],fi:null}:{pu:null,z:null,be:null,fi:null}).catch(()=>{});if(a)pruefe();melde()},get aktiv(){return an},
   handys:()=>zahl_,autos:()=>[...wer].filter(([,p])=>jetzt()-(puls.get(p.peer)?.t||0)<6000).map(q=>q[0]).sort((a,b)=>a-b),name:c=>NAMEN[c],
   // 0 lenkt selbst, 1 Fahrschüler, 2 Autopilot
@@ -67,7 +68,7 @@ export function handy({dienst,lenk,verbinden=null,trennen=null,lage=null,ende=nu
  const pruefe=()=>{if(tot)return;const P=dienst.peers(),s=P.find(p=>p.sameTab);if(s)mein=s.peer;host=fremd().find(p=>p.presence.pu===2)||null;
   // Haben zwei dasselbe Auto gewählt, behält es das Handy mit der kleineren Kennung
   if(car>=0&&!faehrt&&fremd().some(p=>p.presence.pu===1&&p.presence.pc===car&&p.peer<mein)){car=-1;sende({pc:-1})}male()};
- dienst.onPeers(pruefe);dienst.onConnection(v=>{if(tot)return;da=v;if(v&&!zuende)melden();male()});
+ abgleich(dienst,()=>!faehrt);dienst.onPeers(pruefe);dienst.onConnection(v=>{if(tot)return;da=v;if(v&&!zuende)melden();male()});
  document.querySelectorAll('[data-pu]').forEach(b=>b.onclick=()=>{const c=+b.dataset.pu;car=car==c?-1:c;
   // Beim ersten Mal gleich das Drehen einschalten, der Fingertipp erlaubt es
   let neu=true;try{neu=!localStorage.getItem('robin-lenkung')}catch(e){}if(neu&&lenk.moeglich&&!lenk.an)$('k-dreh')?.click();sende({pc:car});merkAuto();male()});

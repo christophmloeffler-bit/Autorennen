@@ -1,6 +1,7 @@
 // Rennen an mehreren Geräten: jedes Gerät rechnet sein eigenes Auto und schickt dessen Zustand über den Live-Raum der Seite.
 // Alles Empfangene wird als Zahl geprüft und nie als Text eingesetzt.
 // N Autos zur Auswahl, höchstens VOLL davon fahren gleichzeitig
+import {abgleich} from './liste.js';
 const N=8,VOLL=4,LAENGE=18,zahl=x=>typeof x=='number'&&isFinite(x),jetzt=()=>performance.now(),alleCars=[...Array(N).keys()];
 import {raum as dienst} from './raum.js';
 export function netzwerk({status,starte,imRennen}){
@@ -42,6 +43,6 @@ export function netzwerk({status,starte,imRennen}){
   revanche(zurueck){if(!da().length)return;senden({bereit:1,ri:zurueck?1:0});clearTimeout(abk);abk=setTimeout(()=>{if(ich.bereit&&ich.da<=ich.alt&&imRennen())senden({bereit:0})},20000);ablauf()},
   ablehnen(){senden({nein:ich.nein+1})},abgelehnt(){const a=abg;abg=-1;return a},ende(){raum?.presence({s:null,e:null}).catch(()=>{});senden({car:-1,bereit:0,da:ich.alt})}});
  async function verbinde(){if(raum||zustand=='sucht')return;zustand='sucht';melde();let r=null;r=dienst;
-  if(!r){zustand='fehlt';melde();return}raum=r;const kaputt=()=>{zustand='fehlt';part.fill(null);melde()};
+  if(!r){zustand='fehlt';melde();return}raum=r;abgleich(r);const kaputt=()=>{zustand='fehlt';part.fill(null);melde()};
   r.onPeers(c=>{const s=c.peers.find(p=>p.sameTab);if(s)mein=s.peer;pruefe()},kaputt);r.onConnection(v=>{zustand=v?'da':'sucht';melde()},kaputt);r.presence(ich).catch(()=>{})}
  return{verbinde,bild,bedingung:b=>{if(b!==ich.be)senden({be:b})},auto:c=>{const b=belegt();if(!b[c]&&(ich.car==c||b.filter(Boolean).length<VOLL)){senden({car:ich.car==c?-1:c,bereit:0});pruefe()}},strecke:(o,r)=>{senden({ort:o,sr:r?1:0,w:Math.max(ich.w,...da().map(p=>zahl(p.presence.w)?p.presence.w:0))+1});if(ich.bereit&&ich.ri!=richt())senden({ri:richt()})},bereit:()=>{senden({bereit:ich.bereit?0:1,ri:richt()});ablauf()},verlasse:()=>senden({car:-1,bereit:0})}}
