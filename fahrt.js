@@ -4,6 +4,7 @@ import * as T from 'three';
 import {strecke,gegenrichtung,haftung,neuesAuto,autopilot,schritt,finde,zweikampf,naechster,beruehrung,regie,GANG,AUTOS,abstimmung,renntempo} from './physik.js';
 import {montiere,holeAuto,verdeck,verschmelze,kopfDrehen} from './wagen.js';
 import {baueWelt} from './welt.js';
+import {KAMERAS} from './kameras.js';
 import {wetter} from './wetter.js';
 import {geist} from './geist.js';
 import {ehrung} from './ehrung.js';
@@ -23,7 +24,8 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  const S1=S.offen?gegenrichtung(S0):null;for(const S of[S0,S1])for(const z of S?.zonen||[])if(z.schmal)for(let i=z.a-14;i<=z.b+4;i++){const f=Math.max(0,Math.min(1,(i-z.a+14)/12,(z.b+4-i)/4));S.rl[i]+=(2.15-S.rl[i])*f;S.rr[i]+=(2.15-S.rr[i])*f}
  // Fahrtrichtung: hin (Ranstadt – Merkenfritz) oder zurück. Die Welt bleibt stehen, nur die Streckendaten wechseln.
  const richtung=zurueck=>{S=zurueck&&S1?S1:S0;I0=S.offen?S.start:S.n;namen=S.namen||NAMEN;zonen=S.zonen||[];WEG=S.offen?S.zielI-S.start:(S.eng||S.park?3:2)*S.n;
-  tv=[];for(let i=S.eng?6:20;i<S.n;i+=S.eng?21:58){const drin=S.tunnel&&i>=S.tunnel[0]-1&&i<=S.tunnel[1];let m=0;for(let q=-8;q<30;q++){const k=S.k[(i+q+S.n)%S.n];m+=k}const s=m>0?-1:1,e=s*((s>0?S.rl:S.rr)[i]+(drin?-1:S.eng||S.offen?.7:3.2)),p=S.punkt(i,0,e);tv.push([p[0],S.h[i]+(S.eng&&!drin?5.4:4.6),-p[1],i])}};richtung(false);
+  // Kameras der Ansicht "Strecke", auf dem Rückweg rückwärts gezählt
+  tv=KAMERAS[ort in KAMERAS?ort:'nuerburgring'].map(k=>S===S1?[k[0],k[1],k[2],S.n-k[4],S.n-k[3]]:k)};richtung(false);
  // Teilt sich ein Material Einzelstücke und Reihen, stellt three es in jedem Bild zweimal um. Die Reihen bekommen deshalb ein eigenes
  {const e=new Set(),d=new Map();W.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!Array.isArray(o.material))e.add(o.material)});W.traverse(o=>{const m=o.material;if(o.isInstancedMesh&&e.has(m)&&!Object.hasOwn(m,'onBeforeCompile')){if(!d.has(m))d.set(m,m.clone());o.material=d.get(m)}})}
  // Alles, was fest in der Landschaft steht, braucht seine Lage nur einmal auszurechnen
@@ -121,7 +123,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   // Helikopter: hoch hinter dem Auto, zieht weich nach und schwebt leicht
   else if(km==4){if(Q.neu)Q.cy=c.psi;Q.cy+=Math.atan2(Math.sin(c.psi-Q.cy),Math.cos(c.psi-Q.cy))*(1-Math.exp(-dt*1.5));const tu=imTunnel(c),H_=tu?3.4:(S.eng?40:30)+vv*.10,ab=tu?8:S.eng?13:21,u=ruhig?0:F.t0;Q.hz=Q.neu?H_:Q.hz+(H_-Q.hz)*Math.min(1,dt*(tu?9:1.2));Q.ha=Q.neu?ab:Q.ha+(ab-Q.ha)*Math.min(1,dt*(tu?9:1.2));cam.position.set(c.x-Math.cos(Q.cy)*Q.ha+Math.sin(u*.5)*.7,hv+Q.hz+Math.sin(u*.8)*.4,-(c.y-Math.sin(Q.cy)*Q.ha)+Math.cos(u*.43)*.7);const vo=vv*.10-1;B.set(c.x+Math.cos(Q.cy)*vo,hv+st*vo,-(c.y+Math.sin(Q.cy)*vo));cam.up.set(0,1,0);cam.lookAt(B);zf=46+vv*.10+(cw<.8?12:0)}
   else if(km<3){bau.updateMatrixWorld(true);const o=bau.matrixWorld;const k_=km==1?B_.cockpit:B_.haube;A.set(k_[0],k_[1],k_[2]).applyMatrix4(o);B.set(-13,k_[3],k_[2]).applyMatrix4(o);cam.position.copy(A);cam.up.set(0,1,0).applyQuaternion(wagen.quaternion);cam.lookAt(B);zf=eng_((km==1?66:62)+vv*.16+(cw<.8?16:0),(km==1?80:76)+vv*.1)}
-  else{let b=tv[0],bd=1e9;const q=c.i+12;for(const t of tv){let d=Math.abs(t[3]-q);d=Math.min(d,S.n-d);if(d<bd){bd=d;b=t}}cam.position.set(b[0],b[1],b[2]);cam.up.set(0,1,0);B.set(c.x,hv+.9,-c.y);cam.lookAt(B);zf=Math.max(7,Math.min(56,2*Math.atan((cw<.8?9.5:6)/cam.position.distanceTo(B))*57.3))}
+  else{let b=Q.tv;const ab=t=>Math.max(t[3]-c.i,c.i-t[4]+1,0);if(!b||!tv.includes(b)||ab(b)>1)b=Q.tv=tv.reduce((a,t)=>ab(t)<ab(a)?t:a);cam.position.set(b[0],b[1],b[2]);cam.up.set(0,1,0);B.set(c.x,hv+.9,-c.y);cam.lookAt(B);zf=Math.max(7,Math.min(56,2*Math.atan((cw<.8?9.5:6)/cam.position.distanceTo(B))*57.3))}
   // Stoß: kurzes Rütteln. Fahrtwind: weiches Schwanken statt Zufall in jedem Bild, das sah wie Ruckeln aus
   if(km!=4){if(sch>.004){cam.position.x+=(Math.random()-.5)*sch;cam.position.y+=(Math.random()-.5)*sch}if(wehen){const u=F.t0+P.id;cam.position.x+=(Math.sin(u*31)+Math.sin(u*19.3+1))*wehen*.5;cam.position.y+=(Math.sin(u*27.1+2)+Math.sin(u*17.7))*wehen*.5}}
   Q.fov=Q.neu||km==3?zf:Q.fov+(zf-Q.fov)*Math.min(1,dt*4);cam.fov=Q.fov+(Q.schub=(Q.schub||0)+((c.boAn&&!ruhig?7:0)-(Q.schub||0))*Math.min(1,dt*5));cam.updateProjectionMatrix();Q.neu=false;};

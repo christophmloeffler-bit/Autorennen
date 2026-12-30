@@ -4,6 +4,8 @@ import * as T from 'three';
 import {hash,zu} from './welt.js';
 import {makro} from './grafik.js';
 import {parker} from './parker.js';
+import {linienbus,buergerbus,anzeige} from './bus.js';
+import {sammler,rund} from './verkehr.js';
 import {STREIFEN,STELLPLATZ,V} from './orte.js';
 import {BIS} from './ranstadt.js';
 // Abschnitte mit Hängelampen am Seil über der Straße
@@ -36,15 +38,20 @@ export function dorfkern({autos,S,W,n,modern,PB,L,PO,dorf,nah,seite,FA,offen,ste
   for(let i=6;i<n-6;i++)if(im(i)&&hash(i,77)<.13){const e=(hash(i,5)-.5)*2.4,c=S.punkt(i,0,e),o=p.length/3,h=S.h[i];p.push(c[0],h+.0415,-c[1]);uv.push(0,0);col.push(.42,.40,.39);for(let k=0;k<12;k++){const a=k/12*6.2832,X=c[0]+Math.cos(a)*.34,Y=c[1]+Math.sin(a)*.34;p.push(X,S.h[i]+.0415,-Y);uv.push(X,Y);col.push(.3,.29,.28);ix.push(o,o+1+k,o+1+(k+1)%12)}}
   const m=makro(PB({map:asph,vertexColors:true,color:modern?0xd9d7d6:0xffffff,roughness:.95,...PO(3)}),{s:1/30,st:.3});m.userData.nass=m.userData.strasse=1;m.side=T.DoubleSide;const g=geo(p,ix,uv,col),N=g.attributes.normal;for(let i=0;i<N.count;i++)N.setXYZ(i,0,1,0);mesh(g,m)}
  // ---- Parkende Autos (parker.js)
- {const F=[[.55,.56,.58],[.045,.046,.05],[.78,.78,.76],[.045,.085,.20],[.33,.022,.02],[.16,.17,.185],[.30,.33,.30],[.03,.10,.075],[.62,.60,.54],[.05,.17,.30]],liste=[],art=(i,s)=>{const t=hash(i,s+3);return t<.24?0:t<.50?1:t<.70?2:t<.86?3:t<.91?4:5},farbe=(i,s)=>F[Math.min(F.length-1,hash(i,s+19)*F.length|0)];
+ let liste_=[];{const F=[[.55,.56,.58],[.045,.046,.05],[.78,.78,.76],[.045,.085,.20],[.33,.022,.02],[.16,.17,.185],[.30,.33,.30],[.03,.10,.075],[.62,.60,.54],[.05,.17,.30]],liste=[],art=(i,s)=>{const t=hash(i,s+3);return t<.24?0:t<.50?1:t<.70?2:t<.86?3:t<.91?4:5},farbe=(i,s)=>F[Math.min(F.length-1,hash(i,s+19)*F.length|0)];
   const platz=new Set();for(const[a,b,s,an]of PARKT)for(let i=a;i<b;i++){if(!im(i)||zu_(i,s)||zu_(i-1,s)||zu_(i+1,s)||platz.has((i-1)+'_'+s)||platz.has(i+'_'+s)||hash(i,s+31)>an)continue;const e=R[s][i]+1.05;if(!E[s][i]||FA[s][i]<e+1.15||FA[s][i+1]<e+1.15||FA[s][Math.max(0,i-1)]<e+1.15)continue;platz.add(i+'_'+s);const q=S.punkt(i,.4,s*(e+hash(i,9)*.12));liste.push([q[0],q[1],S.at(S.h,i,.4)+.075,q[2]+(s>0?0:Math.PI),art(i,s),farbe(i,s)])}
   // einzelne Autos in den Höfen
   for(let i=BIS;i<n-8;i++)for(const s of[1,-1]){if(!vorn(i,s)||zu_(i,s)||hash(i,s+41)>.10||platz.has(i+'_'+s)||platz.has((i-1)+'_'+s)||platz.has((i+1)+'_'+s))continue;const e=R[s][i]+1.5;if(!E[s][i]||FA[s][i]<e+1.3||FA[s][i+1]<e+1.3||FA[s][i-1]<e+1.3)continue;platz.add(i+'_'+s);const q=S.punkt(i,0,s*e);liste.push([q[0],q[1],S.h[i]+.065,q[2]+(hash(i,6)<.5?0:Math.PI)+(hash(i,8)-.5)*.12,art(i,s),farbe(i,s)])}
   // Parkstreifen und Stellplätze nach dem Video
   for(const[a,b,s,,an]of STREIFEN)for(let i=a+2;i<b-2;i++){if(hash(i,s+77)>an||platz.has((i-1)+'_'+s))continue;platz.add(i+'_'+s);const q=S.punkt(i,.3,s*(R[s][i]+1.25));liste.push([q[0],q[1],S.at(S.h,i,.3)+.11,q[2]+(s>0?0:Math.PI)+(hash(i,3)-.5)*.05,i%7==3?4:art(i,s),i%7==3?[.80,.80,.78]:farbe(i,s)])}
   for(const[i0,e,s,m,typ,f]of STELLPLATZ)for(let k=0;k<m;k++){const i=i0+(k*3.4/S.ds|0),q=S.punkt(i,k*3.4/S.ds%1,s*(R[s][i]+e)),h=hoehe(q[0],q[1]);if(h!=null)liste.push([q[0],q[1],h+.05,q[2]+Math.PI/2+.35,typ,f])}
-  liste.push(...autos);
+  liste.push(...autos);liste_=liste;
   if(liste.length)for(const o of parker(liste,PB,modern)){o.castShadow=o.name!='Parker_glas';o.receiveShadow=true;o.frustumCulled=false;W.add(o)}W.userData.parker=liste.length;W.userData.parkplatz=liste;W.userData.hof=(i,s)=>E[s][i]||0}
+ // Der Bürgerbus vor dem Bürgerservice
+ for(const q of liste_)if(q[6]){const g=new T.Group();for(const m of buergerbus(PB))g.add(m);g.position.set(q[0],q[2],-q[1]);g.rotation.y=q[3];W.add(g)}
+ // ---- Linienbusse, die an Haltestellen warten: Ranstadt, Selters, Lißberg, Hirzenhain
+ {const lack=PB({vertexColors:true,roughness:.42,metalness:.08,envMapIntensity:1},true),teile=linienbus(PB,modern,{sammler,rund},lack),zi=[anzeige('Ranstadt'),anzeige('Merkenfritz')];lack.userData.auto=1;
+  for(const[i,s]of[[155,1],[1049,-1],[2209,1],[3107,1]]){const e=s*(R[s][i]+1.62),q=S.punkt(i,0,e),a=S.punkt(i-1,0,e),b=S.punkt(i+1,0,e),g=new T.Group();for(const t of teile)g.add(t.clone());g.add(zi[s>0?0:1].netz());g.position.set(q[0],S.h[i]+.07,-q[1]);g.rotation.set(0,Math.atan2(b[1]-a[1],b[0]-a[0])+(s>0?0:Math.PI),Math.atan((S.h[i+1]-S.h[i-1])/(2*S.ds))*s);W.add(g);for(let u=-6;u<=6;u+=2)W.userData.parkplatz.push([q[0]+(b[0]-a[0])/2/S.ds*u,q[1]+(b[1]-a[1])/2/S.ds*u])}W.userData.frei.push(()=>zi.forEach(z=>z.weg()))}
  // ---- Hängelampen am Seil quer über die Straße
  {const st=Math.max(4,Math.round(40/S.ds)),haengt=i=>HAENGT.some(q=>i>=q[0]&&i<q[1]),seil=L({color:0x24262a}),ka=L({color:0x9aa0a4}),gl=leu(L({color:0xf4f1e2}),1.2);W.userData.haengt=haengt;for(let i=st>>1;i<n-3;i+=st){if(!im(i)||!haengt(i))continue;const g=setze(ecke(i,0)),a=Math.min(12,FA[1][i]>40?R[1][i]+1:FA[1][i]),b=Math.min(12,FA[-1][i]>40?R[-1][i]+1:FA[-1][i]);
    // z zeigt nach rechts

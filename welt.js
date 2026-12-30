@@ -14,6 +14,7 @@ export{zu,kl,sst,hash,rau,fbm,bildtex,korn,umgebung};
 // Himmel, Licht, Fahrbahn, Leitplanken, Start und Ziel
 export const dunkel=m=>{m.userData.dunkel=1;return m};
 export function basis(S,modern,R){
+ sd=7; // jede Welt sieht immer gleich aus, egal welche vorher geladen war
  const W=new T.Scene(),n=S.n,nebel=new T.Color(S.eng?0xc4d3dc:0xbccbd6);W.fog=new T.Fog(nebel,S.eng?500:260,S.eng?4200:3000);W.userData.frei=[];
  // ---- Himmel
  const rt=himmel(R,{hoch:modern,horizont:nebel.getHex(),boden:S.eng?0x2c5468:0x46563a}),him=rt.texture;W.userData.himmel=rt;W.userData.bodenfarbe=S.eng?0x2c5468:0x46563a;W.userData.stadt=!!S.eng;W.userData.frei.push(()=>rt.dispose());

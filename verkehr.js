@@ -4,24 +4,17 @@
 import * as T from 'three';
 import {parker} from './parker.js';
 import {AUTOS} from './physik.js';
+import {linienbus,buergerbus,anzeige} from './bus.js';
 const kl=(v,a,b)=>Math.min(b,Math.max(a,v));
 // Mehrere einfache Körper zu einem Netz mit Farben je Ecke zusammenfassen
-function sammler(){const p=[],n=[],c=[],ix=[],M=new T.Matrix4(),E=new T.Euler(),Q=new T.Quaternion(),V=new T.Vector3(),X={
+export function sammler(){const p=[],n=[],c=[],ix=[],M=new T.Matrix4(),E=new T.Euler(),Q=new T.Quaternion(),V=new T.Vector3(),X={
  dazu(g,f,x=0,y=0,z=0,rx=0,ry=0,rz=0){M.compose(V.set(x,y,z),Q.setFromEuler(E.set(rx,ry,rz)),new T.Vector3(1,1,1));g=g.index?g:g;g.applyMatrix4(M);const o=p.length/3,a=g.attributes;for(let i=0;i<a.position.count;i++){p.push(a.position.getX(i),a.position.getY(i),a.position.getZ(i));n.push(a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i));c.push(...f)}if(g.index)for(let i=0;i<g.index.count;i++)ix.push(o+g.index.getX(i));else for(let i=0;i<a.position.count;i++)ix.push(o+i);return X},
  box(f,x,y,z,l,h,b,rz=0,ry=0){return X.dazu(new T.BoxGeometry(l,h,b),f,x,y,z,0,ry,rz)},
  rad(x,r,b,z,f=[.62,.63,.64]){for(const s of[1,-1]){X.dazu(new T.CylinderGeometry(r,r,b,22),[.022,.022,.024],x,r,s*z,Math.PI/2);X.dazu(new T.CylinderGeometry(r*.60,r*.60,b+.03,18),f,x,r,s*z,Math.PI/2);X.dazu(new T.CylinderGeometry(r*.20,r*.20,b+.07,10),f.map(v=>v*.55),x,r,s*z,Math.PI/2)}return X},
  fertig(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);return g}};return X}
 // Kasten mit runden Kanten, Länge entlang x
-const rund=(l,h,b,r,f=.10)=>{const s=new T.Shape(),w=b/2-f,k=h/2-f;s.moveTo(-w+r,-k);s.lineTo(w-r,-k);s.quadraticCurveTo(w,-k,w,-k+r);s.lineTo(w,k-r);s.quadraticCurveTo(w,k,w-r,k);s.lineTo(-w+r,k);s.quadraticCurveTo(-w,k,-w,k-r);s.lineTo(-w,-k+r);s.quadraticCurveTo(-w,-k,-w+r,-k);const g=new T.ExtrudeGeometry(s,{depth:l-2*f,bevelEnabled:true,bevelThickness:f,bevelSize:f,bevelSegments:3,curveSegments:5});g.translate(0,0,-l/2+f);g.rotateY(Math.PI/2);return g};
+export const rund=(l,h,b,r,f=.10)=>{const s=new T.Shape(),w=b/2-f,k=h/2-f;s.moveTo(-w+r,-k);s.lineTo(w-r,-k);s.quadraticCurveTo(w,-k,w,-k+r);s.lineTo(w,k-r);s.quadraticCurveTo(w,k,w-r,k);s.lineTo(-w+r,k);s.quadraticCurveTo(-w,k,-w,k-r);s.lineTo(-w,-k+r);s.quadraticCurveTo(-w,-k,-w+r,-k);const g=new T.ExtrudeGeometry(s,{depth:l-2*f,bevelEnabled:true,bevelThickness:f,bevelSize:f,bevelSegments:3,curveSegments:5});g.translate(0,0,-l/2+f);g.rotateY(Math.PI/2);return g};
 // Alle Modelle schauen nach -x, also dem Rennen entgegen
-function linienbus(){const K=sammler(),G=sammler(),W=[.80,.81,.80],T_=[.02,.30,.34],D=[.03,.03,.034],L=11.6;
- K.dazu(rund(L,2.62,2.5,.12),W,0,1.68,0);for(const s of[1,-1]){K.box(T_,.1,.72,s*1.253,L-.75,.46,.012);K.box([.86,.62,.05],.1,.985,s*1.254,L-.75,.05,.012);K.box(D,0,.30,s*1.12,L-.5,.16,.2)}
- K.box([.62,.64,.65],1.2,3.06,0,5.2,.20,1.7);K.box([.62,.64,.65],-3.4,3.04,0,1.5,.16,1.5);
- for(const s of[1,-1]){const tuer=s<0?[[-4.75,1.15],[.35,1.35]]:[];for(let x=-5.1;x<5.2;x+=1.42)if(!tuer.some(t=>x+1.34>t[0]-t[1]/2&&x<t[0]+t[1]/2))G.box([.02,.026,.032],x+.67,2.12,s*1.254,1.34,1.02,.014);for(const[x,b]of tuer){G.box([.02,.026,.032],x,1.62,s*1.258,b,2.12,.014);K.box([.5,.5,.5],x,1.62,s*1.266,.035,2.12,.008)}}
- G.box([.02,.026,.032],-L/2-.004,1.92,0,.014,1.42,2.20);K.box(D,-L/2-.006,2.80,0,.016,.32,1.75);G.box([.02,.026,.032],L/2+.004,2.18,0,.014,.95,1.9);
- K.box(T_,-L/2-.004,.76,0,.014,.55,2.2);K.box(D,-L/2-.02,.44,0,.06,.20,2.25);K.box(D,L/2+.02,.46,0,.06,.24,2.25);K.box([.82,.82,.80],-L/2-.02,.62,0,.02,.11,.50);
- for(const s of[1,-1]){K.box([.88,.89,.86],-L/2-.016,.84,s*.88,.03,.17,.36);K.box([.36,.012,.012],L/2+.016,1.10,s*1.06,.03,.36,.13);K.box(D,-L/2-.12,2.25,s*1.40,.10,.46,.20);K.box(D,-L/2-.02,2.52,s*1.33,.22,.05,.05)}
- for(const x of[-3.55,2.75])for(const s of[1,-1])K.dazu(new T.CylinderGeometry(.60,.60,.05,24),[.012,.012,.013],x,.58,s*1.235,Math.PI/2);K.rad(-3.55,.48,.30,1.115).rad(2.75,.48,.30,1.115);return[K.fertig(),G.fertig()]}
 function schlepper(){const K=sammler(),G=sammler(),R=[.42,.035,.022],D=[.028,.028,.03],Fe=[.68,.62,.50],Gr=[.14,.15,.16];
  K.rad(.85,.84,.46,.80,Fe).rad(-1.45,.54,.34,.74,Fe);K.dazu(rund(1.95,.66,.72,.10,.07),R,-1.15,1.30,0);K.box(D,-2.14,1.27,0,.03,.52,.50);K.box(Gr,-1.0,.84,0,2.3,.34,.42);K.box(Gr,.6,1.05,0,1.4,.55,.92);K.box(Gr,-2.25,.72,0,.35,.42,.62);
  for(const s of[1,-1]){K.dazu(new T.TorusGeometry(.93,.05,5,12,Math.PI*.80),R,.85,.86,s*.80,0,0,.35);K.box(R,.85,1.74,s*.80,1.05,.06,.50);K.box([.90,.90,.86],-2.155,1.42,s*.23,.03,.12,.17);K.box([.36,.012,.012],1.36,1.62,s*.82,.04,.12,.20);for(const x of[-.12,1.12])K.box(D,x,2.12,s*.60,.07,1.05,.07);K.box(D,-.30,1.95,s*.98,.05,.30,.17);K.box(D,-.26,1.90,s*.82,.04,.04,.34)}
@@ -33,21 +26,20 @@ function haenger(){const K=sammler(),Gr=[.13,.14,.15],H=[.20,.115,.05],St=[.50,.
  for(const s of[1,-1]){K.box(H,0,1.36,s*1.0,4.4,.62,.05);for(const x of[-2.15,-.72,.72,2.15])K.box(Gr,x,1.36,s*1.035,.07,.66,.03);K.box([.36,.012,.012],2.24,.98,s*.80,.03,.12,.22)}for(const x of[-2.2,2.2])K.box(H,x,1.36,0,.05,.62,2.0);
  for(const[x,y]of[[-1.42,1.70],[0,1.70],[1.42,1.70],[-.71,2.72],[.71,2.72]]){K.dazu(new T.CylinderGeometry(.66,.66,1.35,18),St,x,y,0,Math.PI/2);for(const s of[1,-1])K.dazu(new T.CylinderGeometry(.40,.40,.02,14),St.map(v=>v*.72),x,y,s*.68,Math.PI/2)}return[K.fertig()]}
 // Länge, Breite, Reisetempo in m/s, Scheinwerfer [x, Höhe, halber Abstand]
-const SORTE={auto:{L:4.5,B:1.82,v:21,li:null},van:{L:4.85,B:1.92,v:19.5,li:null},bus:{L:11.6,B:2.5,v:16.5,li:[-5.85,.84,.88]},trecker:{L:9.4,B:2.2,v:9.2,li:[-4.75,1.42,.23]}};
+const SORTE={auto:{L:4.5,B:1.82,v:21,li:null},van:{L:4.85,B:1.92,v:19.5,li:null},bus:{L:12,B:2.55,v:16.5,li:[-6.0,.78,1.0]},trecker:{L:9.4,B:2.2,v:9.2,li:[-4.75,1.42,.23]}};
 export function verkehr({W,PB,modern}){
  const st={lack:PB({vertexColors:true,roughness:.42,metalness:.08,envMapIntensity:1},true),glas:PB({vertexColors:true,roughness:.08,metalness:.1,envMapIntensity:1.25},true)};st.lack.name='Verkehr';st.glas.name='VerkehrGlas';
- const form={bus:linienbus(),trecker:schlepper(),haenger:haenger()},FA=[[.55,.56,.58],[.045,.046,.05],[.045,.085,.20],[.33,.022,.02],[.16,.17,.185],[.78,.78,.76],[.05,.17,.30],[.30,.33,.30]],pkw=[[0,3],[1,0],[2,2],[3,4],[5,1],[1,6],[2,7]].map(([a,f])=>parker([[0,0,0,0,a,FA[f]]],PB,modern)),bulli=parker([[0,0,0,0,4,FA[5]]],PB,modern);
+ const form={trecker:schlepper(),haenger:haenger()},FA=[[.55,.56,.58],[.045,.046,.05],[.045,.085,.20],[.33,.022,.02],[.16,.17,.185],[.78,.78,.76],[.05,.17,.30],[.30,.33,.30]],pkw=[[0,3],[1,0],[2,2],[3,4],[5,1],[1,6],[2,7]].map(([a,f])=>parker([[0,0,0,0,a,FA[f]]],PB,modern)),bulli=parker([[0,0,0,0,4,FA[5]]],PB,modern);
  for(const q of[...pkw,bulli])for(const o of q)o.material.userData.auto=1;st.lack.userData.auto=st.glas.userData.auto=1;
  // Lichter: Punkt mit Schein, am Tag klein, nachts groß
  const c=document.createElement('canvas');c.width=c.height=64;{const x=c.getContext('2d'),v=x.createRadialGradient(32,32,0,32,32,32);v.addColorStop(0,'#fff');v.addColorStop(.16,'rgba(255,250,236,.85)');v.addColorStop(.45,'rgba(255,240,210,.18)');v.addColorStop(1,'rgba(255,240,210,0)');x.fillStyle=v;x.fillRect(0,0,64,64)}const lt=new T.CanvasTexture(c);lt.colorSpace=T.SRGBColorSpace;
  const lm=new T.SpriteMaterial({map:lt,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:true}),wm=new T.SpriteMaterial({map:lt,color:0xff8a1c,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),
-  // Fahrtziel in Leuchtschrift vorn am Bus
-  sc=document.createElement('canvas');sc.width=256;sc.height=48;const schT=new T.CanvasTexture(sc);schT.colorSpace=T.SRGBColorSpace;const schM=new T.MeshBasicMaterial({map:schT}),schild=t=>{const x=sc.getContext('2d');x.fillStyle='#0a0a0b';x.fillRect(0,0,256,48);x.fillStyle='#ffa31a';x.font='700 34px Barlow, Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,128,26,244);schT.needsUpdate=true};
+ an_=anzeige('Ranstadt'),schild=an_.setze;
  const teil=l=>{const g=new T.Group();for(const o of l){const m=o.isMesh?o.clone():null;if(m){m.frustumCulled=true;m.castShadow=!/glas/.test(m.name);m.receiveShadow=true;m.geometry.computeBoundingSphere();g.add(m)}}return g},netz=f=>f.map((g,k)=>{const m=new T.Mesh(g,k?st.glas:st.lack);m.name=k?'Verkehr_glas':'Verkehr_lack';m.castShadow=!k;m.receiveShadow=true;return m});
  // Wagen auf Vorrat: von jeder Bauart so viele, wie gleichzeitig zu sehen sein können
  const vorrat=[];const bau=(art,nr,teile,li)=>{const k={art,nr,teile,frei:true,licht:[],warn:[]};for(const t of teile){t.visible=false;W.add(t);t.traverse(o=>{o.userData.beweglich=1})}for(const s of[1,-1]){const a=new T.Sprite(lm),b=new T.Sprite(wm);a.position.set(li[0],li[1],s*li[2]);b.position.set(li[0]-.02,li[1]-.05,s*(li[2]+.12));a.renderOrder=b.renderOrder=6;b.visible=false;teile[0].add(a,b);k.licht.push(a);k.warn.push(b)}vorrat.push(k)};
- pkw.forEach((q,i)=>bau('auto',i,[teil(q)],[-2.24,.62,.62]));for(const i of[0,1])bau('van',i,[teil(bulli)],[-2.44,.72,.66]);
- for(const i of[0,1]){const g=teil(netz(form.bus)),s=new T.Mesh(new T.PlaneGeometry(1.70,.29),schM);s.position.set(-5.818,2.80,0);s.rotation.y=-Math.PI/2;g.add(s);bau('bus',i,[g],SORTE.bus.li)}
+ pkw.forEach((q,i)=>bau('auto',i,[teil(q)],[-2.24,.62,.62]));const busse=linienbus(PB,modern,{sammler,rund},st.lack),bb=buergerbus(PB);for(const i of[0,1]){const g=teil(bulli);if(!i)for(const m of bb)g.add(m);bau('van',i,[g],[-2.44,.72,.66])}
+ for(const i of[0,1]){const g=teil(busse);g.add(an_.netz());bau('bus',i,[g],SORTE.bus.li)}
  for(const i of[0,1])bau('trecker',i,[teil(netz(form.trecker)),teil(netz(form.haenger))],[-2.18,1.42,.23]);
  // ---- Ablauf
  let S=null,F=[],an=false,nr=0,zeit=0,ev=[];const spur=(i,B)=>{const j=Math.floor(i),w=S.at(S.wl,j,i-j);return Math.min(w*.62,w-B/2-.12)},ort=i=>S.namen.some(q=>i>=q[0]&&i<q[1]);
@@ -95,5 +87,5 @@ export function verkehr({W,PB,modern}){
   // Hupen seit dem letzten Bild
   rufe(){const e=ev;ev=[];return e},
   punkte:()=>F.filter(q=>!q.weg&&q.i<S.n-8).map(q=>S.punkt(Math.floor(q.i),q.i%1,0))};
- W.userData.frei.push(()=>{for(const m of[lm,wm,schM,st.lack,st.glas])m.dispose();lt.dispose();schT.dispose()});
+ W.userData.frei.push(()=>{for(const m of[lm,wm,st.lack,st.glas])m.dispose();lt.dispose();an_.weg()});
  return W.userData.verkehr=X}
