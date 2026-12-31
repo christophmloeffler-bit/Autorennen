@@ -91,4 +91,6 @@ export const RAND=[
 // Sperrflächen in der Straßenmitte: [von, bis, halbe Breite]
 export const SPERR=vor([[706,744,1.25],[940,957,1.1],[1519,1531,1.1]],2);
 // Einmündungen aus der Karte, die im Video schmaler sind oder fehlen: [von, bis, Seite, neu von, neu bis] ohne neue Werte fällt sie weg
-export const MUENDUNG=[[3273,3278,-1,3273,3284.6],[3282,3297,-1],[3302,3308,-1,3304.4,3306.6],[3319,3323,-1,3320.4,3322.4]].map(q=>q.map((v,k)=>k==2?v:v+V));
+export const MUENDUNG=[[3273,3278,-1,3273,3284.6],[3282,3297,-1],[3302,3308,-1,3304.4,3306.6],[3319,3323,-1,3320.4,3322.4]].map(q=>q.map((v,k)=>k==2?v:v+V))
+ // Lißberg, die zwei Straßen von links am Ortsende: so schmal wie in echt, dann steht auch wieder sichtbar ein Haus dazwischen
+ .concat([[2259.35,2262.05,1,2259.3,2260.8],[2266.35,2268.65,1,2266.5,2267.9]]);
