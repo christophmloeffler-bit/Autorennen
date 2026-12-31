@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {auspacken} from './packer.js';
+import {felgen,glimmer} from './werk.js';
 const DATEI=[null,'robin.json','claus.json','yvi.json','oc.json','anna.json','tina.json','pati.json'],fertig=[];
 // Geburtstage [Tag, Monat]: Felix, Robin, Claus, Yvi, O.C., Anna, Tina, Pati. Nur an diesem Tag trägt das Auto eine rote Schleife (Yvis rotes Cabrio eine weiße).
 const GEBURTSTAG=[[10,2],[7,5],[26,12],[12,7],[9,1],[6,1],[19,7],[10,11]];
@@ -43,14 +44,15 @@ const holeLeute=()=>leuteDa??=fetch('fahrer.json').then(r=>r.json()).then(j=>new
 const KOPF=new WeakMap();
 export function kopfDrehen(o,a,b=0){const u=o.userData;if(u.kopf===undefined)u.kopf=[3,4,6].find(i=>o.getObjectByName('Kopf_'+i))??0;if(!u.kopf)return false;let q=KOPF.get(o);if(!q)KOPF.set(o,q=o.getObjectByName('Kopf_'+u.kopf));const [x,y,z]=HALS[u.kopf];if(!q.userData.b){q.updateMatrix();q.userData.b=q.matrix.toArray()}q.matrixAutoUpdate=false;
  DM.makeTranslation(x,y,z).multiply(DR.makeRotationY(a)).multiply(DV.makeRotationZ(b)).multiply(DV.makeTranslation(-x,-y,-z));q.matrix.fromArray(q.userData.b).premultiply(DM);q.matrixWorldNeedsUpdate=true;return true}
-export const setzeAuto=(id,scene)=>{schmuecke(id,scene);fertig[id]=Promise.resolve(scene)};
+export const setzeAuto=(id,scene)=>{felgen(id,scene);schmuecke(id,scene);fertig[id]=Promise.resolve(scene)};
 export function holeAuto(id){return fertig[id]??=laden(id).catch(e=>{fertig[id]=undefined;throw e})}
 function laden(id){return(async()=>{const r=await fetch(DATEI[id]);if(!r.ok)throw Error(DATEI[id]);const s=auspacken(await r.json()),leute=id in HALS?holeLeute():null,g=await new GLTFLoader().parseAsync(s,'');
- g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material,N=m.name;m.fog=false;if(/Deko/.test(N)){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.depthWrite=false;m.side=T.FrontSide;o.renderOrder=4}if(/Glas/.test(N)){m.depthWrite=false;m.side=T.FrontSide;o.renderOrder=5}if(/LED|Rueck/.test(N))m.emissiveIntensity=N=='LED'?4:1.4;if(m.map)m.map.anisotropy=8});schmuecke(id,g.scene);if(leute){const q=await leute;for(const n of q?['Fahrer_','Kopf_']:[]){const p=q.getObjectByName(n+id);if(p)g.scene.add(p.clone())}}return g.scene})().catch(e=>{fertig[id]=undefined;throw e})}
+ g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material,N=m.name;m.fog=false;if(/Deko/.test(N)){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.depthWrite=false;m.side=T.FrontSide;o.renderOrder=4}if(/Glas/.test(N)){m.depthWrite=false;m.side=T.FrontSide;o.renderOrder=5}if(/LED|Rueck/.test(N))m.emissiveIntensity=N=='LED'?4:1.4;if(m.map)m.map.anisotropy=8});felgen(id,g.scene);schmuecke(id,g.scene);if(leute){const q=await leute;for(const n of q?['Fahrer_','Kopf_']:[]){const p=q.getObjectByName(n+id);if(p)g.scene.add(p.clone())}}return g.scene})().catch(e=>{fertig[id]=undefined;throw e})}
 export function montiere(modell,schattenTex,sx,sz){const wagen=new T.Group(),bau=new T.Group(),k=modell.clone(),raeder=[],liste=[];wagen.rotation.order='YXZ';wagen.add(bau);k.position.set(0,0,0);k.traverse(o=>{if(/^Rad_\d$/.test(o.name))liste.push(o)});
  for(const o of liste){const p=new T.Group(),d=new T.Group();p.position.copy(o.position);o.position.set(0,0,0);o.removeFromParent();d.add(o);p.add(d);wagen.add(p);raeder.push({p,d,vorn:p.position.x<0})}
  bau.add(k);wagen.traverse(o=>{if(o.isMesh&&!/Glas|Linse|Deko/.test(o.material.name))o.castShadow=true});
- const ks=new T.Mesh(new T.PlaneGeometry(sx,sz),new T.MeshBasicMaterial({map:schattenTex,transparent:true,depthWrite:false,opacity:.75,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-16}));ks.rotation.x=-Math.PI/2;ks.position.y=.06;ks.renderOrder=2;wagen.add(ks);return{wagen,bau,raeder}}
+ const ks=new T.Mesh(new T.PlaneGeometry(sx,sz),new T.MeshBasicMaterial({map:schattenTex,transparent:true,depthWrite:false,opacity:.75,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-16}));ks.rotation.x=-Math.PI/2;ks.position.y=.06;ks.renderOrder=2;wagen.add(ks);
+ const gl=glimmer(sx*.86,sz*.98);gl.position.y=.07;gl.material.opacity=.5;wagen.add(gl);return{wagen,bau,raeder,glimm:gl.userData.stelle}}
 // Vereinfachtes Modell für die Ferne: Punkte, die dicht beieinander liegen, werden zusammengelegt. Es teilt sich alle Daten mit dem Original.
 const einfach=new WeakMap();
 function vereinfache(o,zelle){const g=o.geometry,E=einfach.get(g)||einfach.set(g,new Map()).get(g);if(E.has(zelle))return E.get(zelle);const P=g.attributes.position,I=g.index;if(!zelle||!I||I.count<900){E.set(zelle,g);return g}

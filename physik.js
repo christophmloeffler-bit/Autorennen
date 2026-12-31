@@ -36,7 +36,14 @@ export const AUTOS=[
 export const GANG=[1,2,3,4,5,6,7,8].map(g=>g*28/3.6);
 // Zwischen Landstraße und Rennabstimmung umschalten. Gilt für alle Autos, die Gänge werden für das höhere Endtempo länger
 const STRASSE=AUTOS.map(D=>{const o={};for(const k in D.renn)o[k]=D[k];return o});
-export function abstimmung(renn){AUTOS.forEach((D,i)=>{Object.assign(D,renn?D.renn:STRASSE[i]);D.gaenge=D.stufe?GANG.map((_,g)=>(g+1)*D.stufe/3.6):GANG});for(let g=0;g<8;g++)GANG[g]=(g+1)*(renn?32:28)/3.6}
+const GRUND=AUTOS.map(D=>D.boost);
+export function abstimmung(renn){AUTOS.forEach((D,i)=>{Object.assign(D,renn?D.renn:STRASSE[i]);D.boost=renn&&D.renn.boost||GRUND[i];D.gaenge=D.stufe?GANG.map((_,g)=>(g+1)*D.stufe/3.6):GANG});for(let g=0;g<8;g++)GANG[g]=(g+1)*(renn?32:28)/3.6}
+// ---- Ausbau aus der Werkstatt: Motor, Reifen, Bremsen und Boost (oder Getriebe), je drei Stufen.
+// Die Werte sind je Auto so ausgerechnet, dass der volle Ausbau jedes Auto gleich viel schneller macht, nämlich rund drei Prozent je Runde.
+// Oben Landstraße, unten Rennstrecken. Nach abstimmung() aufrufen
+const ZUWACHS=[[[.077,.06,.215,.166],[.084,.045,.198,.107],[.06,.098,.34,.108],[.074,.056,.245,.278],[.09,.042,.163,.115],[.079,.048,.225,.113],[.073,.062,.23,.308],[.078,.057,.29,.29]],
+ [[.113,.047,.037,.074],[.247,.043,.028,.046],[.082,.052,.053,.105],[.11,.049,.039,.293],[.137,.046,.035,.059],[.126,.045,.038,.058],[.109,.049,.039,.308],[.107,.047,.041,.277]]],STUFE=[0,.4,.7,1];
+export function ausbau(id,stufen,renn){const D=AUTOS[id],[m,r,b,x]=ZUWACHS[renn?1:0][id].map((z,k)=>z*STUFE[stufen[k]||0]);D.kwt*=1+m;D.amax*=1+m*.35;D.vmax*=1+m*.2;D.grip*=1+r;D.ki*=1+r;D.brems*=1+b;if(D.boost)D.boost={...D.boost,dauer:D.boost.dauer*(1+x),laden:D.boost.laden/(1+x)};else{D.amax*=1+x;D.kwt*=1+x*.45}}
 // Tempo auf der Ideallinie für die Rennabstimmung: so schnell, wie Kurven und Bremsen es zulassen. Auf den Geraden begrenzt nur das Auto selbst
 export function renntempo(S,max=100){const n=S.n,ix=i=>(i%n+n)%n,kr=S.lx.map((_,i)=>{const a=ix(i-1),b=ix(i+1),x1=S.lx[i]-S.lx[a],y1=S.ly[i]-S.ly[a],x2=S.lx[b]-S.lx[i],y2=S.ly[b]-S.ly[i];return Math.abs(wi(Math.atan2(y2,x2)-Math.atan2(y1,x1)))/((Math.hypot(x1,y1)+Math.hypot(x2,y2))/2||1)}),
   g=kr.map((k,i)=>(kr[ix(i-1)]+2*k+kr[ix(i+1)])/4),v=g.map((k,i)=>Math.max(S.v[i],Math.min(max,Math.sqrt(10.6/Math.max(k,1e-5)))));for(let r=2;r--;)for(let i=n-1;i>=0;i--)v[i]=Math.min(v[i],Math.sqrt(v[ix(i+1)]**2+2*7.4*S.ds));S.v=v;S.v0=undefined;return S}

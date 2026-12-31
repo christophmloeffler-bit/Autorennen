@@ -1,7 +1,7 @@
 // Gemeinsame Bestenliste ohne Konto: Jedes Gerät führt seine eigene Liste. Sind Geräte für ein Rennen verbunden, gleichen sie ihre Listen ab.
 // Ein Eintrag: {i Kennung, r Fassung, s Strecke, a Auto, n Name, t Zeit in ms (0: gelöscht), d Datum in Minuten seit 1970 (0: unbekannt), b Bedingungen}
 // Alles Empfangene wird geprüft und nie als HTML eingesetzt.
-export const STRECKEN=[['land','Nach Merkenfritz'],['landr','Nach Ranstadt'],['nuerburgring','Nürburgring'],['monaco','Monaco'],['monza','Monza']],B={regen:1,winter:2,nacht:4,glatt:8,verkehr:16,schule:32};
+export const STRECKEN=[['land','Nach Merkenfritz'],['landr','Nach Ranstadt'],['nuerburgring','Nürburgring'],['monaco','Monaco'],['monza','Monza']],B={regen:1,winter:2,nacht:4,glatt:8,verkehr:16,schule:32,ausbau:64};
 const AUTO=['Felix','Robin','Claus','Yvi','O.C.','Anna','Tina','Pati'],FARBE=['#15171a','#a4f51e','#c9d0d8','#ff1f2b','#2f6bff','#17a08c','#ff7a9a','#a56bff'];
 // Schneller als das kann niemand gefahren sein, langsamer lohnt sich nicht
 const MIN=[2e5,2e5,6e4,45e3,6e4],MAX=36e5,ORT='robin-bestenliste',MEIN='robin-bestenliste-mein',WER='robin-bestenliste-namen',ZEHN=10;
@@ -10,11 +10,11 @@ export const name=t=>String(t??'').normalize('NFC').replace(/[^\p{L}\p{N} .'’-
 export const zeit=t=>{t=Math.round(t/100);return`${t/600|0}:${String((t%600)/10|0).padStart(2,'0')},${t%10}`};
 const flach=e=>[e.i,e.r,e.s,e.a,e.n,e.t,e.d,e.b];
 function pruefe(q){if(!Array.isArray(q)||q.length!=8)return null;const[i,r,s,a,n,t,d,b]=q;
- if(typeof i!='string'||!/^[a-z0-9]{8}$/.test(i)||!ganz(r,1,9999)||!ganz(s,0,4)||!ganz(a,0,7)||typeof n!='string'||n.length>40||!(t===0||ganz(t,MIN[s],MAX))||!(d===0||ganz(d,29e6,minuten()+2880))||!ganz(b,0,63))return null;
+ if(typeof i!='string'||!/^[a-z0-9]{8}$/.test(i)||!ganz(r,1,9999)||!ganz(s,0,4)||!ganz(a,0,7)||typeof n!='string'||n.length>40||!(t===0||ganz(t,MIN[s],MAX))||!(d===0||ganz(d,29e6,minuten()+2880))||!ganz(b,0,127))return null;
  const m=name(n);return m?{i,r,s,a,n:m,t,d,b}:null}
 let L=new Map(),mein=new Set(),frisch=new Set(),namen={},soll=false;const horcher=new Set();
 // Gleicher Name, gleiches Auto, gleiche Fahrhilfe: davon zählt nur die beste Zeit
-const wer=e=>[e.s,e.a,e.b&B.schule?1:0,e.n.toLowerCase()].join('|'),folge=(a,b)=>a.t-b.t||(a.i<b.i?-1:1);
+const wer=e=>[e.s,e.a,e.b&B.schule?1:0,e.b&B.ausbau?1:0,e.n.toLowerCase()].join('|'),folge=(a,b)=>a.t-b.t||(a.i<b.i?-1:1);
 const ordne=()=>{const alle=[...L.values()].sort(folge),n={},je={};let tot=0;L=new Map();
  for(const e of alle){if(!e.t){if(tot++<150)L.set(e.i,e);continue}const w=wer(e);n[w]=(n[w]||0)+1;je[e.s]=(je[e.s]||0)+1;if(frisch.has(e.i)||n[w]<=2&&je[e.s]<=60)L.set(e.i,e)}
  mein=new Set([...mein].filter(i=>L.has(i)))};
@@ -56,7 +56,7 @@ export async function ausLink(h){const m=/^#liste=([jz])([A-Za-z0-9_-]{2,20000})
 export function fenster({senden=null}={}){const $=i=>document.getElementById(i),el=(t,k,x)=>{const e=document.createElement(t);if(k)e.className=k;if(x!=null)e.textContent=x;return e};let s=0,von=null,offen=null,reihe=[];
  const F=$('best'),T=$('b-tab'),W=e=>[[B.winter,'Winter'],[B.regen,'Regen'],[B.nacht,'Nacht'],[B.glatt,'rutschig'],[B.verkehr,'Verkehr']].filter(q=>e.b&q[0]).map(q=>q[1]).join(', '),tag=d=>d?new Date(d*6e4).toLocaleDateString('de-DE',{day:'numeric',month:'numeric',year:'numeric'}):'';
  const K=STRECKEN.map((q,i)=>{const b=el('button','',q[1]);b.onclick=()=>{s=i;offen=null;male();$('b-text').scrollTop=0};$('b-str').append(b);return b});
- const zeile=(e,p)=>{const z=el('li',frisch.has(e.i)?'neu':''),m=el('div'),n=el('b','',e.n),u=el('span'),f=el('i');f.style.background=FARBE[e.a];u.append(f,[AUTO[e.a]=='O.C.'?'O.C.s Auto':'Auto '+AUTO[e.a],e.b&B.schule?'mit Fahrschüler':'',W(e),tag(e.d)].filter(Boolean).join(' · '));m.append(n,u);z.append(el('span','pl',p),m,el('span','ze',zeit(e.t)));
+ const zeile=(e,p)=>{const z=el('li',frisch.has(e.i)?'neu':''),m=el('div'),n=el('b','',e.n),u=el('span'),f=el('i');f.style.background=FARBE[e.a];u.append(f,[AUTO[e.a]=='O.C.'?'O.C.s Auto':'Auto '+AUTO[e.a],e.b&B.schule?'mit Fahrschüler':'',e.b&B.ausbau?'mit Ausbau':'',W(e),tag(e.d)].filter(Boolean).join(' · '));m.append(n,u);z.append(el('span','pl',p),m,el('span','ze',zeit(e.t)));
   if(mein.has(e.i)){const b=el('button','ae',offen==e.i?'Zu':'Name');b.setAttribute('aria-label',`Eintrag von ${e.n} ändern`);b.onclick=()=>{offen=offen==e.i?null:e.i;male();if(offen)T.querySelector('input')?.focus()};z.append(b)}
   if(offen==e.i){const d=el('div','ein'),i=el('input'),ok=el('button','ok','Speichern'),w=el('button','','Löschen');i.value=e.n;i.maxLength=14;i.setAttribute('aria-label','Name');i.autocomplete='off';i.spellcheck=false;i.onfocus=()=>i.select();ok.onclick=()=>{const gut=tauf(e.i,i.value);reihe=reihe.filter(q=>q!=e.i);offen=gut?reihe.find(q=>L.get(q)?.t)||null:e.i;male();const w=T.querySelector('input');if(w){w.focus();w.closest('li').scrollIntoView({block:'nearest'})}else $('b-sag').hidden=true};
    w.onclick=()=>{if(w.dataset.j){offen=null;loesche(e.i);male()}else{w.dataset.j=1;w.textContent='Wirklich?'}};d.append(i,ok,w);z.append(d)}return z};
