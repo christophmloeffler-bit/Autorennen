@@ -2,6 +2,35 @@
 // Alle Funken stecken in einem einzigen Netz und fliegen auf der Grafikkarte, der Rechner gibt nur Ort, Zeit und Farbe jeder Rakete vor.
 import * as T from 'three';
 export const silvester=(d=new Date())=>d.getMonth()==11&&d.getDate()==31||d.getMonth()==0&&d.getDate()==1;
+// ---- Die Töne: echte Aufnahmen aus raketen.mp3 (Quellen in der Hilfe). TEIL: [Anfang, Länge] in Sekunden,
+// k Knalle (0–6 große, 7–10 kleine Kracher), n Knistern, h Heuler
+const TEIL={"k":[[0.15,1.4],[1.7,1.4],[3.25,1.4],[4.8,1.6],[6.55,1.9],[8.6,1.5],[10.25,1.5],[11.9,0.38],[12.43,0.38],[12.96,0.38],[13.49,0.42]],"n":[[14.06,1.15],[15.36,1.5]],"h":[[17.01,1.79],[18.95,1.18],[20.28,0.83],[21.26,1.09],[22.5,0.95]]};
+async function aufnahmen(A){const r=await fetch('raketen.mp3');if(!r.ok)throw Error('raketen.mp3');const b=await A.decodeAudioData(await r.arrayBuffer()),d=b.getChannelData(0),R=b.sampleRate;
+ // Je nach Browser beginnt eine MP3 ein paar Hundertstel später. Der erste Knall verrät, wie viel
+ let v=0,m=0;const[p0]=TEIL.k[0],ab=Math.max(0,(p0-.12)*R|0),bis=(p0+.16)*R|0;for(let i=ab;i<bis;i++)m=Math.max(m,Math.abs(d[i]));for(let i=ab;i<bis;i++)if(Math.abs(d[i])>m*.3){v=i/R-p0-.004;break}
+ const o={};for(const k in TEIL)o[k]=TEIL[k].map(([p,l])=>{const a=Math.max(0,(p+v)*R|0),n=Math.min(d.length-a,l*R|0),c=A.createBuffer(1,n,R);c.getChannelData(0).set(d.subarray(a,a+n));return c});return o}
+// Klappt das Laden nicht, springen diese gerechneten Töne ein. KR: Abtastrate
+export const KR=32000;const rau=()=>Math.random()*2-1;
+// Knall im Freien: harter Riss, kurzer Druckstoß im Bauch und danach nur ein leises, unregelmäßiges Grollen von Hängen und Häusern.
+// Kein gleichmäßig ausklingendes Rauschen, denn das klingt nach einem hohlen Raum. n: 0 normal, 1 schwer, 2 kleiner Kracher
+export function knallTon(n){const l=[1.5,1.9,.35][n],N=l*KR|0,d=new Float32Array(N),tief=[78,58,150][n],bauch=[.10,.15,.035][n],hall=[.16,.22,.05][n],gro=new Float32Array(KR*.09|0);let a=0,b=0,p=0;
+ for(let i=0;i<N;i++){const s=i/KR,r=rau(),f=.10+.75*Math.exp(-s*55);a+=(r-a)*f;b+=(a-b)*.75;p+=6.28318*tief*(.55+1.1*Math.exp(-s*26))/KR;
+  d[i]=r*1.0*Math.exp(-s*(n==2?420:300))+(r-a)*.55*Math.exp(-s*(n==2?170:85))+b*2.1*Math.exp(-s*(n==2?70:23))+Math.sin(p)*1.15*Math.exp(-s/bauch)*Math.min(1,s*700)}
+ // Grollen: viele kurze dumpfe Stöße, unregelmäßig verteilt, immer leiser
+ {let y=0,z=0,w=0;for(let i=0;i<N;i++){const s=i/KR;w+=(rau()-w)*.03;z+=(w-z)*.05;d[i]+=z*hall*9*Math.min(1,s*14)*Math.exp(-s*3.4)}z=0;for(let i=0;i<gro.length;i++){const u=i/gro.length;y+=(rau()-y)*.055;z+=(y-z)*.09;gro[i]=z*Math.sin(u*Math.PI)**1.5*6}}
+ for(let k=0,m=n==2?3:n?34:24;k<m;k++){const s=.05+(l-.2)*Math.random()**1.5,v=hall*Math.exp(-s*2.6)*(.35+Math.random()),o=s*KR|0,q=.7+Math.random()*.7;for(let i=0;o+i<N&&i*q<gro.length-1;i++)d[o+i]+=gro[i*q|0]*v*2.4}
+ let m=0;for(let i=0;i<N;i++){d[i]=Math.tanh(d[i]*1.15);m=Math.max(m,Math.abs(d[i]))}for(let i=0;i<N;i++)d[i]*=.98/m*Math.min(1,(N-i)/(KR*.05));return d}
+// Heuler: tiefe, raue Stimme wie eine Sirene, zwei leicht verstimmte Sägezähne durch einen wandernden Klangkörper („huuuiiiuuu“), dazu das Fauchen des Treibsatzes.
+// 0 heult einmal auf, 1 auf und wieder ab, 2 zweimal auf und ab, 3 kreischt rau, 4 kurz und fallend für die kleinen nach dem Knall
+const BOGEN=[u=>330+870*u**1.7,u=>340+820*Math.sin(Math.min(1,u*1.08)*Math.PI)**1.2,u=>360+260*u+470*Math.abs(Math.sin(u*Math.PI*2))**1.3,(u,s)=>(430+650*u)*(1+.10*Math.sin(s*6.28318*23)),u=>1150*.36**u];
+export function heulTon(n){const l=n==4?.8:1.7,N=l*KR|0,d=new Float32Array(N),K=BOGEN[n];let p=0,q=0,z=0,j=0,lp=0,b1=0,b2=0,c1=0,c2=0,h=0,m=0;const saege=x=>2*(x-Math.floor(x))-1;
+ for(let i=0;i<N;i++){const s=i/KR,u=s/l,r=rau();j+=(r-j)*.004;const f=K(u,s)*(1+j*.55+.012*Math.sin(s*31));p+=f/KR;q+=f*1.009/KR;z+=f*.5/KR;
+  const x=(saege(p)+saege(q)*.8)*.5+saege(z)*.16;
+  // Klangkörper: zwei Resonanzen, die mit der Tonhöhe aufgehen
+  const w1=6.28318*(520+f*.75)/KR,w2=6.28318*(1500+f*1.15)/KR;b1+=w1*b2;b2+=w1*(x-b1-b2*.42);c1+=w2*c2;c2+=w2*(x-c1-c2*.38);lp+=(x-lp)*.16;h+=(r-h)*.22;
+  const rauh=n==3?.55+.45*Math.sin(s*6.28318*46):.80+.20*Math.sin(s*6.28318*34+j*30);
+  d[i]=((lp*.55+b2*.42+c2*.20)*rauh+(r-h)*.10+h*.07)*Math.min(1,s*9)*Math.min(1,(l-s)*11)*(.55+.45*Math.sin(Math.min(1,u*1.4)*Math.PI/2));m=Math.max(m,Math.abs(d[i]))}
+ for(let i=0;i<N;i++)d[i]*=.9/m;return d}
 const FARBEN=[[1,.16,.10],[.16,1,.26],[.22,.42,1],[1,.62,.16],[1,.92,.80],[.78,.24,1],[.12,.90,.95],[1,.28,.62]],zu=Math.random,aus=l=>l[zu()*l.length|0];
 export function feuerwerk({W,R:R_,modern}){
  const N=modern?30:19,M=modern?90:60,E=modern?7:5,u=W.userData; // Raketen gleichzeitig, Funken je Rakete, Bildpunkte je Funkenspur
@@ -28,18 +57,19 @@ vec4 v=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*v;float e=gr*px*projec
  const o=new T.Points(g,m);o.name='Feuerwerk';o.frustumCulled=false;o.renderOrder=8;o.visible=false;o.userData.beweglich=1;W.add(o);
  // ---- Töne: vorab gerechnete Knalle, leiser und dumpfer mit der Entfernung und so spät, wie der Schall eben braucht
  // Sie haben einen eigenen Ausgang: Zusammen mit dem Motor würde der Pegelwächter sie wegdrücken
- let kn=null,aus_=null;const heul=[],laeuft=[];const wohin=t=>{const A_=t.A,d=t.V.druck;if(aus_?.d!==d){const c=A_.createDynamicsCompressor(),g=A_.createGain();c.threshold.value=-9;c.knee.value=8;c.ratio.value=5;c.attack.value=.002;c.release.value=.12;g.gain.value=.95;c.connect(g);g.connect(d.spaet||d);aus_={d,c}}return aus_.c},R=24000,bau=A_=>kn=[.9,1.1,.7].map((l,i)=>{const b=A_.createBuffer(1,l*R|0,R),d=b.getChannelData(0);let y=0;for(let k=0;k<d.length;k++){const s=k/R;y+=((zu()*2-1)-y)*(.55*Math.exp(-s*16)+.055);d[k]=y*(Math.min(1,s*900))*(2.6*Math.exp(-s*(17+i*5))+1.5*Math.exp(-s*4.6))}return b}),
- knall=(t,w,laut,x,z,ich,spaet=0,hoch=1)=>{if(!t?.A||!t.V?.druck||t.A.state!='running')return;const A_=t.A,d=Math.hypot(x-ich.x,z+ich.y),v=laut*2.6*Math.min(1,95/(d+45));if(v<.012)return;if(!kn)bau(A_);const s=A_.createBufferSource(),l=A_.createBiquadFilter(),g=A_.createGain(),n=A_.createStereoPanner?.(),wann=A_.currentTime+spaet+d/343;s.buffer=kn[w];s.playbackRate.value=hoch*(.85+zu()*.3);l.type='lowpass';l.frequency.value=Math.max(1300,9500*Math.exp(-d/260));g.gain.value=v;
-   if(n){n.pan.value=Math.max(-.8,Math.min(.8,(-(x-ich.x)*Math.sin(ich.psi)+(-z-ich.y)*Math.cos(ich.psi))/-Math.max(20,d)));s.connect(l).connect(g).connect(n).connect(wohin(t))}else s.connect(l).connect(g).connect(wohin(t));s.start(wann);s.stop(wann+1.4)},
- // Heuler: fünf vorab gerechnete Töne. Schrill mit Obertönen, die Stimme zittert schnell, dazu etwas Zischen vom Treibsatz.
- // 0 steigt, 1 steigt und fällt, 2 heult wie eine Sirene, 3 trällert, 4 kurz und fallend für die Pfeifer nach dem Knall
- KURVE=[u=>1050*2.7**(u**1.25),u=>(u<.42?1300+1750*Math.sin(u/.42*Math.PI/2):3050-1500*((u-.42)/.58)**1.3),(u,s)=>1500+900*u+520*Math.sin(s*14),(u,s)=>(950+1500*u)*(1+.13*Math.sin(s*58)),u=>3000*.42**u],
- baueHeul=A_=>{const i=heul.length,l=i==4?.8:1.6,b=A_.createBuffer(1,l*R|0,R),d=b.getChannelData(0),k=KURVE[i];let p=0,y=0;for(let n=0;n<d.length;n++){const s=n/R,u=s/l,f=k(u,s)*(1+.014*Math.sin(s*214)+.007*Math.sin(s*337));p+=f/R*6.28318;const r=zu()*2-1;y+=(r-y)*.5;
-   d[n]=((Math.sin(p)+.42*Math.sin(2*p+.6)+.20*Math.sin(3*p))*(.80+.20*Math.sin(s*173))*.55+(r-y)*.20)*Math.min(1,s*16)*Math.min(1,(l-s)*14)*(.62+.38*u)}heul.push(b)},
- // wie der Knall: aus der richtigen Richtung, mit der Entfernung leiser und dumpfer. Höchstens vier gleichzeitig
- pfiff=(t,x,z,ich,dauer,art,laut=1,spaet=0)=>{if(!t?.A||!t.V?.druck||t.A.state!='running'||!heul[art])return;const A_=t.A,d=Math.hypot(x-ich.x,z+ich.y),v=.40*laut*Math.min(1,120/(d+60));if(v<.02||laeuft.filter(q=>q>A_.currentTime).length>=(modern?4:3))return;
-   const s=A_.createBufferSource(),l=A_.createBiquadFilter(),g=A_.createGain(),n=A_.createStereoPanner?.(),w=A_.currentTime+spaet+d/343;s.buffer=heul[art];s.playbackRate.value=heul[art].duration/dauer*(art==4?1:.94+zu()*.12);l.type='lowpass';l.frequency.value=Math.max(2600,9500*Math.exp(-d/420));g.gain.value=v;laeuft.push(w+dauer);if(laeuft.length>8)laeuft.shift();
-   if(n){n.pan.value=Math.max(-.8,Math.min(.8,(-(x-ich.x)*Math.sin(ich.psi)+(-z-ich.y)*Math.cos(ich.psi))/-Math.max(20,d)));s.connect(l).connect(g).connect(n).connect(wohin(t))}else s.connect(l).connect(g).connect(wohin(t));s.start(w);s.stop(w+dauer+.1)};
+ let aus_=null;const kn=[],heul=[],laeuft=[];const wohin=t=>{const A_=t.A,d=t.V.druck;if(aus_?.d!==d){const c=A_.createDynamicsCompressor(),g=A_.createGain();c.threshold.value=-7;c.knee.value=6;c.ratio.value=4;/* spät zupacken, sonst verliert der Knall seine Spitze und klingt dumpf */c.attack.value=.007;c.release.value=.09;g.gain.value=.95;c.connect(g);g.connect(d.spaet||d);aus_={d,c}}return aus_.c},
+ // Einen Ton aus der richtigen Richtung abspielen: mit der Entfernung leiser und dumpfer und so spät, wie der Schall eben braucht
+ spiel=(t,buf,rate,v,x,z,ich,spaet,weich,ab=0)=>{const A_=t.A,d=Math.hypot(x-ich.x,z+ich.y),s=A_.createBufferSource(),l=A_.createBiquadFilter(),g=A_.createGain(),n=A_.createStereoPanner?.(),w=A_.currentTime+spaet+d/343;s.buffer=buf;s.playbackRate.value=rate;l.type='lowpass';l.frequency.value=Math.max(echt?4500:3200,16000*Math.exp(-d/weich));g.gain.value=v;
+   if(n){n.pan.value=Math.max(-.8,Math.min(.8,(-(x-ich.x)*Math.sin(ich.psi)+(-z-ich.y)*Math.cos(ich.psi))/-Math.max(20,d)));s.connect(l).connect(g).connect(n).connect(wohin(t))}else s.connect(l).connect(g).connect(wohin(t));s.start(w,ab);s.onended=()=>(n||g).disconnect();return w},
+ bereit=t=>t?.A&&t.V?.druck&&t.A.state=='running',weit=(x,z,ich)=>Math.hypot(x-ich.x,z+ich.y),
+ // w: 0 und 1 große Knalle, 2 kleiner Kracher
+ knall=(t,w,laut,x,z,ich,spaet=0,hoch=1)=>{if(!bereit(t))return;const v=laut*2.6*Math.min(1,95/(weit(x,z,ich)+45));if(v<.012)return;if(echt)spiel(t,echt.k[w==2?7+(zu()*4|0):zu()*7|0],w==2?.95+zu()*.35:.80+zu()*.32,v*(w==2?1.3:1.9),x,z,ich,spaet,600);else if(kn[w])spiel(t,kn[w],hoch*(.85+zu()*.3),v,x,z,ich,spaet,420)},
+ knistern=(t,laut,x,z,ich,spaet)=>{if(!bereit(t))return;const v=laut*2.6*Math.min(1,95/(weit(x,z,ich)+45));if(v<.012)return;if(echt)spiel(t,aus(echt.n),.9+zu()*.25,v,x,z,ich,spaet,600);else for(let q=0;q<7;q++)knall(t,2,laut*.45,x,z,ich,spaet+zu()*1.3,2.1)},
+ // Heuler: Der Ton endet genau mit dem Knall. Höchstens vier gleichzeitig. klein: die Pfeifer nach dem Knall
+ pfiff=(t,x,z,ich,dauer,art,laut=1,spaet=0,klein=false)=>{if(!bereit(t))return;const v=.42*laut*Math.min(1,120/(weit(x,z,ich)+60)),A_=t.A;if(v<.02||laeuft.filter(q=>q>A_.currentTime).length>=(modern?4:3))return;let w;
+   if(echt){const i=klein?2+(zu()*3|0):zu()*5|0,b=echt.h[i],q=klein?1.05+zu()*.4:Math.max(i<2?.70:.54,Math.min(i<2?1.02:.82,b.duration/dauer*(.95+zu()*.1))),l=b.duration/q;w=spiel(t,b,q,v*(i<2?1.05:.9),x,z,ich,spaet+(klein?0:Math.max(0,dauer-l)),600,klein?0:Math.max(0,l-dauer)*q)}
+   else if(heul[art])w=spiel(t,heul[art],heul[art].duration/dauer*(art==4?1:.94+zu()*.12),v,x,z,ich,spaet,420);if(w){laeuft.push(w+dauer);if(laeuft.length>8)laeuft.shift()}};
+ let echt=null,laedt=false;
  let an=false,zeit=0,ende=0,bald=.4,boden=1,nr=0,blitz=0,grund=0,zuletzt=-1;const offen=[]; // offen: Knalle, die beim Platzen kommen
  const platz=()=>{for(let k=0;k<N;k++){const j=(nr+k)%N;if(zeit>A[j].w+(B[j].w>3.5?0:B[j].y)+D[j].w){nr=j+1;return j}}return-1};
  const hemi=()=>u.hemi;
@@ -48,7 +78,7 @@ vec4 v=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*v;float e=gr*px*projec
   // Abschlussfeuerwerk im Ziel, d Sekunden lang, zum Schluss am dichtesten
   finale(d){if(!an)return;ende=zeit+d;bald=Math.min(bald,.25)},stille(){ende=0},
   // S: Strecke in Fahrtrichtung, c: eigenes Auto, ton: {A,V}, h: Bildhöhe in Punkten
-  schritt(dt,S,c,ton,h){if(!an)return;const pr=R_.getPixelRatio();m.uniforms.px.value=h/2*pr;m.uniforms.pr.value=pr;if(dt){zeit+=dt;m.uniforms.t.value=zeit;/* je Bild ein Ton, damit nichts stockt */if(heul.length<5&&ton?.A)baueHeul(ton.A);
+  schritt(dt,S,c,ton,h){if(!an)return;const pr=R_.getPixelRatio();m.uniforms.px.value=h/2*pr;m.uniforms.pr.value=pr;if(dt){zeit+=dt;m.uniforms.t.value=zeit;/* je Bild ein Ton, damit nichts stockt */if(!laedt&&ton?.A){laedt=true;aufnahmen(ton.A).then(o=>{echt=o},e=>{console.warn('Feuerwerk',e);echt=false})}if(echt===false&&heul.length<5&&ton?.A){if(kn.length<3)kn.push(tonAus(ton.A,knallTon(kn.length)));else heul.push(tonAus(ton.A,heulTon(heul.length)))}
     // Der nächste Ort vor dem Auto, höchstens zwei Kilometer weit
     let a=c.i+6,b=c.i+90,nah=1;const fin=zeit<ende,rest=ende-zeit;if(S.offen&&!fin&&c.i<S.zielI-60){const O=S.namen.find(q=>q[1]>c.i+8);if(!O||O[0]>c.i+420)a=-1;else{a=Math.max(c.i+6,O[0]);b=Math.min(O[1],Math.max(a+26,c.i+115));nah=O[0]-c.i<60?1:O[0]-c.i<180?.7:.45}}
     if(a>=0&&(bald-=dt)<=0){bald=fin?(rest<2.6?.05+zu()*.09:.10+zu()*.20)*(modern?1:1.5):(.12+zu()*.5)/nah*(modern?1:1.35);const j=platz();if(j>=0){const w=zu();
@@ -60,7 +90,7 @@ vec4 v=viewMatrix*vec4(P,1.);gl_Position=projectionMatrix*v;float e=gr*px*projec
     // Vulkane und Knallfrösche am Straßenrand, nur im Ort selbst
     if((boden-=dt)<=0){boden=.9+zu()*1.8;const i=c.i+14+(zu()*52|0),im=S.offen?S.namen.some(q=>i>=q[0]&&i<=q[1])&&i<S.n-4:true,k=S.offen?i:i%S.n;if(im){const s=zu()<.5?1:-1,P=S.punkt(k,0,s*((s>0?S.rl:S.rr)[k]+1.1));if(zu()<.55){const j=platz();if(j>=0){const f=aus(FARBEN);A[j].set(P[0],S.h[k]+.15,-P[1],zeit);B[j].set(0,0,0,4);C[j].set(...(zu()<.6?FARBEN[3]:f),1);D[j].set(1,.9,.7,4.5)}}
        else{const z=2+(zu()*6|0);let v=0;for(let q=0;q<z;q++){knall(ton,2,.34,P[0],-P[1],c,v,1.7);v+=.07+zu()*.16}}}}
-    for(let k=offen.length-1;k>=0;k--)if(zeit>=offen[k][0]){const[,x,z,art,f]=offen.splice(k,1)[0],d=Math.hypot(x-c.x,z+c.y);knall(ton,art==1?1:0,.62,x,z,c);if(art==3)for(let q=0;q<7;q++)knall(ton,2,.13,x,z,c,.55+zu()*1.3,2.1);if(zu()<.3)for(let q=0;q<3;q++)pfiff(ton,x+zu()*30-15,z+zu()*30-15,c,.5+zu()*.4,4,.55,.12+q*.13);if(d<420)blitz=Math.min(1,blitz+.55*(1-d/420))}
+    for(let k=offen.length-1;k>=0;k--)if(zeit>=offen[k][0]){const[,x,z,art,f]=offen.splice(k,1)[0],d=Math.hypot(x-c.x,z+c.y);knall(ton,art==1?1:0,.62,x,z,c);if(art==3||echt&&zu()<.18)knistern(ton,.30,x,z,c,.35);if(zu()<.22)for(let q=0;q<3;q++)pfiff(ton,x+zu()*30-15,z+zu()*30-15,c,.5+zu()*.4,4,.45,.15+q*.16,true);if(d<420)blitz=Math.min(1,blitz+.55*(1-d/420))}
     // Der Schein erhellt kurz die Umgebung, weich und nur ein wenig
     blitz*=Math.exp(-dt*3.4);const H=hemi();if(H.intensity!==zuletzt)grund=H.intensity;zuletzt=H.intensity=grund*(1+blitz*.8)}},
   weg(){g.dispose();m.dispose()}}}
