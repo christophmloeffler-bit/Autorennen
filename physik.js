@@ -91,6 +91,8 @@ export function schritt(S,c,inp,dt){
  // Leitplanke
  finde(S,c,2);const rl=S.at(S.rl,c.i,c.f)-1.25,rr=S.at(S.rr,c.i,c.f)-1.25,ue=c.e>rl?c.e-rl:c.e<-rr?c.e+rr:0;
  if(ue){c.x+=Math.sin(c.tp)*ue;c.y-=Math.cos(c.tp)*ue;const w=wi(c.psi-c.tp),rein=Math.sin(w)*Math.sign(ue)*Math.sign(c.v||1);if(rein>0){c.stoss=Math.max(c.stoss,rein*v);const vor=Math.cos(w)>=0;c.psi=wi(c.tp+(vor?0:Math.PI)+(vor?1:-1)*-Math.sign(ue)*.05*Math.sign(c.v||1));c.v*=1-.75*rein-.02}c.e-=ue}
+ // Offene Strecke: Weiter als gut fünfzig Meter hinter die Startlinie geht es nicht, dort hört die Landschaft auf
+ if(S.offen){const g=(S.start-11-c.i-c.f)*S.ds;c.ende=false;if(g>0){c.x+=Math.cos(c.tp)*g;c.y+=Math.sin(c.tp)*g;if(c.v*Math.cos(c.psi-c.tp)<0){c.v=0;c.ende=true}finde(S,c,2)}}
  // Getriebe
  if(D.elektro){c.gang=0;c.rpm=v/D.vmax*9000;c.last=gas>.05?1:0;return c}
  const GA=D.gaenge||GANG,g=GA[c.gang],r=v/g*7300;if(c.schalt<=0){if(r>7050&&c.gang<GA.length-1&&gas){c.gang++;c.schalt=.08}else if(c.gang>0&&v/GA[c.gang-1]*7300<(inp.br?6300:gas>.8?5200:3600)){c.gang--;if(v>3)c.schalt=.04}}

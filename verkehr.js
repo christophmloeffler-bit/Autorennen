@@ -36,8 +36,11 @@ export function verkehr({W,PB,modern}){
  const lm=new T.SpriteMaterial({map:lt,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:true}),wm=new T.SpriteMaterial({map:lt,color:0xff8a1c,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),
  an_=anzeige('Ranstadt'),schild=an_.setze;
  const teil=l=>{const g=new T.Group();for(const o of l){const m=o.isMesh?o.clone():null;if(m){m.frustumCulled=true;m.castShadow=!/glas/.test(m.name);m.receiveShadow=true;m.geometry.computeBoundingSphere();g.add(m)}}return g},netz=f=>f.map((g,k)=>{const m=new T.Mesh(g,k?st.glas:st.lack);m.name=k?'Verkehr_glas':'Verkehr_lack';m.castShadow=!k;m.receiveShadow=true;return m});
+ // Weicher Schatten direkt unter dem Wagen, wie bei den Rennautos: Ohne ihn scheint ein Fahrzeug zu schweben, vor allem nachts, bei Regen und in der Ferne
+ const sc=document.createElement('canvas');sc.width=128;sc.height=64;{const x=sc.getContext('2d');for(let k=0;k<22;k++){x.fillStyle=`rgba(0,0,0,${.045+k*.0042})`;x.beginPath();x.roundRect(1+k*.62,1+k*.62,126-k*1.24,62-k*1.24,Math.max(4,15-k*.5));x.fill()}}const sT=new T.CanvasTexture(sc),sm=new T.MeshBasicMaterial({map:sT,transparent:true,depthWrite:false,opacity:.92,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-16}),sg=new T.PlaneGeometry(1,1);sg.rotateX(-Math.PI/2);
+ const unter=(g,l,b,x=0)=>{const o=new T.Mesh(sg,sm);o.name='Verkehr_schatten';o.scale.set(l*1.12+.25,1,b*1.16+.28);o.position.set(x,.022,0);o.renderOrder=2;g.add(o)};
  // Wagen auf Vorrat: von jeder Bauart so viele, wie gleichzeitig zu sehen sein können
- const vorrat=[];const bau=(art,nr,teile,li)=>{const k={art,nr,teile,frei:true,licht:[],warn:[]};for(const t of teile){t.visible=false;W.add(t);t.traverse(o=>{o.userData.beweglich=1})}for(const s of[1,-1]){const a=new T.Sprite(lm),b=new T.Sprite(wm);a.position.set(li[0],li[1],s*li[2]);b.position.set(li[0]-.02,li[1]-.05,s*(li[2]+.12));a.renderOrder=b.renderOrder=6;b.visible=false;teile[0].add(a,b);k.licht.push(a);k.warn.push(b)}vorrat.push(k)};
+ const vorrat=[];const bau=(art,nr,teile,li)=>{const k={art,nr,teile,frei:true,licht:[],warn:[]};for(const t of teile){t.visible=false;W.add(t);t.traverse(o=>{o.userData.beweglich=1})}if(art=='trecker'){unter(teile[0],4.0,1.9,-.35);unter(teile[1],4.7,2.05)}else unter(teile[0],SORTE[art].L,SORTE[art].B);for(const s of[1,-1]){const a=new T.Sprite(lm),b=new T.Sprite(wm);a.position.set(li[0],li[1],s*li[2]);b.position.set(li[0]-.02,li[1]-.05,s*(li[2]+.12));a.renderOrder=b.renderOrder=6;b.visible=false;teile[0].add(a,b);k.licht.push(a);k.warn.push(b)}vorrat.push(k)};
  pkw.forEach((q,i)=>bau('auto',i,[teil(q)],[-2.24,.62,.62]));const busse=linienbus(PB,modern,{sammler,rund},st.lack),bb=buergerbus(PB);for(const i of[0,1]){const g=teil(bulli);if(!i)for(const m of bb)g.add(m);bau('van',i,[g],[-2.44,.72,.66])}
  for(const i of[0,1]){const g=teil(busse);g.add(an_.netz());bau('bus',i,[g],SORTE.bus.li)}
  for(const i of[0,1])bau('trecker',i,[teil(netz(form.trecker)),teil(netz(form.haenger))],[-2.18,1.42,.23]);
@@ -47,7 +50,7 @@ export function verkehr({W,PB,modern}){
   for(let i=S.start+(S.namen[0][2]=='Ranstadt'?182:125)+zu()*40;i<S.zielI+1500;i+=150+zu()*125,k++){const w=zu(),art=k==1?'trecker':k==3?'bus':w<.60?'auto':w<.72?'van':w<.87?'bus':'trecker';let j=i;for(const q of eng)if(j>q.a-24&&j<q.b+16){j=q.b+16;i=j}F.push({nr:k,art,...SORTE[art],i:j,f:0,u:0,e:0,tempo:SORTE[art].v*(.92+zu()*.16),steht:0,hup:0,ruf:0,modell:zu(),k:null})}
   for(const q of F){q.u=soll(q);q.e=spur(q.i,q.B)}};
  const soll=q=>{const i=Math.round(q.i),k=Math.max(...[-4,-8,-1,0].map(d=>Math.abs(S.at(S.k,Math.min(S.n-1,Math.max(0,i+d)),0))));return Math.min(q.tempo,ort(i)||ort(i-12)?13.4:99,Math.sqrt(4.2/Math.max(k,1e-4)))};
- const X={get an(){return an},get liste(){return F},models:vorrat,
+ const X={get an(){return an},get liste(){return F},tafel:an_.t,models:vorrat,
   start(S_,a,n,ziel='Ranstadt',ab=0){S=S_;an=!!a;nr=n|0;ev=[];zeit=0;schild(ziel);for(const k of vorrat){k.frei=true;for(const t of k.teile)t.visible=false}F=[];if(an){plan();F=F.filter(q=>q.i>ab)}},
   aus(){an=false;F=[];for(const k of vorrat){k.frei=true;for(const t of k.teile)t.visible=false}},
   // Ein Rechenschritt. feld: Rennautos, eigen: die davon, die dieses Gerät rechnet
@@ -82,10 +85,10 @@ export function verkehr({W,PB,modern}){
    for(const q of F)if(q.k&&(q.weg||q.nahe>=weit+15)){q.k.frei=true;for(const t of q.k.teile)t.visible=false;q.k=null}
    p.sort((a,b)=>a.nahe-b.nahe);for(const q of p){if(!q.k){const l=vorrat.filter(k=>k.frei&&k.art==q.art);if(!l.length)continue;q.k=l[Math.floor(q.modell*l.length)];q.k.frei=false}
     const T_=q.k.teile,ab=T_.length>1?[-2.55,2.55]:[0];T_.forEach((t,k)=>{const j=q.ib+ab[k]/S.ds,i=Math.floor(j),f=j-i,c=S.punkt(i,f,q.eb),h=S.at(S.h,i,f),l=(q.L/2-(T_.length>1?2.4:.6))/S.ds,a=Math.floor(j-l),b=Math.floor(j+l),st=(S.at(S.h,b,j+l-b)-S.at(S.h,a,j-l-a))/(2*l*S.ds),pa=S.punkt(a,j-l-a,q.eb),pb=S.punkt(b,j+l-b,q.eb);
-     t.visible=true;t.position.set((pa[0]+pb[0])/2*.5+c[0]*.5,h+.045,-((pa[1]+pb[1])/2*.5+c[1]*.5));t.rotation.set(0,Math.atan2(pb[1]-pa[1],pb[0]-pa[0]),Math.atan(st))});
+     t.visible=true;t.position.set((pa[0]+pb[0])/2*.5+c[0]*.5,h+.026,-((pa[1]+pb[1])/2*.5+c[1]*.5));t.rotation.set(0,Math.atan2(pb[1]-pa[1],pb[0]-pa[0]),Math.atan(st))});
     const hell=(nacht?1.9:.62)*(q.blink>0&&Math.sin(q.blink*26)>-.2?1.9:1);for(const s of q.k.licht)s.scale.setScalar(hell);const w=q.steht>0&&(zeit*2.4)%1<.5;for(const s of q.k.warn){s.visible=w;s.scale.setScalar(.8)}}},
   // Hupen seit dem letzten Bild
   rufe(){const e=ev;ev=[];return e},
   punkte:()=>F.filter(q=>!q.weg&&q.i<S.n-8).map(q=>S.punkt(Math.floor(q.i),q.i%1,0))};
- W.userData.frei.push(()=>{for(const m of[lm,wm,st.lack,st.glas])m.dispose();lt.dispose();an_.weg()});
+ W.userData.frei.push(()=>{for(const m of[lm,wm,sm,st.lack,st.glas])m.dispose();sT.dispose();lt.dispose();an_.weg()});
  return W.userData.verkehr=X}
