@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {spurig} from './ober.js';
 import {SONNE,himmel,umgebung,makro,asphalt,gras,kiesbild,curb,farbband,gummi,bremsspur,fassade,publikum,wald,bueschel,buendel,tex} from './grafik.js';
+import {atem} from './laden.js';
 let sd=7;const zu=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296},kl=(x,a,b)=>x<a?a:x>b?b:x,sst=(a,b,x)=>{x=kl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const hash=(x,y)=>{let h=(x*374761393+y*668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 const rau=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,s=u*u*(3-2*u),t=v*v*(3-2*v),a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1);return a+(b-a)*s+(c-a)*t+(a-b-c+d)*s*t};
@@ -92,7 +93,7 @@ export function basis(S,modern,R){
   W.userData.ampel=k=>am.forEach((m,i)=>m.color.set(i<k?0xff1a12:0x2a0505))}
  W.userData.folge=p=>{kuppel.position.set(p.x,p.y-20,p.z)};W.userData.sonne=sonne;
  return{leu,PB,profil,beton,W,n,pk,band,L,PO,wl,wr,rl,rr,kurve,gerade,ecke,setze,tribuene,box,frei,grau,dun,hell,rot,sonne,kuppel,asph,im,stahl:st}}
-export function baueWelt(S,modern,R){
+export async function baueWelt(S,modern,R){
  const{leu,PB,beton,W,n,pk,band,L,PO,wl,wr,rl,rr,kurve,gerade,ecke,setze,tribuene,box,frei,grau,dun,hell,rot}=basis(S,modern,R);
  // Gras
  const gt2=gras(modern),GM=makro(L({map:gt2}),{s:1/38,st:.5,bruch:.37});
@@ -102,6 +103,7 @@ export function baueWelt(S,modern,R){
  const KI=kiesbild(modern),kma=makro(PB({...KI,normalScale:1,...PO(1)}),{s:1/30,st:.3});
  const auslauf=(s)=>i=>{const k=kurve(i,9);return k&&s*k<0&&(s>0?S.rl[i]-S.wl[i]:S.rr[i]-S.wr[i])>9};
  band(i=>Math.max(rl(i)-1.6,wl(i)+4.6),i=>wl(i)+4.5,0,0,3.2,kma,{maske:auslauf(1),um:4});band(i=>wr(i)-4.5,i=>Math.min(rr(i)+1.6,wr(i)-4.6),0,0,3.2,kma,{maske:auslauf(-1),um:4});
+ await atem(0.333);
  // ---- Gelände
  const gx0=-2300,gx1=1850,gy0=-2500,gy1=2100,st0=18,nx=Math.ceil((gx1-gx0)/st0),ny=Math.ceil((gy1-gy0)/st0),burg=[345,1075];
  const nah=(x,y)=>{let d=1e18,b=0;for(let i=0;i<n;i+=3){const q=(S.x[i]-x)**2+(S.y[i]-y)**2;if(q<d){d=q;b=i}}return[Math.sqrt(d),b]};
@@ -125,6 +127,7 @@ export function baueWelt(S,modern,R){
  {const h=hoehe(...burg),g=new T.Group();g.position.set(burg[0],h-2,-burg[1]);W.add(g);const stein=bildtex(256,256,(g,w,h)=>{korn(g,w,h,122,114,102,36);g.strokeStyle='rgba(50,45,40,.5)';for(let y=0;y<h;y+=12)for(let x=(y/12%2)*11;x<w;x+=22)g.strokeRect(x,y,22,12)},5,4),m=L({map:stein});
   const z=(x,y,r,h)=>{const o=new T.Mesh(new T.CylinderGeometry(r*.94,r,h,24),m);o.position.set(x,h/2,y);g.add(o);for(let i=0;i<10;i++){const a=i/10*6.283;box(g,x+Math.cos(a)*r*.86,h+.8,y+Math.sin(a)*r*.86,1.5,1.7,1.5,m)}};z(0,0,7.5,34);z(-26,14,4.5,17);z(24,16,4.5,14);z(20,-20,4.5,16);z(-24,-16,4,12);
   box(g,0,5,17,50,11,2,m);box(g,23,4.5,-2,2,10,36,m);box(g,-26,4.5,-2,2,10,30,m);box(g,-2,4.5,-19,44,9,2,m)}
+ await atem(0.667);
  // ---- Wald
  const baeume=[],ziel=modern?11500:5500;let c=0;
  for(let q=0;q<90000&&c<ziel;q++){const i=zu()*n|0,far=zu(),e=(zu()<.5?-1:1)*(14+far*far*620),p=S.punkt(i,0,e);const[d,b]=nah(p[0],p[1]);if(d<Math.max(S.rl[b],S.rr[b])+11)continue;const wd=fbm(p[0]/230+40,p[1]/230,3);if(wd<.44&&zu()>.05)continue;if(d<55&&zu()>.6)continue;if(frei.some(f=>Math.hypot(f[0]-p[0],f[1]-p[1])<48))continue;

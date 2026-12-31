@@ -8,6 +8,7 @@ import {KAMERAS} from './kameras.js';
 import {wetter} from './wetter.js';
 import {geist} from './geist.js';
 import {ehrung} from './ehrung.js';
+import {abschnitt,atem,melde as ladeStueck} from './laden.js';
 import {feuerwerk,silvester} from './feuerwerk.js';
 import {melde,platz as listenplatz,neuesRennen,B as LB} from './liste.js';
 import {eigenerTon,zu as stell} from './ton.js';
@@ -17,11 +18,13 @@ const NAMEN=[[60,100,'Haug-Haken'],[105,212,'Mercedes-Arena'],[312,345,'Ford-Kur
 // Kamera je Auto: Abstand, Höhe, Cockpit und Motorhaube als [x, y, z, Blickhöhe in 13 m]
 const BLICK=[{ab:7.6,h:2.75,cockpit:[-.12,1.60,.38,.75],haube:[-1.80,1.86,0,.9]},{ab:7.6,h:2.35,cockpit:[.16,.945,.32,.52],haube:[-1.02,.93,0,.48]},{ab:6.7,h:2.3,cockpit:[.14,1.14,.34,.62],haube:[-1.02,1.10,0,.6]},{ab:6.7,h:2.3,cockpit:[.06,1.17,.33,.66],haube:[-1.02,1.17,0,.62]},{ab:7.0,h:2.2,cockpit:[.34,1.13,.32,.66],haube:[-.80,1.12,0,.60]},{ab:7.5,h:2.45,cockpit:[.20,1.20,.35,.62],haube:[-1.12,1.17,0,.62]},{ab:6.9,h:2.2,cockpit:[.33,1.045,.33,.62],haube:[-.98,1.02,0,.58]},{ab:7.0,h:2.2,cockpit:[.33,1.045,.33,.62],haube:[-.98,1.06,0,.58]}];
 export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schattenTex,motor,wetter:wz}){
- const S0=strecke(await(await fetch({monaco:'monaco.json',land:'land.json',monza:'monza.json'}[ort]||'strecke.json',{cache:'no-cache'})).json()),grobzeiger=matchMedia('(pointer:coarse)').matches,ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ abschnitt(0,14);const S0=strecke(await(await fetch({monaco:'monaco.json',land:'land.json',monza:'monza.json'}[ort]||'strecke.json',{cache:'no-cache'})).json()),grobzeiger=matchMedia('(pointer:coarse)').matches,ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
  // Nürburgring und Monaco: alle Autos fahren mit Rennabstimmung, auf der Landstraße mit der Straßenabstimmung
  const renn=ort!='land';abstimmung(renn);if(renn)renntempo(S0);
  let S=S0;S.titel={monaco:'MONACO',monza:'MONZA',land:'RANSTADT – MERKENFRITZ'}[ort]||'NÜRBURGRING';let I0,namen,zonen,WEG,tv;const ab=new AbortController(),sig={signal:ab.signal};
- const [W,...modelle]=await Promise.all([ort=='land'?import('./land.js').then(async m=>m.baueLand(S,!grobzeiger,R,await m.ladeFoto())):ort=='monaco'?import('./monaco.js').then(m=>m.baueMonaco(S,!grobzeiger,R)):ort=='monza'?import('./monza.js').then(m=>m.baueMonza(S,!grobzeiger,R)):baueWelt(S,!grobzeiger,R),holeAuto(0),holeAuto(1),holeAuto(2),holeAuto(3),holeAuto(4),holeAuto(5),holeAuto(6),holeAuto(7)]);W.environment=umgebung(R,W);W.environmentIntensity=.95;
+ // Erst alle Autos (meist schon in der Garage geladen), dann die Landschaft: so stimmen die Prozente
+ let nMod=0;const modelle=await Promise.all([0,1,2,3,4,5,6,7].map(id=>holeAuto(id).then(m=>{ladeStueck(++nMod/8);return m})));abschnitt(14,68);await atem(0);
+ const W=await(ort=='land'?import('./land.js').then(async m=>m.baueLand(S,!grobzeiger,R,await m.ladeFoto())):ort=='monaco'?import('./monaco.js').then(m=>m.baueMonaco(S,!grobzeiger,R)):ort=='monza'?import('./monza.js').then(m=>m.baueMonza(S,!grobzeiger,R)):baueWelt(S,!grobzeiger,R));abschnitt(68,80);await atem(0);W.environment=umgebung(R,W);W.environmentIntensity=.95;
  // Enge Ortsdurchfahrt: Hier reicht der Platz nur für ein Auto. Die Bordsteine wirken dort wie eine Leitplanke.
  const S1=S.offen?gegenrichtung(S0):null;for(const S of[S0,S1])for(const z of S?.zonen||[])if(z.schmal)for(let i=z.a-14;i<=z.b+4;i++){const f=Math.max(0,Math.min(1,(i-z.a+14)/12,(z.b+4-i)/4));S.rl[i]+=(2.15-S.rl[i])*f;S.rr[i]+=(2.15-S.rr[i])*f}
  // Fahrtrichtung: hin (Ranstadt – Merkenfritz) oder zurück. Die Welt bleibt stehen, nur die Streckendaten wechseln.
@@ -32,7 +35,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  {const e=new Set(),d=new Map();W.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!Array.isArray(o.material))e.add(o.material)});W.traverse(o=>{const m=o.material;if(o.isInstancedMesh&&e.has(m)&&!Object.hasOwn(m,'onBeforeCompile')){if(!d.has(m))d.set(m,m.clone());o.material=d.get(m)}})}
  // Alles, was fest in der Landschaft steht, braucht seine Lage nur einmal auszurechnen
  W.updateMatrixWorld(true);{const s=W.userData.sonne;for(const o of W.children)if(!o.userData.beweglich&&!o.isLight&&o!==s.target&&o.renderOrder>-10){o.traverse(q=>{q.matrixAutoUpdate=false});o.updateMatrixWorld=()=>{}}}
- const PP=[0,1,2,3,4,5,6,7].map(id=>{const w=montiere(modelle[id],schattenTex,...[[9,5],[8.2,4.7],[7.3,4.4],[7.2,4.4],[7.6,4.4],[8.8,4.7],[8.0,4.7],[8.2,4.8]][id]);W.add(w.wagen);w.licht=lichter(w,id,rauchTex);w.fern=verschmelze(w,...grobzeiger?[.05,.08,0]:[.03,.03,0]);return{id,D:AUTOS[id],w,Q:{cam:new T.PerspectiveCamera(55,1,.25,4200),cy:0,fov:55,neu:true,ruck:0},T:{},art:'ki',c:neuesAuto(S,0,0,id),ges:0,ziel:0,z:{seite:0,quer:0},hang:0,dmsg:0,roll:0,nick:0,gier:0,emit:0,emit2:0,fest:0,weg:0}});
+ const PP=[];for(const id of[0,1,2,3,4,5,6,7]){await atem(id/8);const w=montiere(modelle[id],schattenTex,...[[9,5],[8.2,4.7],[7.3,4.4],[7.2,4.4],[7.6,4.4],[8.8,4.7],[8.0,4.7],[8.2,4.8]][id]);W.add(w.wagen);w.licht=lichter(w,id,rauchTex);w.fern=verschmelze(w,...grobzeiger?[.05,.08,0]:[.03,.03,0]);PP.push({id,D:AUTOS[id],w,Q:{cam:new T.PerspectiveCamera(55,1,.25,4200),cy:0,fov:55,neu:true,ruck:0},T:{},art:'ki',c:neuesAuto(S,0,0,id),ges:0,ziel:0,z:{seite:0,quer:0},hang:0,dmsg:0,roll:0,nick:0,gier:0,emit:0,emit2:0,fest:0,weg:0})}
  // Rauch, Staub
  const GA=geist({W,ruhig}),EH=ehrung({W,ruhig,grob:grobzeiger});let mitGeist=false;try{mitGeist=localStorage.getItem('robin-geisterauto')=='1'}catch(e){}
  const wolke=teilchen(W,!grobzeiger),spur=spuren(W,!grobzeiger),puff=wolke.puff,wet=wetter(W,R,S,!grobzeiger,PP);
@@ -319,6 +322,6 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
    for(const P of PP)P.w.fern(true);R.render(W,PP[0].Q.cam);for(const P of PP)P.w.fern(false);for(const o of W.children)if(!autos.has(o)&&!o.isLight)o.visible=false;R.render(W,PP[0].Q.cam);
    for(const[o,a,b]of z){o.visible=a;o.frustumCulled=b}R.setScissorTest(st);R.setViewport(v);R.setScissor(s)}catch(e){console.warn(e)}}
  // Grafikprogramme vorab übersetzen, damit das Rennen ohne Ruckeln beginnt
- wet.lampen(PP.slice(0,4));try{await Promise.race([R.compileAsync(W,PP[0].Q.cam),new Promise(r=>setTimeout(r,8000))])}catch(e){}
- waermen();
+ abschnitt(80,92);await atem(.3);wet.lampen(PP.slice(0,4));try{await Promise.race([R.compileAsync(W,PP[0].Q.cam),new Promise(r=>setTimeout(r,8000))])}catch(e){}
+ abschnitt(92,100);await atem(0);waermen();await atem(1);
  return F}

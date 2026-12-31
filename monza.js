@@ -3,12 +3,15 @@
 import * as T from 'three';
 import {dunkel,basis,zu,kl,sst,fbm,bildtex,scharf,korn} from './welt.js';
 import {makro,gras,kiesbild,fassade,wald,bueschel,buendel} from './grafik.js';
-export function baueMonza(S,modern,R){
+import {atem} from './laden.js';
+export async function baueMonza(S,modern,R){
  const{leu,PB,beton,W,n,band,L,PO,wl,wr,rl,rr,kurve,ecke,setze,tribuene,box,frei,dun,hell,rot,asph,stahl}=basis(S,modern,R),br=S.bruecke,ix=i=>((i%n)+n)%n,von=(i,a)=>{let d=ix(i-a);return d>n/2?d-n:d},zw=(i,a,b)=>von(i,a)>=0&&von(i,b)<=0;
  const geo=(pos,uv,ind,col)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));if(uv)g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));if(col)g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ind);g.computeVertexNormals();return g};
+ await atem(0.091);
  // ---- Karte: 0 unbekannt, 1 Wald, 2 Wiese, 3 Heide und Feld, 4 Golf, 5 Ort, 6 Parkplatz, 7 Wasser, 8 Kies
  const K=S.raster,feld=new Uint8Array(K.nx*K.ny);{let o=0;for(const m of K.d.matchAll(/([a-i])(\d+)/g)){const c=m[1].charCodeAt(0)-97;for(let q=+m[2];q--;)feld[o++]=c}}
  const art=(x,y)=>{const i=Math.floor((x-K.x0)/K.st),j=Math.floor((y-K.y0)/K.st);return i<0||j<0||i>=K.nx||j>=K.ny?0:feld[j*K.nx+i]};
+ await atem(0.182);
  // ---- Gras und Auslauf
  const gt=gras(modern),GM=makro(L({map:gt}),{s:1/38,st:.5,bruch:.37}),box_=i=>zw(i,n-92,48);
  band(i=>rl(i)+Math.min(11,rl(i)*.45),i=>rl(i)+.2,-1.9,-.05,7,GM,{um:2,stufen:2});band(i=>rr(i)-.2,i=>rr(i)-Math.min(11,-rr(i)*.45),-.05,-1.9,7,GM,{um:2,stufen:2,maske:i=>!box_(i)});
@@ -17,6 +20,7 @@ export function baueMonza(S,modern,R){
  // An der ersten Schikane ist der Auslauf asphaltiert, sonst liegt Kies
  const auslauf=(s,teer)=>i=>{const k=kurve(i,9);return k&&s*k<0&&(s>0?S.rl[i]-S.wl[i]:S.rr[i]-S.wr[i])>9.4&&teer==zw(i,100,150)};
  for(const[s,r,w]of[[1,rl,wl],[-1,rr,wr]])for(const t of[false,true]){const a=t?1.2:4.5;s>0?band(i=>Math.max(r(i)-1.4,w(i)+a+.1),i=>w(i)+a,0,0,3.2,t?TE:kma,{maske:auslauf(s,t),um:4}):band(i=>w(i)-a,i=>Math.min(r(i)+1.4,w(i)-a-.1),0,0,3.2,t?TE:kma,{maske:auslauf(s,t),um:4})}
+ await atem(0.273);
  // ---- Gelände
  const st=15,gx=K.x0,gy=K.y0,nx=Math.round(K.nx*K.st/st),ny=Math.round(K.ny*K.st/st),grob=[];for(let i=0;i<n;i+=9)grob.push([S.x[i],S.y[i],S.h[i]]);
  const nah=(x,y,s=2)=>{let d=1e18,b=0;for(let i=0;i<n;i+=s){const q=(S.x[i]-x)**2+(S.y[i]-y)**2;if(q<d){d=q;b=i}}return[Math.sqrt(d),b]};
@@ -29,6 +33,7 @@ export function baueMonza(S,modern,R){
  // Alpen im Norden: Grigna und Resegone, die Spitzen weiß
  for(const[r,hb,c,schnee]of[[2850,70,[.17,.26,.25],0],[3250,250,[.23,.33,.47],1]]){const pos=[],co=[],ind=[],m=220,H=5;for(let i=0;i<=m;i++){const a=i/m*Math.PI*2,no=sst(-.15,.75,-Math.sin(a)),z=.45*fbm(Math.cos(a)*5+r,Math.sin(a)*5+4,5)+.62*(1-Math.abs(2*fbm(Math.cos(a)*9+3,Math.sin(a)*9+r,4)-.95))**2,h=no*hb*(.25+1.35*z)+8;for(let q=0;q<H;q++){const t=q/(H-1),w=schnee*sst(.74,.96,t*(.34+z))*sst(.3,.9,no)*.72;pos.push(600+Math.cos(a)*r,120+(68+h)*t,-600+Math.sin(a)*r);co.push(c[0]+(.93-c[0])*w,c[1]+(.95-c[1])*w,c[2]+(.99-c[2])*w)}if(i<m)for(let q=0;q<H-1;q++){const o=i*H+q;ind.push(o,o+H,o+1,o+1,o+H,o+H+1)}}
   const x=new T.Mesh(geo(pos,null,ind,co),dunkel(new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false,toneMapped:false,depthWrite:false})));x.renderOrder=schnee?-9:-8;W.add(x)}
+ await atem(0.364);
  // ---- Das alte Oval mit den Steilkurven
  const platz=[];{const O=S.oval,m=O[0].length,P=[],bl=[],k0=S.kreuz*2;for(let i=0;i<(m-1)*2;i++){const a=i>>1,f=i%2/2,q=k=>O[k][a]*(1-f)+O[k][a+1]*f;P.push([q(0),q(1),q(2)])}const N=P.length;
   const bt=bildtex(512,512,(g,w,h)=>{korn(g,w,h,150,146,136,34);for(let y=0;y<4;y++){g.fillStyle='rgba(38,36,32,.75)';g.fillRect(0,y*128,w,3)}for(let x=1;x<4;x++){g.fillStyle='rgba(45,42,36,.55)';g.fillRect(x*128,0,2.5,h)}for(let i=0;i<70;i++){g.fillStyle=`rgba(${50+zu()*40|0},${60+zu()*40|0},36,${.10+zu()*.25})`;g.beginPath();g.ellipse(zu()*w,zu()*h,3+zu()*20,2+zu()*7,zu()*3,0,7);g.fill()}for(let i=0;i<26;i++){g.fillStyle='rgba(30,29,27,.22)';g.fillRect(zu()*w,0,2+zu()*10,h)}});
@@ -48,10 +53,12 @@ export function baueMonza(S,modern,R){
   {const p=P[k0],[ax,ay]=seit(k0),psi=S.psi[br],q=S.punkt(br,0,0),h=S.h[br]+4.85;for(const s of[1,-1]){const e=s>0?S.rl[br]+1.6:-S.rr[br]-1.6,g=setze({...ecke(br,e),h:S.h[br]});box(g,0,2.1,0,13.5,5.6,2,wm)}
    const tx=bildtex(1024,96,(g,w,h)=>{g.fillStyle='#e9e4d6';g.fillRect(0,0,w,h);const F=['#1f7a3d','#f4f2ea','#c3202a'];F.forEach((f,i)=>{g.fillStyle=f;g.fillRect(i*30,0,30,h);g.fillRect(w-90+i*30,0,30,h)});g.fillStyle='#1b1d20';g.font='700 74px Barlow, Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('MONZA',w/2,h/2+6)}),tm=new T.MeshLambertMaterial({map:tx});
    for(const s of[1,-1]){const aussen=s=>s*(ax*Math.cos(psi)+ay*Math.sin(psi))>0,o=new T.Mesh(new T.PlaneGeometry(13,1.2),tm),vx=S.punkt(br,0,0),c=Math.cos(psi),z=Math.sin(psi),dir=(p[0]-vx[0])*c+(p[1]-vx[1])*z+s*(B/2+.5)/Math.abs(ax*c+ay*z);o.position.set(vx[0]+c*dir,h+(aussen(s)?2.1:.35),-(vx[1]+z*dir));o.rotation.y=psi+(s>0?Math.PI/2:-Math.PI/2);W.add(o)}}}
+ await atem(0.455);
  // ---- Tribünen nach der Karte: [Index, Seite, Länge]
  const TR=[[-56,1,42],[-47,1,42],[-38,1,42],[-29,1,42],[-20,1,42],[-6,1,46],[6,1,46],[17,1,46],[34,1,38],[46,1,38],[79,1,42],[79,-1,44],[88,-1,40],[98,-1,44],[768,-1,46],[799,-1,40],[916,1,46],[932,1,42],[944,1,34],[-n+1092,1,44],[-n+1082,1,44]];for(const q of TR)tribuene(q[0],q[1],q[2]);
  // Fahnen auf den Tribünen an der Zielgeraden
  {const gr=L({color:0x1f7a3d}),ws=L({color:0xf4f2ea}),ro=L({color:0xc3202a});for(const q of TR)if(Math.abs(q[0])<60)for(const x of[-1,1]){const i=ix(q[0]),g=setze(ecke(i,S.rl[i]+5)),X=x*q[2]*.36;box(g,X,17,-6,.09,4.6,.09,hell);[gr,ws,ro].forEach((m,k)=>{const f=box(g,X+.42+k*.72,18.5,-6,.72,1.5,.04,m);f.castShadow=false})}}
+ await atem(0.545);
  // ---- Boxengasse und Boxengebäude rechts
  {const PZ=L({map:asph,color:0xdad7d1,...PO(1)}),e0=i=>rr(i)-.35,breit=i=>17*sst(-92,-74,von(i,0))*(1-sst(28,48,von(i,0)));band(e0,i=>e0(i)-breit(i)-.1,.02,.02,9,PZ,{maske:box_,um:2});band(i=>e0(i)-breit(i),i=>e0(i)-breit(i)-9,.0,-1.6,7,GM,{maske:i=>box_(i)&&(von(i,0)<-62||von(i,0)>14)});
   band(i=>e0(i)-5.4,i=>e0(i)-5.55,.035,.035,2,L({color:0xf4f3ee,...PO(3)}),{maske:i=>zw(i,n-72,26)});
@@ -62,12 +69,15 @@ export function baueMonza(S,modern,R){
   box(g,lg/2+22,8,12,30,16,18,hell);f(9.5,4,fm,2.94,lg/2+22,29);f(13.6,3.2,fm,2.94,lg/2+22,29);f(2.9,4.6,tm,2.94,lg/2+22,27);box(g,lg/2+22,16.2,11,33,.5,21,dun);box(g,lg/2+22,7,-1,15,.45,8,dun);box(g,lg/2+22,8,-4.8,15,1.1,.12,L({color:0xc3202a}));
   for(const[x,h]of[[0,1.3],[-3,.95],[3,.7]])box(g,lg/2+22+x,7.2+h/2,-.5,2.6,h,2.2,hell);
   const pm=L({color:0x1a5c9c}),F2=[rot,hell,dun,pm,L({color:0xe0a21c})];for(let i=0;i<11;i++){box(g,-98+i*20,1.9,31+zu()*6,14,3.4,2.6,F2[i%5]);if(i%2)box(g,-94+i*20,1.6,40,7,3,2.5,F2[(i+2)%5])}for(let i=-66;i<14;i+=8)for(const e of[-30,-54])frei.push([ecke(i,e).x,ecke(i,e).y])}
+ await atem(0.636);
  // ---- Parkplätze und Fahrerlager mit abgestellten Autos
  {const pos=[],uv=[],ind=[],A=[],D=[];for(let j=0;j<K.ny;j++)for(let i=0;i<K.nx;i++)if(feld[j*K.nx+i]==6){const x=K.x0+i*K.st,y=K.y0+j*K.st,[d,b]=nah(x+5,y+5,3);if(d<S.rr[b]+22||d>420)continue;const o=pos.length/3;for(const[a,c]of[[0,0],[10,0],[10,10],[0,10]]){pos.push(x+a,hoehe(x+a,y+c)+.12,-(y+c));uv.push((x+a)/9,(y+c)/9)}ind.push(o,o+1,o+2,o,o+2,o+3);const r=1.49;if(j%2)for(let k=0;k<3;k++)if(zu()<.62&&A.length<(modern?900:420)){const X=x+1.7+k*3.2,Y=y+5;A.push([X,hoehe(X,Y)+.12,-Y,r])}}
   if(ind.length){const m=new T.Mesh(geo(pos,uv,ind),makro(L({map:asph,color:new T.Color(1.5,1.47,1.42),...PO(2)}),{s:1/40,st:.4}));m.receiveShadow=true;W.add(m);
    const kf=new T.BoxGeometry(1,1,1),M=new T.Matrix4(),Q=new T.Quaternion(),U=new T.Vector3(0,1,0),F=new T.Color(),f=[0xd9dcde,0x23262a,0x8f979e,0xa3161b,0x1f4f8a,0xf2f2ee,0x59636b];for(const[h,l,b,y,mat]of[[.72,4.3,1.78,.58,L({color:0xffffff})],[.52,2.4,1.55,1.18,L({color:0x1d242b})]]){const o=new T.InstancedMesh(kf,mat,A.length);A.forEach((a,i)=>{o.setMatrixAt(i,M.compose(new T.Vector3(a[0],a[1]+y,a[2]),Q.setFromAxisAngle(U,a[3]),new T.Vector3(l,h,b)));if(b>1.7)o.setColorAt(i,F.set(f[i*7%11%7]))});o.computeBoundingSphere();o.receiveShadow=true;W.add(o)}}}
+ await atem(0.727);
  // ---- Bremstafeln vor den Schikanen und Kurven
  {const tf={};for(const t of[50,100,150])tf[t]=new T.MeshLambertMaterial({map:bildtex(128,96,(g,w,h)=>{g.fillStyle='#f4f3ee';g.fillRect(0,0,w,h);g.fillStyle='#16181b';g.font='700 66px Barlow, Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,w/2,h/2+5)})});for(const[z,s]of[[117,1],[366,1],[426,1],[494,1],[723,-1],[948,1]])for(const t of[50,100,150]){const i=z-Math.round(t/S.ds),r=(s>0?S.rl:S.rr)[i]+.8,g=setze(ecke(i,s*r));frei.pop();box(g,0,1.4,0,.09,2.8,.09,dun);const o=new T.Mesh(new T.PlaneGeometry(1.5,1.12),tf[t]);o.position.set(-.07,2.45,0);o.rotation.y=-Math.PI/2;g.add(o)}}
+ await atem(0.818);
  // ---- Häuser von Biassono, Vedano und Villasanta
  {const pt=scharf(256,256,(g,w,h)=>{korn(g,w,h,236,228,212,12);for(let y=0;y<2;y++)for(let x=0;x<2;x++){const X=x*128+40,Y=y*128+30;g.fillStyle='#f5f1e6';g.fillRect(X-5,Y-5,58,82);const v=g.createLinearGradient(0,Y,0,Y+72);v.addColorStop(0,'#5d7b8f');v.addColorStop(1,'#1f2c35');g.fillStyle=v;g.fillRect(X,Y,48,72);g.fillStyle='#5c7a5e';g.fillRect(X-24,Y,18,72);g.fillRect(X+54,Y,18,72);g.fillStyle='#f5f1e6';g.fillRect(X+22,Y,4,72)}}),FA=[[1,.95,.84],[1,.84,.62],[.98,.76,.62],[1,.90,.70],[.95,.95,.94],[.92,.62,.48]],w={p:[],u:[],c:[],i:[]},d={p:[],c:[],i:[]};
   for(const[x,y,a,b,r]of S.haus){const gross=a*b>300,h=gross?7+zu()*4:6.4+Math.floor(zu()*3)*3,g=hoehe(x,y)-.4,c=Math.cos(r),s=Math.sin(r),E=(u,v)=>[x+c*u-s*v,g,-(y+s*u+c*v)],f=gross?[.9,.9,.9]:FA[zu()*6|0],e=[[-a/2,-b/2],[a/2,-b/2],[a/2,b/2],[-a/2,b/2]];
@@ -75,6 +85,7 @@ export function baueMonza(S,modern,R){
    const o=d.p.length/3,v=.85+zu()*.25,F1=gross?[.62*v,.62*v,.61*v]:[.70*v,.36*v,.24*v],up=q=>[q[0],g+h,q[2]];if(gross){for(const q of e)d.p.push(...up(E(...q)));for(let q=0;q<4;q++)d.c.push(...F1);d.i.push(o,o+1,o+2,o,o+2,o+3)}
    else{const z=a/2-b/2*.7,R1=E(-Math.max(0,z),0),R2=E(Math.max(0,z),0),hf=b*.24;for(const q of e)d.p.push(...up(E(q[0]*1.06,q[1]*1.08)));d.p.push(R1[0],g+h+hf,R1[2],R2[0],g+h+hf,R2[2]);for(let q=0;q<6;q++)d.c.push(...F1);d.i.push(o,o+1,o+5,o,o+5,o+4,o+1,o+2,o+5,o+2,o+3,o+4,o+2,o+4,o+5,o+3,o,o+4)}}
   const wt=L({map:pt,vertexColors:true});wt.userData.fenster=1;const h1=new T.Mesh(geo(w.p,w.u,w.i,w.c),wt),dg=geo(d.p,null,d.i,d.c).toNonIndexed();dg.computeVertexNormals();const h2=new T.Mesh(dg,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));for(const o of[h1,h2]){o.castShadow=o.receiveShadow=true;W.add(o)}}
+ await atem(0.909);
  // ---- Wald im Königlichen Park, dicht an der Strecke
  const baeume=[],ziel=modern?12500:5600,ov=new Set();for(const[x,y]of platz)for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)ov.add(`${Math.round(x/9)+a},${Math.round(y/9)+b}`);let c=0;
  for(let q=0;q<160000&&c<ziel;q++){const i=zu()*n|0,fern=zu(),e=(zu()<.5?-1:1)*(13+fern**2.2*640),p=S.punkt(i,0,e),a=art(p[0],p[1]);if(a!=1&&!(zu()<(a==2||a==4?.05:a==5||!a?.10:0)))continue;const[d,b]=nah(p[0],p[1],3);if(d<Math.max(S.rl[b],S.rr[b])+5+(a==1?0:9))continue;if(ov.has(`${Math.round(p[0]/9)},${Math.round(p[1]/9)}`))continue;if(frei.some(f=>Math.hypot(f[0]-p[0],f[1]-p[1])<(d<34?30:38)))continue;
