@@ -62,9 +62,30 @@ function baue(A){const L=A.L,B=A.B,X=t=>-L/2+t*L,hoch=A.hoch||0,N={lack:{p:[],n:
   bug(B*.44,A.k-.215,A.k-.12,DU,.006);bug(B*.62,.30+hoch,.41+hoch,DU,.006);bug(.255,.43+hoch*.8,.535+hoch*.8,[.80,.80,.78],.016);heckf(B*.76,.33+hoch,.43+hoch,DU,.006);heckf(.255,A.heck?.60:.70+hoch,A.heck?.71:.81+hoch,[.80,.80,.78],.012)}
  return N}
 const fertig=[];
+// Lage eines Wagens im Raum: q = [x, y, h, Winkel, …], q.nick und q.roll sind die Neigung des Bodens längs und quer
+const eu=new T.Euler();export const lage=(q,m=new T.Matrix4())=>m.makeRotationFromEuler(eu.set(Math.atan(q.roll||0),q[3],Math.atan(q.nick||0),'YZX')).setPosition(q[0],q[2],-q[1]);
+// Setzt stehende Fahrzeuge mit allen vier Rädern auf den Boden, der dort wirklich gezeichnet wird (Gehweg, Hof, Wiese, Parkplatz).
+// liste: [x, y, ungefähre Höhe, Winkel, …] mit q.rad = [Achse vorn, Achse hinten, halbe Spur]
+export function aufsetzen(W,liste){W.updateMatrixWorld(true);const P=[],Z=new Map(),key=(a,b)=>(a+8192)*16384+b+8192,I=T.MathUtils;
+ for(const q of liste){const A=ARTEN[q[4]],r=q.rad??=[A.L*-.315,A.L*.30,A.B-.08],C=Math.cos(q[3]),s=Math.sin(q[3]);q.fuss=[[r[0],r[2]],[r[0],-r[2]],[r[1],r[2]],[r[1],-r[2]]].map(([X,Y])=>{const a={x:q[0]+C*X-s*Y,y:-(q[1]+s*X+C*Y),h:q[2],b:-1e9},k=key(Math.floor(a.x/4),Math.floor(a.y/4));P.push(a);(Z.get(k)||Z.set(k,[]).get(k)).push(a);return a})}
+ W.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.visible||o.userData.beweglich||o.userData.wagen||o.material.transparent||o.material.alphaTest>0)return;const g=o.geometry,p=g.attributes.position;if(!p||p.isInterleavedBufferAttribute)return;const E=o.matrixWorld.elements,Q=p.array,ix=g.index?.array,m=ix?ix.length:p.count,A=new Float32Array(p.count*3);
+  for(let i=0,l=p.count*3;i<l;i+=3){const x=Q[i],y=Q[i+1],z=Q[i+2];A[i]=E[0]*x+E[4]*y+E[8]*z+E[12];A[i+1]=E[1]*x+E[5]*y+E[9]*z+E[13];A[i+2]=E[2]*x+E[6]*y+E[10]*z+E[14]}
+  for(let i=0;i<m;i+=3){const a=(ix?ix[i]:i)*3,b=(ix?ix[i+1]:i+1)*3,c=(ix?ix[i+2]:i+2)*3,ux=A[b]-A[a],uz=A[b+2]-A[a+2],vx=A[c]-A[a],vz=A[c+2]-A[a+2],d=ux*vz-vx*uz;if(Math.abs(d)<1e-6)continue;
+   const uy=A[b+1]-A[a+1],vy=A[c+1]-A[a+1],nx=uy*vz-uz*vy,nz=ux*vy-uy*vx;if(nx*nx+nz*nz>.36*d*d)continue;// nur was flach genug ist, um darauf zu stehen
+   const x0=Math.floor(Math.min(A[a],A[b],A[c])/4),x1=Math.floor(Math.max(A[a],A[b],A[c])/4),z0=Math.floor(Math.min(A[a+2],A[b+2],A[c+2])/4),z1=Math.floor(Math.max(A[a+2],A[b+2],A[c+2])/4),
+    tu=q=>{const X=q.x-A[a],Y=q.y-A[a+2],u=(X*vz-vx*Y)/d,v=(ux*Y-X*uz)/d;if(u<-1e-4||v<-1e-4||u+v>1.0001)return;const h=A[a+1]+u*uy+v*vy;if(h>q.b&&h<q.h+.45&&h>q.h-1.6)q.b=h};
+   if((x1-x0+1)*(z1-z0+1)>P.length)for(const q of P)tu(q);else for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const l=Z.get(key(x,z));if(l)for(const q of l)tu(q)}}});
+ for(const q of liste){const b=q.fuss.map(a=>a.b>-1e8?a.b:null),r=q.rad;delete q.fuss;if(b.includes(null)){q.lose=1;continue}const v=(b[0]+b[1])/2,h=(b[2]+b[3])/2,L=r[1]-r[0];q.nick=I.clamp((h-v)/L,-.2,.2);q.roll=I.clamp((b[0]+b[2]-b[1]-b[3])/(4*r[2]),-.16,.16);
+  // Ist der Boden in sich verdreht, sinkt der Wagen so weit ein, dass kein Rad in der Luft hängt (höchstens 8 cm)
+  const mitte=(v*r[1]-h*r[0])/L,luft=Math.max(...[[r[0],r[2]],[r[0],-r[2]],[r[1],r[2]],[r[1],-r[2]]].map(([X,Y],k)=>mitte+q.nick*X+q.roll*Y-b[k]));q.luft=luft;q[2]=mitte-Math.min(.08,Math.max(0,luft)*.8)-.014}
+ return liste}
+// Weiche Schatten direkt unter stehenden Wagen, alle in einem Netz. Ohne sie scheinen die Autos zu schweben
+export function unterschatten(liste){const c=document.createElement('canvas');c.width=128;c.height=64;const x=c.getContext('2d');for(let k=0;k<22;k++){x.fillStyle=`rgba(0,0,0,${.045+k*.0042})`;x.beginPath();x.roundRect(1+k*.62,1+k*.62,126-k*1.24,62-k*1.24,Math.max(4,15-k*.5));x.fill()}
+ const p=[],uv=[],ix=[],v=new T.Vector3(),m=new T.Matrix4();for(const q of liste){const A=ARTEN[q[4]],l=(q.gr?q.gr[0]:A.L)*.56+.12,b=(q.gr?q.gr[1]:A.B*2)*.58+.14,o=p.length/3;lage(q,m);for(const[a,s]of[[-1,-1],[1,-1],[1,1],[-1,1]]){v.set(a*l,.034,s*b).applyMatrix4(m);p.push(v.x,v.y,v.z);uv.push((a+1)/2,(s+1)/2)}ix.push(o,o+2,o+1,o,o+3,o+2)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);const t=new T.CanvasTexture(c),o=new T.Mesh(g,new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,opacity:.92,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-16}));o.name='Parker_schatten';o.renderOrder=2;o.frustumCulled=false;o.userData.weg=()=>t.dispose();return o}
 // Autos hinstellen: liste [x, y, h, Winkel, Art, Farbe]. Liefert drei Netze
 export function parker(liste,PB,modern){const Z={lack:{p:[],n:[],c:[],i:[]},glas:{p:[],n:[],c:[],i:[]},rest:{p:[],n:[],c:[],i:[]}};
- for(const[x,y,h,psi,art,f]of liste){const N=fertig[art]??=baue(ARTEN[art]),C=Math.cos(psi),S=Math.sin(psi);for(const k in Z){const a=N[k],z=Z[k],o=z.p.length/3;for(let i=0;i<a.p.length;i+=3){const X=a.p[i],Y=a.p[i+1],nx=a.n[i],ny=a.n[i+1];z.p.push(x+C*X-S*Y,h+a.p[i+2],-(y+S*X+C*Y));z.n.push(C*nx-S*ny,a.n[i+2],-(S*nx+C*ny))}
+ for(const q of liste){const[x,y,h,psi,art,f]=q,N=fertig[art]??=baue(ARTEN[art]),E=lage(q).elements;for(const k in Z){const a=N[k],z=Z[k],o=z.p.length/3;for(let i=0;i<a.p.length;i+=3){const X=a.p[i],Y=a.p[i+2],Q=-a.p[i+1],u=a.n[i],v=a.n[i+2],w=-a.n[i+1];z.p.push(E[0]*X+E[4]*Y+E[8]*Q+E[12],E[1]*X+E[5]*Y+E[9]*Q+E[13],E[2]*X+E[6]*Y+E[10]*Q+E[14]);z.n.push(E[0]*u+E[4]*v+E[8]*w,E[1]*u+E[5]*v+E[9]*w,E[2]*u+E[6]*v+E[10]*w)}
    if(k=='lack')for(let i=0;i<a.p.length;i+=3)z.c.push(...f);else if(k=='rest')for(const c of a.c)z.c.push(c);else for(let i=0;i<a.p.length;i+=3)z.c.push(.022,.028,.034);for(const i of a.i)z.i.push(o+i)}}
  const mat={lack:PB({vertexColors:true,roughness:.26,metalness:.22,envMapIntensity:1.05},true),glas:PB({vertexColors:true,roughness:.07,metalness:.1,envMapIntensity:1.25},true),rest:PB({vertexColors:true,roughness:.62},true)};
  return Object.keys(Z).filter(k=>Z[k].i.length).map(k=>{const z=Z[k],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(z.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(z.n,3));g.setAttribute('color',new T.Float32BufferAttribute(z.c,3));g.setIndex(z.i);const m=mat[k];m.side=T.DoubleSide;const o=new T.Mesh(g,m);o.name='Parker_'+k;return o})}

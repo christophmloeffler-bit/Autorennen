@@ -228,7 +228,7 @@ export async function baueLand(S,modern,R,foto=null){
  await atem(0.739);
  // ---- Straßenlaternen in den Orten, am selben Platz wie die Lichter bei Nacht
  {const P=[],st=Math.max(4,Math.round(40/S.ds));let s=1;for(let i=st>>1;i<n-3;i+=st){if(!dorf(i))continue;s=-s;if(HAENGT.some(q=>i>=q[0]&&i<q[1]))continue;const p=S.punkt(i,0,s*((s>0?S.rl:S.rr)[i]+.75));P.push([p[0],S.h[i]-.3,-p[1],p[2]+(s>0?-Math.PI/2:Math.PI/2)])}
-  const m=PB({color:0x7d858a,roughness:.5,metalness:.4},true),teil=(geo,mat)=>reihe(P,geo,mat,V3(1,1,1)),a=new T.CylinderGeometry(.055,.10,8.4,8);a.translate(0,4.5,0);teil(a,m);const kr=new T.TubeGeometry(new T.CatmullRomCurve3([V3(0,8.6,0),V3(.12,9.05,0),V3(.6,9.3,0),V3(1.6,9.35,0),V3(2.6,9.3,0)]),14,.045,6);teil(kr,m);const l=new T.BoxGeometry(.8,.12,.28);l.translate(2.9,9.27,0);teil(l,dun);W.userData.masteDa=true}
+  const m=PB({color:0x7d858a,roughness:.5,metalness:.4},true),teil=(geo,mat)=>reihe(P,geo,mat,V3(1,1,1)),a=new T.CylinderGeometry(.055,.10,8.4,8);a.translate(0,4.5,0);teil(a,m);const kr=new T.TubeGeometry(new T.CatmullRomCurve3([V3(0,8.6,0),V3(.12,9.05,0),V3(.6,9.3,0),V3(1.6,9.35,0),V3(2.6,9.3,0)]),14,.045,6);teil(kr,m);const l=new T.BoxGeometry(.8,.12,.28);l.translate(2.9,9.27,0);teil(l,dun);W.userData.masteDa=true;W.userData.pfosten=P}
  await atem(0.783);
  // ---- Kurventafeln
  {const t=bildtex(128,128,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#d01818';g.beginPath();g.moveTo(92,8);g.lineTo(30,64);g.lineTo(92,120);g.lineTo(122,120);g.lineTo(62,64);g.lineTo(122,8);g.fill()}),m=leu(L({map:t}),.25);for(const[a,b,s]of KURVEN)for(let i=a;i<=b;i+=4){const g=setze(ecke(i,s*((s>0?S.rl:S.rr)[i]+.5))),q=new T.Mesh(new T.PlaneGeometry(.75,.75),m);q.position.set(-.05,1.35,0);q.rotation.y=-Math.PI/2;g.add(q);box(g,.01,.9,0,.06,1.8,.06,dun)}}
@@ -260,5 +260,5 @@ export async function baueLand(S,modern,R,foto=null){
  B.push(...GB,...RT.baeume);const wf=wald(W,R,B,modern);let gf=null;
  if(modern){const A=[];for(let i=0;i<n;i+=8){const l=[];if(!dorf(i)&&!dorf(Math.min(n-1,i+8)))for(const s of[1,-1])for(let k=0;k<230;k++){const j=Math.min(n-2,i+zu()*8|0),f=zu(),a=(s>0?S.wl:S.wr)[j]+.3,b=(s>0?S.rl:S.rr)[j]-.15,e=a+zu()**.7*(b-a),p=S.punkt(j,f,s*e);offen.has(j+'_'+s)||offen.has(j+1+'_'+s)||l.push([p[0],S.at(S.h,j,f)-.05,-p[1]])}A.push(l)}gf=bueschel(W,A)}W.userData.winter=a=>{wf.winter(a);gf?.winter(a);W.userData.leben?.winter(a)};wasserM.userData.eis=1;
  const lb=leben({S,W,n,modern,hoehe,nah,seite,FA,offen,steg,dorf,dicht,DW,karte:(x,y)=>zelle(KA_,x,y,0),belegt,frei,RA,hang,B,schlote,wiese,setze,box,L});
- buendel(W);for(const s of W.userData.strasse)s.mesh.userData.weit=1; const teile=zerteile(W,S);verkehr({W,PB,modern});
+ W.userData.parken();buendel(W);for(const s of W.userData.strasse)s.mesh.userData.weit=1; const teile=zerteile(W,S);verkehr({W,PB,modern});
  const alt=W.userData.folge;W.userData.folge=p=>{alt(p);wf(p);gf?.(p);teile(p);RT.folge(p);lb.folge(p)};const sp=W.userData.sparsam;W.userData.sparsam=()=>{sp();gf?.aus();gf=null;lb.sparsam()};W.userData.hoehe=hoehe;return W}

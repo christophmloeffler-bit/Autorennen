@@ -72,4 +72,12 @@ export function lenkung(){
  L.pedal=(b,setze)=>{const w=e=>{const r=b.getBoundingClientRect(),o=dreh==90?(e.clientX-r.left)/r.width:dreh==-90?(r.right-e.clientX)/r.width:(r.bottom-e.clientY)/r.height,q=kl(.25+.75*o/.8,.25,1);b.style.setProperty('--w',q);setze(q)};let an=false;
   b.onpointerdown=e=>{e.preventDefault();an=true;try{b.setPointerCapture(e.pointerId)}catch(x){}b.classList.add('an');w(e)};b.onpointermove=e=>{if(an)w(e)};
   b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{if(!an)return;an=false;b.classList.remove('an');b.style.setProperty('--w',0);setze(0);if(!document.fullscreenElement&&faehrt&&versuche++<3)quer()};b.oncontextmenu=e=>e.preventDefault()};
+ // Gas und Boost mit demselben Finger: Der Boost ist die Verlängerung des Gaspedals nach oben. Hochschieben schaltet ihn zu, zurückziehen wieder ab.
+ // Wer gleich oben drückt, gibt Gas und Boost zusammen. gasAn bekommt 0..1, boostAn ja oder nein. stufe: Gas je nach Höhe des Daumens
+ L.schub=(gas,boost,gasAn,boostAn,stufe)=>{const Z=new Map(),sicht=b=>!!b&&b.getClientRects().length>0;let g0=0,b0=false;
+  const ueber=(e,r)=>dreh==90?e.clientX-r.right:dreh==-90?r.left-e.clientX:r.top-e.clientY,hoehe=r=>dreh?r.width:r.height;
+  const neu_=()=>{let g=0,b=false;for(const z of Z.values()){g=Math.max(g,z.g);b=b||z.b}if(g!==g0||stufe&&Z.size){g0=g;gas.classList.toggle('an',g>0);if(stufe)gas.style.setProperty('--w',g);gasAn(g)}if(b!==b0){b0=b;boost?.classList.toggle('an',b);if(b&&!ruhig)navigator.vibrate?.(22);boostAn(b)}};
+  const lies=(e,z)=>{if(!sicht(gas)){z.g=0;z.b=sicht(boost);return}const r=gas.getBoundingClientRect(),h=ueber(e,r),H=hoehe(r);z.b=sicht(boost)&&h>(z.b?-10:3);z.g=z.b||!stufe?1:kl(.25+.75*(1+h/H)/.8,.25,1)};
+  const weg=e=>{if(!Z.delete(e.pointerId))return;neu_();if(stufe&&!document.fullscreenElement&&faehrt&&versuche++<3)quer()};
+  for(const b of[gas,boost])if(b){b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}const z={g:0,b:false};Z.set(e.pointerId,z);lies(e,z);neu_()};b.onpointermove=e=>{const z=Z.get(e.pointerId);if(z){lies(e,z);neu_()}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=weg;b.oncontextmenu=e=>e.preventDefault()}};
  return L}
