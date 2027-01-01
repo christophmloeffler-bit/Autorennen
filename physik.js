@@ -19,8 +19,8 @@ export const AUTOS=[
  {name:'Claus',info:'Elektro-Flitzer mit Boost',kwt:170/1.73,amax:5.35,vmax:200/3.6,grip:1.22,ki:1.22,brems:10.8,rad:.325,radstand:2.56,laenge:3.9,breite:1.8,elektro:true,front:true,ton:'claus',
   boost:{dauer:7,laden:10,kw:1.85,extra:1.45,zug:1.35,vmax:1.12},renn:{kwt:152,amax:7,vmax:67,grip:1.30,ki:1.25,brems:12.8,boost:{dauer:6,laden:15,kw:1.3,extra:1.4,zug:1.25,vmax:1.08}}},
  // Yvi: leichtes Cabrio mit Turbomotor, sehr flink; der Boost ist zusätzlicher Ladedruck
- {name:'Yvi',info:'rotes Turbo-Cabrio',kwt:191,amax:7.9,vmax:62,grip:1.05,ki:1.04,brems:10.8,rad:.33,radstand:2.49,laenge:3.85,breite:1.82,klang:1.22,
-  boost:{dauer:4,laden:18,kw:1.15,extra:1.25,zug:1.12},renn:{kwt:250,amax:9.1,vmax:71,grip:1.16,ki:1.145,brems:12.5}},
+ {name:'Yvi',info:'rotes Turbo-Cabrio',kwt:180.8,amax:7.69,vmax:62,grip:1.05,ki:1.04,brems:10.8,rad:.33,radstand:2.49,laenge:3.85,breite:1.82,klang:1.22,
+  boost:{dauer:3,laden:18,kw:1.3,extra:1.35,zug:1.4},renn:{kwt:230,amax:8.73,vmax:71,grip:1.16,ki:1.145,brems:12.5}},
  // O.C.: klassischer Roadster mit großem V8, ohne Boost, dafür die meiste Leistung und das höchste Endtempo, braucht in Kurven Gefühl
  {name:'O.C.',info:'dunkelblauer Retro-Roadster',kwt:228,amax:7.8,vmax:68.5,grip:1.02,ki:1.02,brems:10.4,rad:.335,radstand:2.53,laenge:4.1,breite:1.86,klang:.9,
   renn:{kwt:325,amax:8.7,vmax:78.5,grip:1.14,ki:1.14,brems:12}},
@@ -28,11 +28,11 @@ export const AUTOS=[
  {name:'Anna',info:'dunkelgrüner Sportkombi',kwt:197,amax:7.5,vmax:66,grip:1.045,ki:1.04,brems:11.1,rad:.355,radstand:2.94,laenge:4.85,breite:1.87,klang:.84,
   renn:{kwt:305,amax:8.4,vmax:75.5,grip:1.17,ki:1.165,brems:12.9}},
  // Tina: elektrisches Coupé-Cabrio mit Klappdach, ein Gang, voller Zug ohne Schaltpause, kurzer Boost
- {name:'Tina',info:'silbernes Elektro-Cabrio',kwt:197,amax:7.1,vmax:61.5,grip:1.05,ki:1.04,brems:10.8,rad:.35,radstand:2.68,laenge:4.35,breite:1.91,elektro:true,ton:'claus',
-  boost:{dauer:4,laden:18,kw:1.12,extra:1.25,zug:1.12},renn:{kwt:243,amax:8.4,vmax:71,grip:1.16,ki:1.145,brems:12.5}},
+ {name:'Tina',info:'silbernes Elektro-Cabrio',kwt:181.7,amax:6.82,vmax:61.5,grip:1.05,ki:1.04,brems:10.8,rad:.35,radstand:2.68,laenge:4.35,breite:1.91,elektro:true,ton:'claus',
+  boost:{dauer:3,laden:18,kw:1.3,extra:1.35,zug:1.4},renn:{kwt:220,amax:8,vmax:71,grip:1.16,ki:1.145,brems:12.5}},
  // Pati: flacher Straßentuner mit Turbo, klebt gut in Kurven, kurzer Boost aus der Lachgasflasche
- {name:'Pati',info:'grüner Straßentuner',kwt:182,amax:7.6,vmax:63,grip:1.06,ki:1.04,brems:11,rad:.34,radstand:2.62,laenge:4.45,breite:1.93,klang:1.12,
-  boost:{dauer:4,laden:18,kw:1.15,extra:1.25,zug:1.12},renn:{kwt:252,amax:8.9,vmax:73,grip:1.18,ki:1.15,brems:12.8}}]; // Boost: kw mal extra ist die Mehrleistung, zug die zusätzliche Zugkraft
+ {name:'Pati',info:'grüner Straßentuner',kwt:173.1,amax:7.41,vmax:63,grip:1.06,ki:1.04,brems:11,rad:.34,radstand:2.62,laenge:4.45,breite:1.93,klang:1.12,
+  boost:{dauer:3,laden:18,kw:1.3,extra:1.35,zug:1.4},renn:{kwt:231.5,amax:8.54,vmax:73,grip:1.18,ki:1.15,brems:12.8}}]; // Boost: kw mal extra ist die Mehrleistung, zug die zusätzliche Zugkraft
 export const GANG=[1,2,3,4,5,6,7,8].map(g=>g*28/3.6);
 // Zwischen Landstraße und Rennabstimmung umschalten. Gilt für alle Autos, die Gänge werden für das höhere Endtempo länger
 const STRASSE=AUTOS.map(D=>{const o={};for(const k in D.renn)o[k]=D[k];return o});
@@ -41,8 +41,8 @@ export function abstimmung(renn){AUTOS.forEach((D,i)=>{Object.assign(D,renn?D.re
 // ---- Ausbau aus der Werkstatt: Motor, Reifen, Bremsen und Boost (oder Getriebe), je drei Stufen.
 // Die Werte sind je Auto so ausgerechnet, dass der volle Ausbau jedes Auto gleich viel schneller macht, nämlich rund drei Prozent je Runde.
 // Oben Landstraße, unten Rennstrecken. Nach abstimmung() aufrufen
-const ZUWACHS=[[[.077,.06,.215,.166],[.084,.045,.198,.107],[.06,.098,.34,.108],[.074,.056,.245,.278],[.09,.042,.163,.115],[.079,.048,.225,.113],[.073,.062,.23,.308],[.078,.057,.29,.29]],
- [[.113,.047,.037,.074],[.247,.043,.028,.046],[.082,.052,.053,.105],[.11,.049,.039,.293],[.137,.046,.035,.059],[.126,.045,.038,.058],[.109,.049,.039,.308],[.107,.047,.041,.277]]],STUFE=[0,.4,.7,1];
+const ZUWACHS=[[[.077,.06,.215,.166],[.084,.045,.198,.107],[.06,.098,.34,.108],[.069,.063,.34,.296],[.09,.042,.163,.115],[.079,.048,.225,.113],[.073,.074,.335,.315],[.071,.057,.306,.285]],
+ [[.113,.047,.037,.074],[.247,.043,.028,.046],[.082,.052,.053,.105],[.102,.049,.042,.163],[.137,.046,.035,.059],[.126,.045,.038,.058],[.1,.05,.043,.153],[.101,.047,.041,.161]]],STUFE=[0,.4,.7,1];
 export function ausbau(id,stufen,renn){const D=AUTOS[id],[m,r,b,x]=ZUWACHS[renn?1:0][id].map((z,k)=>z*STUFE[stufen[k]||0]);D.kwt*=1+m;D.amax*=1+m*.35;D.vmax*=1+m*.2;D.grip*=1+r;D.ki*=1+r;D.brems*=1+b;if(D.boost)D.boost={...D.boost,dauer:D.boost.dauer*(1+x),laden:D.boost.laden/(1+x)};else{D.amax*=1+x;D.kwt*=1+x*.45}}
 // Tempo auf der Ideallinie für die Rennabstimmung: so schnell, wie Kurven und Bremsen es zulassen. Auf den Geraden begrenzt nur das Auto selbst
 export function renntempo(S,max=100){const n=S.n,ix=i=>(i%n+n)%n,kr=S.lx.map((_,i)=>{const a=ix(i-1),b=ix(i+1),x1=S.lx[i]-S.lx[a],y1=S.ly[i]-S.ly[a],x2=S.lx[b]-S.lx[i],y2=S.ly[b]-S.ly[i];return Math.abs(wi(Math.atan2(y2,x2)-Math.atan2(y1,x1)))/((Math.hypot(x1,y1)+Math.hypot(x2,y2))/2||1)}),
@@ -74,6 +74,11 @@ export function haftung(S,mu){S.v0??=S.v;S.mu=mu;if(mu>=1){S.v=S.v0;return S}con
  for(let r=o?1:2;r--;)for(let i=n-1;i>=0;i--)if(!o||i<n-1)v[i]=Math.min(v[i],Math.sqrt(v[ix(i+1)]**2+2*7.4*.74*mu*S.ds));
  S.v=v.map((v,i)=>Math.max(v,S.v0[i]*Math.sqrt(mu*.74)));return S}
 function wunsch(S,c,quer=0){const Ld=5.5+(S.mu<1?.46:.42)*Math.abs(c.v),q=c.i+c.f+Ld/S.ds,i=Math.floor(q)%S.n,f=q-Math.floor(q),p=S.at(S.psi,i,0),x=S.at(S.lx,i,f)-Math.sin(p)*quer,y=S.at(S.ly,i,f)+Math.cos(p)*quer,a=wi(Math.atan2(y-c.y,x-c.x)-c.psi);return 2*Math.sin(kl(a,-1.5,1.5))/Math.max(4,Math.hypot(x-c.x,y-c.y))}
+// Wie schnell der Fahrlehrer mit Boost höchstens fahren lässt: auf geraden Stücken ein Fünftel mehr als sonst,
+// aber immer so, dass das Tempo bis zur nächsten Kurve mit ruhigem Bremsen wieder passt
+export function boosttempo(S,c,teil=.86){const D=AUTOS[c.typ],n=S.n,mu=haft(S,c),ix=S.offen?i=>kl(i,0,n-1):i=>((i%n)+n)%n;
+ S.vk??=S.lx.map((_,i)=>{const a=ix(i-2),b=ix(i+2);if(Math.abs(b-a)<2)return 100;const x1=S.lx[i]-S.lx[a],y1=S.ly[i]-S.ly[a],x2=S.lx[b]-S.lx[i],y2=S.ly[b]-S.ly[i],k=Math.abs(wi(Math.atan2(y2,x2)-Math.atan2(y1,x1)))/((Math.hypot(x1,y1)+Math.hypot(x2,y2))/2||1);return Math.min(100,Math.sqrt(10.6/Math.max(k,1e-5)))});
+ const q=teil*Math.sqrt(D.ki)*(mu<1?Math.sqrt(.8*mu):1);let v=Math.min(D.vmax*1.05,S.at(S.v,c.i+1,c.f)*teil*Math.sqrt(D.ki)*1.2);const N=Math.min(60,Math.ceil(v*v/(11*mu)/S.ds));for(let j=0;j<=N;j++)v=Math.min(v,Math.sqrt((q*S.vk[ix(c.i+j)])**2+11*mu*Math.max(0,j-1)*S.ds));return v}
 export function autopilot(S,c,{tempo=1,quer=0,vmax=99,kraft=1}={}){const D=AUTOS[c.typ],km=kmaxi(c.v,c.gras,D.grip,haft(S,c)),vt=Math.min(vmax,S.at(S.v,c.i+1,c.f)*Math.sqrt(S.mu<1?1+(D.ki-1)*.35:D.ki)*tempo*(1-Math.min(.14,Math.abs(quer)*.03))),d=vt-c.v;return{st:kl(wunsch(S,c,quer)/km,-1,1),gas:Math.min(kraft,d>.15?kl(d*.9,.15,1):0),br:d<-.5?kl(-d*.45,0,1):0,boost:!!D.boost&&kraft>.95&&d>5&&c.v>9&&(c.bo>.5||c.boAn)}}
 export function schritt(S,c,inp,dt){
  const D=AUTOS[c.typ];finde(S,c);const wl=S.at(S.wl,c.i,c.f),wr=S.at(S.wr,c.i,c.f);c.gras=c.e>wl+1.1||c.e<-wr-1.1;
