@@ -1,7 +1,7 @@
 // Probefahrt und Rennen: bis zu drei Autos, Kameras, Anzeigen und Bedienung.
 // Jeder Teilnehmer P hat ein Auto (id 0 Felix, 1 Robin, 2 Claus, 3 Yvi, 4 O.C., 5 Anna, 6 Tina, 7 Pati) und eine Art: ich, mensch, ki oder fern.
 import * as T from 'three';
-import {strecke,gegenrichtung,haftung,neuesAuto,autopilot,schritt,finde,zweikampf,naechster,beruehrung,regie,GANG,AUTOS,abstimmung,ausbau,renntempo,boosttempo} from './physik.js';
+import {strecke,gegenrichtung,haftung,neuesAuto,autopilot,schritt,finde,zweikampf,naechster,beruehrung,regie,GANG,AUTOS,abstimmung,ausbau,renntempo,boosttempo,spurlinie} from './physik.js';
 import {fahrlinie} from './linie.js';
 import {montiere,holeAuto,verdeck,verschmelze,kopfDrehen} from './wagen.js';
 import {baueWelt} from './welt.js';
@@ -155,6 +155,8 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  const verdeckt=(P,an)=>{for(const q of feld)q.w.wagen.visible=an||q===P||!(km==0&&Math.hypot(q.w.wagen.position.x-P.Q.cam.position.x,q.w.wagen.position.z-P.Q.cam.position.z)<4.7)};
  const licht=P=>{W.userData.schatten(P.w.wagen.position,P.Q.cam.getWorldDirection(Z));W.userData.folge(P.Q.cam.position);for(const q of feld){q.w.licht.blick(P.Q.cam);q.w.fern?.(q!==P&&q.w.wagen.position.distanceTo(P.Q.cam.position)>(grobzeiger?15:28))}wet.sicht(P.c,imTunnel(P.c),feld)},imTunnel=c=>S.tunnel&&c.i>=S.tunnel[0]&&c.i<S.tunnel[1];
  // ---- Wer lenkt?
+ // Bei Gegenverkehr gilt für jeden, der selbst fährt, die Linie auf der rechten Straßenseite: für die Fahrlinie wie für alle Hilfen
+ const SL=P=>VK?.an&&P.art=='mensch'&&!P.ziel?spurlinie(S):S;
  const mm=(P,o)=>P.m?{...o,quer:(o.quer||0)+P.m.q,vmax:Math.min(o.vmax??99,P.m.vmax)}:o;
  const mensch=P=>{const o=P.T,C=P.c,dr=P===ego&&dreht(),ra=P.rad,br=+o.b||0,gas=o.x?1:+o.g||(dr&&lenk.auto&&!br?1:0);if(P.ziel){P.z.dt=H;return autopilot(S,C,mm(P,ausrollen(P,{tempo:.75,kraft:.6,...zweikampfOder(P)})))}
   if(F.zwei){P.hang=(gas||br)&&Math.abs(C.v)<1?P.hang+H:0;if(Math.cos(C.psi-C.tp)<-.3&&C.v>4&&P.dmsg<=0)dsage(P,'Andersrum!',1);if(P.hang>2.5){const bo=C.bo;Object.assign(C,neuesAuto(S,C.i,undefined,P.id),{bo});P.hang=0;dsage(P,'Weiter geht’s',1.2)}}
@@ -164,22 +166,22 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  const zweikampfOder=P=>{const g=naechster(S,P.c,andere(P));return g?zweikampf(S,P.c,g,P.z):{}};
  const HM=[0,1,0,2,3];// Kennung vom Handy: 0 selbst, 1 Fahrschüler, 2 Autopilot, 3 begleitet, 4 Bremshilfe
  // Fahrlehrer: bremst vor Kurven auf ein sicheres Tempo und lenkt mit, je näher am Rand, desto kräftiger
- const lehrer=(P,inp)=>{const c=P.c;if(c.v<-.2)return inp;if(schuel.get(P.id)>1)return begleiter(P,inp,schuel.get(P.id)==2);const L=S.at(S.wl,c.i,c.f)-P.D.breite/2,Rr=S.at(S.wr,c.i,c.f)-P.D.breite/2,w=w360(c.psi-c.tp),v=Math.abs(c.v),g=naechster(S,c,andere(P)),ap=autopilot(S,c,mm(P,{tempo:.86})),
+ const lehrer=(P,inp)=>{const c=P.c;if(c.v<-.2)return inp;if(schuel.get(P.id)>1)return begleiter(P,inp,schuel.get(P.id)==2);const L=S.at(S.wl,c.i,c.f)-P.D.breite/2,Rr=S.at(S.wr,c.i,c.f)-P.D.breite/2,w=w360(c.psi-c.tp),v=Math.abs(c.v),g=naechster(S,c,andere(P)),ap=autopilot(SL(P),c,mm(P,{tempo:.86})),
    q=c.e+v*Math.sin(w)*.55,u=Math.max(q/Math.max(.4,L),-q/Math.max(.4,Rr)),t=Math.max(0,Math.min(1,(u-.35)/.5)),hart=Math.max(t*t*(3-2*t),Math.min(1,Math.abs(w)/.5),P.m?.nah?.92:0,inp.st?.25:.45);
   // zur Straßenmitte zurück statt nur auf die Ideallinie, wenn es knapp wird
   const mitte=Math.max(-1,Math.min(1,ap.st-(u>.8?Math.sign(q)*Math.min(.5,(u-.8)*1.5):0))),f={...inp,st:inp.st*(1-hart)+mitte*hart};
   if(ap.br>0){f.br=Math.max(f.br,Math.min(1,ap.br*1.5));f.gas=0;f.boost=false}else{f.gas=Math.min(f.gas,ap.gas<1?ap.gas:1);if(ap.gas<1)f.boost=false}
   // Boost mit Fahrlehrer: auf geraden Stücken darf es wirklich schneller werden. Danach rollt das Auto aus, statt hart zu bremsen
-  if(P.D.boost){const vb=Math.min(boosttempo(S,c),P.m?.vmax??99),frei=!P.m?.nah&&u<=.9&&!inp.br;P.boZu=!(frei&&(ap.gas>=1||v<vb-(P.boZu?4:c.boAn?-.4:1.5)));P.lb=Math.max(0,(P.lb||0)-H);
+  if(P.D.boost){const vb=Math.min(boosttempo(SL(P),c),P.m?.vmax??99),frei=!P.m?.nah&&u<=.9&&!inp.br;P.boZu=!(frei&&(ap.gas>=1||v<vb-(P.boZu?4:c.boAn?-.4:1.5)));P.lb=Math.max(0,(P.lb||0)-H);
    if(inp.boost&&!P.boZu&&!c.boSperre&&c.bo>0){f.gas=ap.gas>=1?1:Math.max(.1,Math.min(1,(vb-v)*.6));f.br=0;f.boost=true;P.lb=7}else{f.boost=false;if(P.lb>0&&ap.br>0&&v<vb+.5&&frei){f.gas=0;f.br=0}}}
   if(u>1&&v>12){f.gas=0;f.boost=false;f.br=Math.max(f.br,.5)}return f};
  // Begleitet (mit): Lenken ist ganz Sache des Fahrers, erst kurz vor dem Rand zieht der Fahrlehrer zurück. Er bremst vor Kurven, auf der Geraden ist freie Fahrt.
  // Bremshilfe (ohne mit): greift nie ins Lenken ein und bremst später, nur wenn das Auto für eine Kurve deutlich zu schnell ist
- const begleiter=(P,inp,mit)=>{const c=P.c,v=Math.abs(c.v),f={...inp};let vc=mit?boosttempo(S,c,1,99,13):boosttempo(S,c,1.06,99,14.8);if(mit)vc=Math.min(vc,P.m?.vmax??99);
+ const begleiter=(P,inp,mit)=>{const c=P.c,v=Math.abs(c.v),f={...inp};let vc=mit?boosttempo(SL(P),c,1,99,13):boosttempo(SL(P),c,1.06,99,14.8);if(mit)vc=Math.min(vc,P.m?.vmax??99);
   const d=vc-v;if(d<-.5){f.br=Math.max(f.br,Math.min(1,-d*(mit?.55:.7)));f.gas=0;f.boost=false}else if(d<1.5){f.gas=Math.min(f.gas,Math.max(.15,(d+.5)*.5));f.boost=false}
   P.boZu=d<(P.boZu?4:1.5);
   if(mit){const w=w360(c.psi-c.tp),L=S.at(S.wl,c.i,c.f)-P.D.breite/2,Rr=S.at(S.wr,c.i,c.f)-P.D.breite/2,q=c.e+v*Math.sin(w)*.5,u=Math.max(q/Math.max(.4,L),-q/Math.max(.4,Rr)),t=Math.max(0,Math.min(1,(u-.72)/.4)),h=Math.max(t*t*(3-2*t)*.9,P.m?.nah?.8:0);
-   if(h>0){const ap=autopilot(S,c,mm(P,{tempo:.95})),z=Math.max(-1,Math.min(1,ap.st-(u>.85?Math.sign(q)*Math.min(.5,(u-.85)*1.4):0)));f.st=inp.st*(1-h)+z*h}if(u>1.15&&v>14){f.gas=0;f.boost=false;f.br=Math.max(f.br,.4)}}
+   if(h>0){const ap=autopilot(SL(P),c,mm(P,{tempo:.95})),z=Math.max(-1,Math.min(1,ap.st-(u>.85?Math.sign(q)*Math.min(.5,(u-.85)*1.4):0)));f.st=inp.st*(1-h)+z*h}if(u>1.15&&v>14){f.gas=0;f.boost=false;f.br=Math.max(f.br,.4)}}
   return f};
  // Blitzer: Computerautos bremsen rechtzeitig, wer geblitzt wurde, darf eine Strecke lang nur noch das Erlaubte fahren
  const zone=c=>zonen.find(z=>c.i>=z.a-50&&c.i<z.b),vorsicht=c=>{const z=zone(c);if(!z||c.i>=z.cam+1)return 99;return Math.sqrt((z.lim/3.6-.4)**2+2*(mu<1?6*mu:5)*Math.max(0,(z.cam-c.i-c.f-1)*S.ds))};
@@ -244,8 +246,8 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
  const takt=()=>{const eigen=feld.filter(P=>P.art!='fern');
   if(!laeuft){for(const P of feld){if(P.art!='fern')schritt(S,P.c,{st:0,gas:0,br:1},H);P.c.v=0}return}
   rt+=H;rz+=H;if(!F.zwei){const g=feld.slice(1);let mit={};g.forEach((P,k)=>{const r=regie(S,(P.ges-ego.ges)*S.ds,rz,auto,k);P.rg2=r.g;if(r.c.tempo&&r.c.tempo<(mit.tempo??2))mit=r.c});ego.rg=mit}
-  if(VK)for(const P of eigen)VK.meide(P,P.art!='mensch'||P.ziel||F.pult&&P.pm==2?P.z.quer:0,andere(P),H);
-  for(const P of eigen){const vi=P.c.i,inp=lenke(P);schritt(S,P.c,P.blitz?strafe(P,inp):inp,H);P.ges+=dreh(P.c.i-vi);if(P.c.ende&&P.art=='mensch'&&!(P.endT>rz)&&sicht.includes(P)){P.endT=rz+4;const t='Hier geht es nicht weiter zurück';F.zwei?dsage(P,t,2.5):sage(t,2.5)}kontrolle(P,vi);bestenliste(P);if(sicht.includes(P))zaehle(P)}
+  if(VK)for(const P of eigen)VK.meide(P,P.art!='mensch'||P.ziel||F.pult&&P.pm==2?P.z.quer:0,andere(P),H,SL(P));
+  for(const P of eigen){const vi=P.c.i,inp=lenke(P);schritt(SL(P),P.c,P.blitz?strafe(P,inp):inp,H);P.ges+=dreh(P.c.i-vi);if(P.c.ende&&P.art=='mensch'&&!(P.endT>rz)&&sicht.includes(P)){P.endT=rz+4;const t='Hier geht es nicht weiter zurück';F.zwei?dsage(P,t,2.5):sage(t,2.5)}kontrolle(P,vi);bestenliste(P);if(sicht.includes(P))zaehle(P)}
   if(zonen.length)reissverschluss();VK?.takt(H,feld,eigen);
   if(F.netz){for(const q of feld)if(q!==ego){const s=beruehrung(S,ego.c,{...q.c});if(s>.8)ego.c.stoss=Math.max(ego.c.stoss,s*1.2)}}
   else for(let i=0;i<feld.length;i++)for(let j=i+1;j<feld.length;j++){const a=feld[i].c,b=feld[j].c,s=beruehrung(S,a,b);if(s>.8){a.stoss=Math.max(a.stoss,s*1.2);b.stoss=Math.max(b.stoss,s*1.2)}}
@@ -331,7 +333,7 @@ export async function ladeFahrt({ort='nuerburgring',R,lenk=null,rauchTex,schatte
   {const g=!F.zwei&&GA.ort();if(g){kx.fillStyle='rgba(160,215,255,.85)';kx.strokeStyle='#fff';kx.beginPath();kx.arc(X(g[0]),Y(g[1]),7,0,7);kx.fill();kx.stroke()}}}
   // Bilder: allein oder am eigenen Gerät ganzer Schirm, sonst geteilt
   const n=sicht.length,w=BW,h=BH,hoch=cw<1,vier=n==4,b=vier?w/2:n>1&&!hoch?w/n:w,k=vier?h/2:n>1&&hoch?h/n:h,en=W.environmentIntensity;
-  sicht.forEach((P,i)=>{blickt(P,b/k,dt);if(!render)return;licht(P);FL.zeige(S,P.c,linieAn&&!P.ziel&&P.art=='mensch'&&P.pm!=2&&!(P===ego&&!F.zwei&&auto));verdeckt(P);const sl=P.w.sl??=P.w.wagen.getObjectByName('Band_laengs')||0;if(sl)sl.visible=km!=1&&km!=2;for(const q of feld)for(const o of q.w.leute??=['Fahrer_','Kopf_'].map(n=>q.w.wagen.getObjectByName(n+q.id)).filter(Boolean))o.visible=!(q===P&&km==1);if(n>1){const x=vier?i%2*b:hoch?0:i*b,y=vier?(i<2?k:0):hoch?h-(i+1)*k:0;W.environmentIntensity=imTunnel(P.c)?.28:.95;R.setScissorTest(true);R.setViewport(x,y,b,k);R.setScissor(x,y,b,k)}R.render(W,P.Q.cam)});W.environmentIntensity=en;verdeckt(ego,true)};
+  sicht.forEach((P,i)=>{blickt(P,b/k,dt);if(!render)return;licht(P);FL.zeige(SL(P),P.c,linieAn&&!P.ziel&&P.art=='mensch'&&P.pm!=2&&!(P===ego&&!F.zwei&&auto));verdeckt(P);const sl=P.w.sl??=P.w.wagen.getObjectByName('Band_laengs')||0;if(sl)sl.visible=km!=1&&km!=2;for(const q of feld)for(const o of q.w.leute??=['Fahrer_','Kopf_'].map(n=>q.w.wagen.getObjectByName(n+q.id)).filter(Boolean))o.visible=!(q===P&&km==1);if(n>1){const x=vier?i%2*b:hoch?0:i*b,y=vier?(i<2?k:0):hoch?h-(i+1)*k:0;W.environmentIntensity=imTunnel(P.c)?.28:.95;R.setScissorTest(true);R.setViewport(x,y,b,k);R.setScissor(x,y,b,k)}R.render(W,P.Q.cam)});W.environmentIntensity=en;verdeckt(ego,true)};
  // Wetter und Straße einstellen. An mehreren Geräten gilt für Glätte und Verkehr, was beim Auto mit der kleinsten Nummer eingestellt ist (1 glatt, 2 Regen, 4 Winter, 8 Verkehr)
  let vorG=null;function lage_(){let[r,n,w]=wuW,gl=!!wz?.glatt,ve=!!wz?.verkehr;const b=F.netz?F.netz.bed():-1;if(b>=0){gl=!!(b&1);ve=!!(b&8);if(gl&&b&6){r=!!(b&2);w=!!(b&4)}else gl=false}
   const m=gl?w?.5:r?.74:1:1,v=!!VK&&ve,k=[r,n,w,!!wz?.dachZu,m,v].join();if(k==bedK)return;const alt=bedK;bedK=k;wet.setze(r,n,w);PP.forEach(P=>verdeck(P.w.wagen,r||!!wz?.dachZu));wolke.hell(wet.helligkeit);{const vor=FW?.an;FW?.setze(wet.Z.nacht&&silvester());if(!vor&&FW?.an)gruss=true}if(F.aktiv&&alt){wet.lampen(feld);waermen()}

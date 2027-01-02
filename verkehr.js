@@ -72,8 +72,8 @@ export function verkehr({W,PB,modern}){
      if(b>=.55&&d>0)a.v=Math.min(a.v,7);a.x-=Math.sin(a.tp)*zug;a.y+=Math.cos(a.tp)*zug;a.e+=zug}
     if(!hit&&P.crash&&Math.abs((P.crash.i-a.i-a.f)*ds)>P.crash.L+4)P.crash=null}},
   // Ausweichen für Autopilot, Computerautos und Fahrlehrer: wie weit nach rechts (negativ), wie schnell höchstens. nah: es wird eng
-  meide(P,quer,andere,dt){const a=P.c;let ziel=0,vmax=99,nah=false;/* auf glatter Straße früher anfangen */const w=S?.mu<.65?1.75:S?.mu<1?1.4:1;if(an){const v=Math.max(0,a.v),ds=S.ds;for(const q of F){if(q.weg||q.i>S.n-8)continue;const d=(q.i-a.i-a.f)*ds;if(d<-(q.L+P.D.laenge)/2-1.5||d>45+(v+q.u)*3.3*w)continue;
-      const wo=a.i+a.f+Math.max(0,d)*(v+1)/(v+q.u+2)/ds,ei=Math.min(q.e,spur(Math.min(S.n-2,wo),q.B)),grenz=ei-(q.B+P.D.breite)/2-(w>1?.62:.45),vor=S.at(S.e,Math.min(S.n-2,Math.floor(a.i+a.f+Math.min(d>0?d:0,5+v*.45)/ds)),0),m=Math.min(0,grenz-vor-quer);ziel=Math.min(ziel,m);
+  meide(P,quer,andere,dt,Z=S){const a=P.c;let ziel=0,vmax=99,nah=false;/* auf glatter Straße früher anfangen */const w=S?.mu<.65?1.75:S?.mu<1?1.4:1;if(an){const v=Math.max(0,a.v),ds=S.ds;for(const q of F){if(q.weg||q.i>S.n-8)continue;const d=(q.i-a.i-a.f)*ds;if(d<-(q.L+P.D.laenge)/2-1.5||d>45+(v+q.u)*3.3*w)continue;
+      const wo=a.i+a.f+Math.max(0,d)*(v+1)/(v+q.u+2)/ds,ei=Math.min(q.e,spur(Math.min(S.n-2,wo),q.B)),grenz=ei-(q.B+P.D.breite)/2-(w>1?.62:.45),vor=S.at(Z.e,Math.min(S.n-2,Math.floor(a.i+a.f+Math.min(d>0?d:0,5+v*.45)/ds)),0),m=Math.min(0,grenz-vor-quer);ziel=Math.min(ziel,m);
       const t=d/Math.max(5,v+q.u);if(a.e>grenz-.1&&t<2.6*w)nah=true;
       // neben einem anderen Rennauto ist kein Platz: zurückstecken und dahinter einreihen
       if(t<3*w)for(const g of andere){const r=(g.i-a.i+g.f-a.f)*ds;if(r>-6.5&&r<11&&g.e<a.e&&grenz-g.e<2.35&&(r>-1.5||t>1.2*w)){vmax=Math.min(vmax,Math.max(4,g.v-5));nah=true}}

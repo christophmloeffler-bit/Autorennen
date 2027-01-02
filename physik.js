@@ -53,9 +53,17 @@ export function strecke(S){
  S.punkt=(i,f,e)=>{const k=((i%n)+n)%n,j=(k+1)%n,p=S.psi[k]+wi(S.psi[j]-S.psi[k])*f;return[S.at(S.x,i,f)-Math.sin(p)*e,S.at(S.y,i,f)+Math.cos(p)*e,p]};
  S.lx=[];S.ly=[];for(let i=0;i<n;i++){const p=S.punkt(i,0,S.e[i]);S.lx.push(p[0]);S.ly.push(p[1])}
  return S}
+// Bei Gegenverkehr: dieselbe Strecke mit einer Linie, die ganz auf der rechten Fahrbahnseite bleibt. Nur in der Engstelle geht es durch die Mitte.
+// Sie gilt für die Fahrlinie und für alle Lenkhilfen. Erst gerechnet, wenn sie gebraucht wird
+export function spurlinie(S){if(S.spur_){if(S.spur_.mu!==S.mu)haftung(S.spur_,S.mu);return S.spur_}const n=S.n,ix=S.offen?i=>kl(i,0,n-1):i=>((i%n)+n)%n,U=Object.create(S),nx=S.psi.map(p=>-Math.sin(p)),ny=S.psi.map(p=>Math.cos(p));
+ const eng=S.wl.map(w=>w<3.3?1:0),hi=[],lo=[];for(let i=0;i<n;i++){let d=9;for(let q=-9;q<=9;q++)if(eng[ix(i+q)])d=Math.min(d,Math.abs(q));const f=d/9;hi.push(.8-2.2*f);lo.push(Math.min(hi[i]-.05,-.8*(1-f)-(S.wr[i]-1.3)*f))}
+ const e=S.e.map((v,i)=>kl(eng[i]?v:v*.3-2.3,lo[i],hi[i])),x=[],y=[],setz=i=>{x[i]=S.x[i]+nx[i]*e[i];y[i]=S.y[i]+ny[i]*e[i]};for(let i=0;i<n;i++)setz(i);
+ for(let r=0;r<420;r++)for(let i=S.offen?2:0;i<(S.offen?n-2:n);i++){const a=ix(i-1),b=ix(i+1);let u;if(r<120)u=((x[a]+x[b])/2-x[i])*nx[i]+((y[a]+y[b])/2-y[i])*ny[i];else{const c=ix(i-2),d=ix(i+2);u=((4*(x[a]+x[b])-x[c]-x[d])/6-x[i])*nx[i]+((4*(y[a]+y[b])-y[c]-y[d])/6-y[i])*ny[i]}e[i]=kl(e[i]+u*1.1,lo[i],hi[i]);setz(i)}
+ U.e=e;U.lx=x;U.ly=y;U.vk=U.bp=null;U.spur_=null;const vk=kurven(U),v=(S.v0||S.v).map((v,i)=>Math.min(v,vk[i]));for(let r=S.offen?1:2;r--;)for(let i=n-1;i>=0;i--)if(!S.offen||i<n-1)v[i]=Math.min(v[i],Math.sqrt(v[ix(i+1)]**2+2*7.4*S.ds));
+ U.v=U.v0=v;U.mu=1;if((S.mu??1)<1)haftung(U,S.mu);else U.mu=S.mu;return S.spur_=U}
 // Dieselbe Strecke andersherum: Links und rechts tauschen, die Ideallinie bleibt, das Tempo wird neu berechnet
 export function gegenrichtung(S){
- const n=S.x.length,um=a=>a.slice().reverse(),q=i=>n-1-i,U={...S,x:um(S.x),y:um(S.y),h:um(S.h),psi:um(S.psi).map(p=>wi(p+Math.PI)),k:um(S.k).map(k=>-k),e:um(S.e).map(e=>-e),wl:um(S.wr),wr:um(S.wl),rl:um(S.rr),rr:um(S.rl),
+ const n=S.x.length,um=a=>a.slice().reverse(),q=i=>n-1-i,U={...S,spur_:null,x:um(S.x),y:um(S.y),h:um(S.h),psi:um(S.psi).map(p=>wi(p+Math.PI)),k:um(S.k).map(k=>-k),e:um(S.e).map(e=>-e),wl:um(S.wr),wr:um(S.wl),rl:um(S.rr),rr:um(S.rl),
   start:q(S.zielI+2),zielI:q(S.start+2),namen:S.namen.map(o=>[q(o[1]),q(o[0]),o[2]]).reverse(),zonen:(S.zonen||[]).map(z=>({...z,a:q(z.b),b:q(z.a),cam:q(z.cam2),cam2:q(z.cam)}))};
  strecke(U);const kl_=U.lx.map((_,i)=>{const a=Math.max(0,i-1),b=Math.min(n-1,i+1);if(b-a<2)return 0;const x1=U.lx[i]-U.lx[a],y1=U.ly[i]-U.ly[a],x2=U.lx[b]-U.lx[i],y2=U.ly[b]-U.ly[i];return Math.abs(wi(Math.atan2(y2,x2)-Math.atan2(y1,x1)))/((Math.hypot(x1,y1)+Math.hypot(x2,y2))/2)}),
   g=kl_.map((k,i)=>(kl_[Math.max(0,i-1)]+2*k+kl_[Math.min(n-1,i+1)])/4),grenze=U.wl.map(w=>62-20*kl((4.7-w)/.3,0,1)),v=g.map((k,i)=>i>n-4?0:Math.min(grenze[i],Math.sqrt(10.6/Math.max(k,1e-5))));
@@ -89,6 +97,8 @@ export function schritt(S,c,inp,dt){
  const lt=dt*(inp.hilfe?(D.elektro?6:4.5)*(inp.flott||1):12);c.st+=kl(inp.st-c.st,-lt,lt);
  const mu=haft(S,c),v=Math.abs(c.v);let km=kmaxi(v,c.gras,D.grip,mu)*(D.front&&inp.gas>.9&&v>4?.95:1),k=c.st*km;
  if(inp.hilfe&&v>3)k=kl(k+.45*(inp.helf??1)*(1-.6*Math.abs(c.st))*kl(wunsch(S,c,c.aus||0),-km,km),-km,km);
+ // Engstelle im Ort: Kurz vor der Kante wird das Auto weich abgefangen, sonst pendelt es beim schnellen Lenken von einer Seite zur anderen
+ if(inp.hilfe&&c.v>3){const L=S.at(S.rl,c.i,c.f)-1.25,R=S.at(S.rr,c.i,c.f)-1.25;if(L+R<2.6){const w=wi(c.psi-c.tp);if(Math.abs(w)<.8){const T=.42,q=c.e+v*Math.sin(w)*T,a=q>L-.12?q-L+.12:q<.12-R?q+R-.12:0,kk=S.at(S.k,c.i,c.f),z=kl(kk-2*a/Math.max(9,(v*T)**2),-km*1.5,km*1.5);if(a>0)k=Math.min(k,z);else if(a<0)k=Math.max(k,z)}}}
  // Rutschig: Wer bremst oder voll Gas gibt, hat weniger Haftung für die Kurve, und das Auto folgt dem Lenkrad mit Verzögerung.
  // rut: wie weit die Nase schon weiter gedreht ist, als das Auto fährt (nur fürs Bild, die Reifen und den Ton)
  if(mu<1){const zieh=Math.min(.86,Math.abs(c.along)/(10.5*mu)),z=km*Math.sqrt(1-zieh*zieh),ziel=kl(k,-z,z),kr=c.kr??k;c.kr=kr+(ziel-kr)*(1-Math.exp(-dt*(1.6+4/(mu<.65?1+v*.075:.55+v*.03))));const r=v>3?kl((k-c.kr)*v*v/(9*mu),-1,1):0;c.rut=(c.rut||0)+(r-(c.rut||0))*Math.min(1,dt*3.2);k=c.kr}else{c.kr=k;c.rut=0}
@@ -105,8 +115,10 @@ export function schritt(S,c,inp,dt){
  c.schlupf=Math.max(0,Math.abs(c.alat)/(D.grip*mu)-9.8)/3+(inp.br>.85&&v>8?.35:0)+(gas>.9&&v<(mu<1?13:7)&&v>.5?.7:0)+(mu<1?Math.abs(c.rut)*.5:0);
  c.x+=Math.cos(c.psi)*c.v*dt;c.y+=Math.sin(c.psi)*c.v*dt;
  // Leitplanke
- finde(S,c,2);const rl=S.at(S.rl,c.i,c.f)-1.25,rr=S.at(S.rr,c.i,c.f)-1.25,ue=c.e>rl?c.e-rl:c.e<-rr?c.e+rr:0;
- if(ue){c.x+=Math.sin(c.tp)*ue;c.y-=Math.cos(c.tp)*ue;const w=wi(c.psi-c.tp),rein=Math.sin(w)*Math.sign(ue)*Math.sign(c.v||1);if(rein>0){c.stoss=Math.max(c.stoss,rein*v);const vor=Math.cos(w)>=0;c.psi=wi(c.tp+(vor?0:Math.PI)+(vor?1:-1)*-Math.sign(ue)*.05*Math.sign(c.v||1));c.v*=1-.75*rein-.02}c.e-=ue}
+ finde(S,c,2);const rl=S.at(S.rl,c.i,c.f)-1.25,rr=S.at(S.rr,c.i,c.f)-1.25,ue=c.e>rl?c.e-rl:c.e<-rr?c.e+rr:0;if(c.an>0)c.an-=dt;
+ if(ue){c.x+=Math.sin(c.tp)*ue;c.y-=Math.cos(c.tp)*ue;const w=wi(c.psi-c.tp),rein=Math.sin(w)*Math.sign(ue)*Math.sign(c.v||1);if(rein>0){// Beim ersten Anstoßen kostet es Tempo und rumst. Danach gleitet das Auto an der Kante entlang und dreht sich weich parallel dazu, statt bei jedem Kontakt schlagartig gerade zu springen
+   if(!(c.an>0)){c.stoss=Math.max(c.stoss,rein*v);c.v*=1-.75*rein-.02}const vor=Math.cos(w)>=0,ziel=c.tp+(vor?0:Math.PI)+(vor?1:-1)*-Math.sign(ue)*.03*Math.sign(c.v||1);
+   c.psi=wi(c.psi+wi(ziel-c.psi)*(1-Math.exp(-dt*11)));c.v*=1-dt*(.25+2.5*rein);c.an=.3}c.e-=ue}
  // Offene Strecke: Weiter als gut fünfzig Meter hinter die Startlinie geht es nicht, dort hört die Landschaft auf
  if(S.offen){const g=(S.start-11-c.i-c.f)*S.ds;c.ende=false;if(g>0){c.x+=Math.cos(c.tp)*g;c.y+=Math.sin(c.tp)*g;if(c.v*Math.cos(c.psi-c.tp)<0){c.v=0;c.ende=true}finde(S,c,2)}}
  // Getriebe
