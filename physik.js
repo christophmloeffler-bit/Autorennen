@@ -74,11 +74,15 @@ export function haftung(S,mu){S.v0??=S.v;S.mu=mu;if(mu>=1){S.v=S.v0;return S}con
  for(let r=o?1:2;r--;)for(let i=n-1;i>=0;i--)if(!o||i<n-1)v[i]=Math.min(v[i],Math.sqrt(v[ix(i+1)]**2+2*7.4*.74*mu*S.ds));
  S.v=v.map((v,i)=>Math.max(v,S.v0[i]*Math.sqrt(mu*.74)));return S}
 function wunsch(S,c,quer=0){const Ld=5.5+(S.mu<1?.46:.42)*Math.abs(c.v),q=c.i+c.f+Ld/S.ds,i=Math.floor(q)%S.n,f=q-Math.floor(q),p=S.at(S.psi,i,0),x=S.at(S.lx,i,f)-Math.sin(p)*quer,y=S.at(S.ly,i,f)+Math.cos(p)*quer,a=wi(Math.atan2(y-c.y,x-c.x)-c.psi);return 2*Math.sin(kl(a,-1.5,1.5))/Math.max(4,Math.hypot(x-c.x,y-c.y))}
+// Kurventempo entlang der Ideallinie, für Fahrlehrer, Bremshilfe und Fahrlinie
+const kurven=S=>{if(S.vk)return S.vk;const n=S.n,ix=S.offen?i=>kl(i,0,n-1):i=>((i%n)+n)%n;return S.vk=S.lx.map((_,i)=>{const a=ix(i-2),b=ix(i+2);if(Math.abs(b-a)<2)return 100;const x1=S.lx[i]-S.lx[a],y1=S.ly[i]-S.ly[a],x2=S.lx[b]-S.lx[i],y2=S.ly[b]-S.ly[i],k=Math.abs(wi(Math.atan2(y2,x2)-Math.atan2(y1,x1)))/((Math.hypot(x1,y1)+Math.hypot(x2,y2))/2||1);return Math.min(100,Math.sqrt(10.6/Math.max(k,1e-5)))})};
+// Wie schnell man an jeder Stelle sein darf, um vor allen Kurven noch rechtzeitig bremsen zu können. Je Haftung einmal gerechnet
+export function bremsprofil(S){const mu=S.mu??1;if(S.bp&&S.bpMu===mu)return S.bp;const n=S.n,q=mu<1?Math.sqrt(.8*mu):1,v=kurven(S).map(x=>x*q);for(let r=S.offen?1:2;r--;)for(let i=n-1;i>=0;i--)if(!S.offen||i<n-1)v[i]=Math.min(v[i],Math.sqrt(v[(i+1)%n]**2+2*6.4*mu*S.ds));S.bp=v;S.bpMu=mu;return v}
 // Wie schnell der Fahrlehrer mit Boost höchstens fahren lässt: auf geraden Stücken ein Fünftel mehr als sonst,
 // aber immer so, dass das Tempo bis zur nächsten Kurve mit ruhigem Bremsen wieder passt
-export function boosttempo(S,c,teil=.86){const D=AUTOS[c.typ],n=S.n,mu=haft(S,c),ix=S.offen?i=>kl(i,0,n-1):i=>((i%n)+n)%n;
- S.vk??=S.lx.map((_,i)=>{const a=ix(i-2),b=ix(i+2);if(Math.abs(b-a)<2)return 100;const x1=S.lx[i]-S.lx[a],y1=S.ly[i]-S.ly[a],x2=S.lx[b]-S.lx[i],y2=S.ly[b]-S.ly[i],k=Math.abs(wi(Math.atan2(y2,x2)-Math.atan2(y1,x1)))/((Math.hypot(x1,y1)+Math.hypot(x2,y2))/2||1);return Math.min(100,Math.sqrt(10.6/Math.max(k,1e-5)))});
- const q=teil*Math.sqrt(D.ki)*(mu<1?Math.sqrt(.8*mu):1);let v=Math.min(D.vmax*1.05,S.at(S.v,c.i+1,c.f)*teil*Math.sqrt(D.ki)*1.2);const N=Math.min(60,Math.ceil(v*v/(11*mu)/S.ds));for(let j=0;j<=N;j++)v=Math.min(v,Math.sqrt((q*S.vk[ix(c.i+j)])**2+11*mu*Math.max(0,j-1)*S.ds));return v}
+export function boosttempo(S,c,teil=.86,deckel=1.2,br=11){const D=AUTOS[c.typ],n=S.n,mu=haft(S,c),ix=S.offen?i=>kl(i,0,n-1):i=>((i%n)+n)%n;
+const vk=kurven(S);
+ const q=teil*Math.sqrt(D.ki)*(mu<1?Math.sqrt(.8*mu):1);let v=Math.min(D.vmax*(deckel>9?1.15:1.05),S.at(S.v,c.i+1,c.f)*teil*Math.sqrt(D.ki)*deckel);const N=Math.min(80,Math.ceil(v*v/(br*mu)/S.ds));for(let j=0;j<=N;j++)v=Math.min(v,Math.sqrt((q*vk[ix(c.i+j)])**2+br*mu*Math.max(0,j-1)*S.ds));return v}
 export function autopilot(S,c,{tempo=1,quer=0,vmax=99,kraft=1}={}){const D=AUTOS[c.typ],km=kmaxi(c.v,c.gras,D.grip,haft(S,c)),vt=Math.min(vmax,S.at(S.v,c.i+1,c.f)*Math.sqrt(S.mu<1?1+(D.ki-1)*.35:D.ki)*tempo*(1-Math.min(.14,Math.abs(quer)*.03))),d=vt-c.v;return{st:kl(wunsch(S,c,quer)/km,-1,1),gas:Math.min(kraft,d>.15?kl(d*.9,.15,1):0),br:d<-.5?kl(-d*.45,0,1):0,boost:!!D.boost&&kraft>.95&&d>5&&c.v>9&&(c.bo>.5||c.boAn)}}
 export function schritt(S,c,inp,dt){
  const D=AUTOS[c.typ];finde(S,c);const wl=S.at(S.wl,c.i,c.f),wr=S.at(S.wr,c.i,c.f);c.gras=c.e>wl+1.1||c.e<-wr-1.1;

@@ -5,7 +5,7 @@ let sd=7;const zu=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};
 // Die Autos werden auf jeder Strecke neu eingerichtet: immer vom ursprünglichen Zustand aus
 const URSPRUNG=new WeakMap();
 export function wetter(W,R,S,hoch,PP){
- const u=W.userData,n=S.n,Z={regen:false,nacht:false,winter:false,schnee:false},g={gT:{value:0},gN:{value:0},gK:{value:null},gB:{value:new T.Vector4()},gH:{value:new T.Vector2()},gF:{value:new T.Color(3.6,3.2,2.65)},gR:{value:RAUSCH()},gSW:{value:PP.map(()=>new T.Vector4())}};
+ const u=W.userData,n=S.n,Z={regen:false,nacht:false,winter:false,schnee:false},g={gT:{value:0},gN:{value:0},gK:{value:null},gB:{value:new T.Vector4()},gH:{value:new T.Vector2()},gF:{value:new T.Color(3.6,3.2,2.65)},gR:{value:RAUSCH()},gSW:{value:PP.map(()=>new T.Vector4())},gST:{value:[...Array(8)].map((_,i)=>{const q=u.strahler?.[i];return q?new T.Vector4(q[0],q[1],q[2],q[3]):new T.Vector4(1e7,1e7,0,1)})},gSI:{value:[...Array(8)].map((_,i)=>u.strahler?.[i]?.[4]||0)}};
  const tag={nebel:W.fog.color.clone(),near:W.fog.near,far:W.fog.far,s:u.sonne.intensity,sf:u.sonne.color.clone(),h:u.hemi.intensity,hf:u.hemi.color.clone(),hg:u.hemi.groundColor.clone()};
  // ---- Lichtmasten und eine Lichtkarte von oben: Rot = Helligkeit, Grün = Höhe der Fahrbahn
  let mast=null;const masten=()=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,h0=1e9,h1=-1e9;for(let i=0;i<n;i++){x0=Math.min(x0,S.x[i]);x1=Math.max(x1,S.x[i]);y0=Math.min(y0,S.y[i]);y1=Math.max(y1,S.y[i]);h0=Math.min(h0,S.h[i]);h1=Math.max(h1,S.h[i])}x0-=90;y0-=90;const q=Math.max(x1-x0,y1-y0)+90,N=hoch?(S.offen?3072:2048):S.offen?2048:1024,k=N/q,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');h1+=.01;
@@ -42,9 +42,12 @@ float gh=fract(sin(dot(gc,vec2(12.98,78.23))+dot(floor(vColor.rgb*50.+.5)*.02,ve
 float gh=fract(sin(dot(gc,vec2(12.98,78.23)))*4375.85);
 #endif
 totalEmissiveRadiance+=mix(vec3(1.,.66,.30),vec3(.85,.9,1.),step(.86,gh))*gm*smoothstep(.55,.62,gh)*(.5+gh*.8);}`);
+   // Burg, Schloss und Kirchen werden nachts von unten warm angestrahlt: unten hell mit einzelnen Lichtkegeln, nach oben dunkler
+   if(N&&d.strahl)f=f.replace('void main() {','uniform vec4 gST[8];uniform float gSI[8];\nvoid main() {').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+{vec3 gs=(vec4(-vViewPosition,0.)*viewMatrix).xyz+cameraPosition;float gn=normalize((vec4(normal,0.)*viewMatrix).xyz).y;for(int i=0;i<8;i++){vec2 gq=gs.xz-gST[i].xy;if(dot(gq,gq)<900.){float gh=(gs.y-gST[i].z)/gST[i].w,gk=mix(.55+.45*cos(atan(gq.y,gq.x)*8.),1.,smoothstep(.02,.5,gh))*exp(-max(gh,0.)*1.15)*mix(1.,.25,smoothstep(.2,.8,gn));totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.70,.36)*gk*gSI[i]*${d.strahl.toFixed(2)};}}}`);
    if(N&&d.leucht)f=f.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*${d.leucht.toFixed(2)};`);
    h.fragmentShader=f};
-  const ks=k0==T.Material.prototype.customProgramCacheKey?()=>alt.toString():key;m.customProgramCacheKey=()=>ks()+(Z.nacht?'N':'')+(Z.regen&&d.nass?'R':'')+(Z.winter&&!d.auto&&!d.blatt&&!d.eis?'W'+(d.strasse||''):'')+(Z.nacht?(d.fenster?Array.isArray(d.fenster)?'g':'f':'')+(d.leucht||''):'')};
+  const ks=k0==T.Material.prototype.customProgramCacheKey?()=>alt.toString():key;m.customProgramCacheKey=()=>ks()+(Z.nacht?'N':'')+(Z.regen&&d.nass?'R':'')+(Z.winter&&!d.auto&&!d.blatt&&!d.eis?'W'+(d.strasse||''):'')+(Z.nacht?(d.fenster?Array.isArray(d.fenster)?'g':'f':'')+(d.leucht||'')+(d.strahl?'s'+d.strahl:''):'')};
  // ---- Regen: Streifen in einem Würfel, der mit jeder Kamera mitwandert
  let regen=null;const vk=new T.Vector3();const baueRegen=()=>{const c=hoch?5200:1700,q=new T.InstancedBufferGeometry(),b=new T.PlaneGeometry(1,1);q.index=b.index;q.setAttribute('position',b.attributes.position);const o=new Float32Array(c*4);for(let i=0;i<c*4;i++)o[i]=zu();q.setAttribute('iO',new T.InstancedBufferAttribute(o,4));q.instanceCount=c;
   const m=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{t:g.gT,v:{value:new T.Vector3()},hell:{value:1}},vertexShader:`attribute vec4 iO;uniform float t;uniform vec3 v;varying float a;varying vec2 q;
@@ -67,7 +70,7 @@ void main(){vec3 B=vec3(40.,17.,40.),w=vec3(1.1,-1.5-iO.w*1.1,.7),p=iO.xyz*B+w*t
  const basic=[];W.traverse(o=>{for(const m of[o.material].flat())if(m&&m.isMeshBasicMaterial&&m.userData.dunkel)basic.push([m,m.color.clone()])});
  const strasse=u.strasse||[];for(const s of strasse)s.trocken.userData.strasse=1;for(const P of PP)P.w.wagen.traverse(q=>{for(const m of[q.material].flat())if(m)m.userData.auto=1});
  const o={Z,get helligkeit(){return Z.nacht?.20:Z.regen?.72:Z.schnee?.85:1},
-  setze(ni,na,wi){ni=!!ni;na=!!na;wi=!!wi;const re=ni&&!wi,sn=ni&&wi;if(re==Z.regen&&sn==Z.schnee&&na==Z.nacht&&wi==Z.winter&&o.fertig)return;const erst=!o.fertig&&!ni&&!na&&!wi,wechsel=wi!=Z.winter;o.fertig=true;Z.regen=re;Z.nacht=na;Z.winter=wi;Z.schnee=sn;if(erst)return;if(wechsel)u.winter?.(wi);if(sn&&!flocken)baueFlocken();if(flocken){flocken.visible=sn;flocken.material.uniforms.hell.value=na?.5:1}
+  setze(ni,na,wi){ni=!!ni;na=!!na;wi=!!wi;const re=ni&&!wi,sn=ni&&wi;if(re==Z.regen&&sn==Z.schnee&&na==Z.nacht&&wi==Z.winter&&o.fertig)return;const erst=!o.fertig&&!ni&&!na&&!wi,wechsel=wi!=Z.winter;o.fertig=true;Z.regen=re;Z.nacht=na;Z.winter=wi;Z.schnee=sn;if(erst)return;u.nacht?.(na);if(wechsel)u.winter?.(wi);if(sn&&!flocken)baueFlocken();if(flocken){flocken.visible=sn;flocken.material.uniforms.hell.value=na?.5:1}
    if(na&&!mast)masten();if(re&&!regen)baueRegen();if(mast)mast.visible=na;if(regen){regen.visible=re;regen.material.uniforms.hell.value=na?.42:.95}
    const F=na?(ni?wi?0x1a212b:0x10151c:wi?0x121c2c:0x0c1524):sn?0xb4bdc6:re?0x98a3ab:wi?0xc3d0dd:tag.nebel.getHex();W.fog.color.set(F);W.fog.near=ni?sn?18:40:tag.near;W.fog.far=ni?(na?sn?600:900:sn?760:1150):na?tag.far*.7:tag.far;
    himmel(R,{rt:u.himmel,horizont:F,boden:na?0x05080c:wi?0xb4bdc6:u.bodenfarbe,regen:ni,nacht:na});W.environment?.dispose();W.environment=umgebung(R,W,{regen:ni,nacht:na,winter:wi});

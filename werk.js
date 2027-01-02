@@ -29,12 +29,14 @@ export const pruefeW=w=>Array.isArray(w)&&w.length==ARTEN.length&&w.every((x,k)=
 export function stufeKaufen(id,t){const k=K[id],p=PREIS[k.s[t]];if(!p||k.m<p)return false;k.m-=p;k.s[t]++;sichere();return true}
 export function kaufen(id,a,i){const k=K[id],p=WAHL[a][1][i]?.[2];if(!p||hat(id,a,i)||k.m<p)return false;k.m-=p;k.h.push(a+'-'+i);k.w[ARTEN.indexOf(a)]=i;sichere();return true}
 export function waehle(id,a,i){if(!hat(id,a,i))return false;K[id].w[ARTEN.indexOf(a)]=i;sichere();return true}
-// ---- Lohn nach dem Rennen. selbst, schule: gefahrene Meter ohne und mit Fahrlehrer, weg: ganze Renndistanz, ziel: Rennzeit oder 0,
+// ---- Lohn nach dem Rennen. teil: gefahrene Meter je Stufe des Fahrlehrers (selbst, Fahrschüler, begleitet, Bremshilfe), weg: ganze Renndistanz, ziel: Rennzeit oder 0,
 // blitzer: true, wenn es Blitzer gab und keiner ausgelöst hat, art: Kennung für die eigene Bestzeit
-export function lohn(id,{selbst,schule,weg,ziel,blitzer,art}){const k=K[id],L={km:0,ziel:0,blitzer:0,bestzeit:0,summe:0,halb:schule>selbst};
- const n=k.k+(selbst+schule*.5)/1000;L.km=Math.floor(n+1e-6);k.k=Math.max(0,n-L.km);
- if(ziel&&selbst+schule>weg*.8){const h=x=>L.halb?Math.round(x/2):x;L.ziel=h(LOHN.ziel);if(blitzer)L.blitzer=h(LOHN.blitzer);const s=art+(L.halb?'-s':''),v=k.z[s];if(v&&ziel<v-.05)L.bestzeit=h(LOHN.bestzeit);if(!v||ziel<v)k.z[s]=Math.round(ziel*100)/100;k.r++}
- L.summe=L.km+L.ziel+L.blitzer+L.bestzeit;k.m+=L.summe;k.g+=L.summe;if(selbst+schule>0)sichere();return L}
+// Mit Hilfe gibt es weniger: selbst, Fahrschüler, begleitet, Bremshilfe
+export const ANTEIL=[1,.5,.7,.9];
+export function lohn(id,{teil,weg,ziel,blitzer,art}){const k=K[id],st=teil.indexOf(Math.max(...teil)),alle=teil.reduce((a,b)=>a+b,0),L={km:0,ziel:0,blitzer:0,bestzeit:0,summe:0};
+ const n=k.k+teil.reduce((a,m,i)=>a+m*ANTEIL[i],0)/1000;L.km=Math.floor(n+1e-6);k.k=Math.max(0,n-L.km);
+ if(ziel&&alle>weg*.8){const h=x=>Math.round(x*ANTEIL[st]);L.ziel=h(LOHN.ziel);if(blitzer)L.blitzer=h(LOHN.blitzer);const s=art+['','-s','-b','-h'][st],v=k.z[s];if(v&&ziel<v-.05)L.bestzeit=h(LOHN.bestzeit);if(!v||ziel<v)k.z[s]=Math.round(ziel*100)/100;k.r++}
+ L.summe=L.km+L.ziel+L.blitzer+L.bestzeit;k.m+=L.summe;k.g+=L.summe;if(alle>0)sichere();return L}
 // Was das Konto als Nächstes hergibt: die günstigste offene Ausbaustufe
 export const reicht=id=>K[id].s.some(s=>s<3&&PREIS[s]<=K[id].m);
 // ---- Stand mitnehmen: als Link auf ein anderes Gerät. Je Auto gilt das Konto, auf dem insgesamt mehr verdient wurde, so wird nichts doppelt gezählt
